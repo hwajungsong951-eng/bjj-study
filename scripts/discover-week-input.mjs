@@ -32,6 +32,107 @@ const SOURCE_NAMES = {
   'jiujitsutimes.com': 'Jiu-Jitsu Times',
   'bjjtribes.com': 'BJJ Tribes'
 };
+const NO_GI_PATTERN = /\bno[\s-]?gi\b/i;
+
+const BJJ_TERM_MAP = [
+  ['니실드', 'knee shield'],
+  ['니 실드', 'knee shield'],
+  ['하프가드', 'half guard'],
+  ['하프 가드', 'half guard'],
+  ['오픈가드', 'open guard'],
+  ['오픈 가드', 'open guard'],
+  ['클로즈드가드', 'closed guard'],
+  ['클로즈드 가드', 'closed guard'],
+  ['버터플라이', 'butterfly guard'],
+  ['델라히바', 'de la riva'],
+  ['스파이더', 'spider guard'],
+  ['라쏘', 'lasso guard'],
+  ['니슬라이스', 'knee slice'],
+  ['니 슬라이스', 'knee slice'],
+  ['헤드쿼터스', 'headquarters'],
+  ['가드패스', 'guard pass'],
+  ['가드 패스', 'guard pass'],
+  ['크로스페이스', 'crossface'],
+  ['언더훅', 'underhook'],
+  ['백스텝', 'backstep'],
+  ['레그드래그', 'leg drag'],
+  ['사이드컨트롤', 'side control'],
+  ['사이드 컨트롤', 'side control'],
+  ['마운트', 'mount'],
+  ['백테이크', 'back take'],
+  ['카운터', 'counter defense'],
+  ['방어', 'defense counter'],
+  ['대응', 'counter'],
+  ['리커버리', 'guard retention'],
+  ['압박', 'pressure passing'],
+  ['그립', 'grips'],
+  ['스파링', 'sparring live rolling'],
+  ['전환', 'combo transition'],
+  ['연계', 'combo transition'],
+  ['드릴', 'drill'],
+  ['스윕', 'sweep'],
+  ['서브미션', 'submission'],
+  ['이스케이프', 'escape'],
+  ['핀', 'pinning']
+];
+
+function isNoGi(value) {
+  return NO_GI_PATTERN.test(String(value || ''));
+}
+
+function translateBjjTerms(subtopic, tags) {
+  const haystack = `${subtopic || ''} ${(tags || []).join(' ')}`.toLowerCase();
+  const terms = [];
+  const seen = new Set();
+  for (const [ko, en] of BJJ_TERM_MAP) {
+    if (haystack.includes(ko) && !seen.has(en)) {
+      seen.add(en);
+      terms.push(en);
+    }
+  }
+  return terms;
+}
+
+function parseDurationSeconds(text) {
+  const parts = String(text || '').trim().split(':').map(Number);
+  if (!parts.length || parts.some((n) => !Number.isFinite(n))) return 0;
+  return parts.reduce((total, n) => total * 60 + n, 0);
+}
+
+function extractDescriptionTimestamps(description) {
+  const lines = String(description || '').split(/\r?\n/);
+  const stamps = [];
+  const seen = new Set();
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    const match = line.match(/^(\d{1,2}:\d{2}(?::\d{2})?)\s*[-–—:|)]*\s*(.{2,90})$/);
+    if (!match) continue;
+    const time = match[1];
+    const label = match[2].replace(/https?:\/\/\S+/g, '').trim();
+    if (!label || seen.has(time)) continue;
+    seen.add(time);
+    stamps.push({ time, label });
+    if (stamps.length >= 6) break;
+  }
+  return stamps;
+}
+
+async function fetchYouTubeDetails(videoId) {
+  try {
+    const { text } = await fetchText(`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`, { timeout: 15000 });
+    const player = extractJSONAssignment(text, 'var ytInitialPlayerResponse = ');
+    const description = String(player?.videoDetails?.shortDescription || '');
+    const timestamps = extractDescriptionTimestamps(description);
+    const snippet = description
+      .replace(/https?:\/\/\S+/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 420);
+    return { timestamps, description_snippet: snippet };
+  } catch {
+    return { timestamps: [], description_snippet: '' };
+  }
+}
 
 function parseArgs(argv) {
   const args = {};
@@ -144,9 +245,47 @@ async function verifyYouTube(video) {
   return { ...video, title: data.title, channel: data.author_name };
 }
 
-async function selectYouTube(queries, count, excluded) {
+async function selectYouTube(queries, count, excluded, { excludeNoGi = false, maxPerChannel = 2 } = {}) {
   const selected = [];
   const selectedIds = new Set(excluded);
+  const channelCounts = new Map();
+  const deferred = [];
+
+  async function trySelect(candidate, enforceChannelCap) {
+    if (selected.length >= count || selectedIds.has(candidate.video_id)) return;
+    if (excludeNoGi && isNoGi(`${candidate.title} ${candidate.url}`)) {
+      console.error(`YouTube 후보 제외 (노기 전용): ${candidate.title}`);
+      return;
+    }
+    const seconds = parseDurationSeconds(candidate.duration);
+    if (seconds > 0 && (seconds < 45 || seconds > 2100)) {
+      console.error(`YouTube 후보 제외 (길이 ${candidate.duration}): ${candidate.title}`);
+      return;
+    }
+    const channelKey = String(candidate.channel || '').toLowerCase();
+    if (enforceChannelCap && channelKey && (channelCounts.get(channelKey) || 0) >= maxPerChannel) {
+      deferred.push(candidate);
+      return;
+    }
+    try {
+      const verified = await verifyYouTube(candidate);
+      if (excludeNoGi && isNoGi(`${verified.title} ${verified.url}`)) {
+        console.error(`YouTube 후보 제외 (노기 전용): ${verified.title}`);
+        return;
+      }
+      const details = await fetchYouTubeDetails(verified.video_id);
+      const enriched = { ...verified, ...details };
+      selected.push(enriched);
+      selectedIds.add(enriched.video_id);
+      const verifiedChannelKey = String(enriched.channel || '').toLowerCase();
+      if (verifiedChannelKey) channelCounts.set(verifiedChannelKey, (channelCounts.get(verifiedChannelKey) || 0) + 1);
+      const stampInfo = enriched.timestamps.length ? ` · 챕터 ${enriched.timestamps.length}개` : '';
+      console.error(`YouTube 선택: ${enriched.title} — ${enriched.channel}${stampInfo}`);
+    } catch (error) {
+      console.error(`YouTube 후보 제외 (${candidate.video_id}): ${error.message}`);
+    }
+  }
+
   for (const query of queries) {
     let candidates = [];
     try {
@@ -157,18 +296,19 @@ async function selectYouTube(queries, count, excluded) {
     }
     for (const candidate of candidates) {
       if (selected.length >= count) break;
-      if (selectedIds.has(candidate.video_id)) continue;
-      try {
-        const verified = await verifyYouTube(candidate);
-        selected.push(verified);
-        selectedIds.add(verified.video_id);
-        console.error(`YouTube 선택: ${verified.title} — ${verified.channel}`);
-      } catch (error) {
-        console.error(`YouTube 후보 제외 (${candidate.video_id}): ${error.message}`);
-      }
+      await trySelect(candidate, true);
     }
     if (selected.length >= count) break;
   }
+
+  if (selected.length < count && deferred.length) {
+    console.error('채널 상한을 완화해 YouTube 영상을 추가로 찾습니다.');
+    for (const candidate of deferred) {
+      if (selected.length >= count) break;
+      await trySelect(candidate, false);
+    }
+  }
+
   if (selected.length < count) throw new Error(`새 YouTube 영상을 ${count}개 찾지 못했습니다. (${selected.length}개)`);
   return selected;
 }
@@ -245,9 +385,13 @@ async function readArticle(url) {
   return { text: stripHTML(direct.text).slice(0, 7000), published: '' };
 }
 
-async function selectSources(queries, count, excluded) {
+async function selectSources(queries, count, excluded, { excludeNoGi = false, maxPerDomain = 1 } = {}) {
   const selected = [];
   const selectedUrls = new Set(excluded);
+  const attempted = new Set();
+  const domainCounts = new Map();
+  const searchResults = [];
+
   for (const query of queries) {
     let results = [];
     try {
@@ -256,28 +400,52 @@ async function selectSources(queries, count, excluded) {
       console.error(`웹 검색 경고 (${query}): ${error.message}`);
       continue;
     }
+    searchResults.push(results);
+    await collect(results, true);
+    if (selected.length >= count) break;
+  }
+
+  async function collect(results, enforceDomainCap) {
     for (const result of results) {
-      if (selected.length >= count) break;
+      if (selected.length >= count) return;
+      if (!result?.url || selectedUrls.has(result.url) || attempted.has(result.url)) continue;
+      if (excludeNoGi && isNoGi(`${result.title} ${result.url}`)) {
+        console.error(`원문 후보 제외 (노기 전용): ${result.title}`);
+        attempted.add(result.url);
+        continue;
+      }
       const domain = sourceHost(result.url);
-      if (!domain || selectedUrls.has(result.url)) continue;
+      if (!domain) continue;
+      if (enforceDomainCap && (domainCounts.get(domain) || 0) >= maxPerDomain) continue;
       try {
         const path = new URL(result.url).pathname;
         if (/\/(tagged|category|collections|products)(\/|$)/i.test(path)) continue;
       } catch {
         continue;
       }
+      attempted.add(result.url);
       try {
         const article = await readArticle(result.url);
         if (article.text.trim().length < 500) throw new Error('본문이 너무 짧습니다.');
         selected.push({ ...result, ...article, domain });
         selectedUrls.add(result.url);
+        domainCounts.set(domain, (domainCounts.get(domain) || 0) + 1);
         console.error(`원문 선택: ${result.title} — ${domain}`);
       } catch (error) {
         console.error(`원문 후보 제외 (${result.url}): ${error.message}`);
       }
     }
-    if (selected.length >= count) break;
   }
+
+  // 1차 검색에서 도메인당 maxPerDomain개로 제한했으므로, 부족할 때만 상한을 완화한다.
+  if (selected.length < count) {
+    console.error('도메인 상한을 완화해 원문을 추가로 찾습니다.');
+    for (const results of searchResults) {
+      await collect(results, false);
+      if (selected.length >= count) break;
+    }
+  }
+
   if (selected.length < count) throw new Error(`새 원문을 ${count}개 찾지 못했습니다. (${selected.length}개)`);
   return selected;
 }
@@ -294,6 +462,9 @@ function usedLinks(month) {
 }
 
 function videoInput(video, monthId, weekNumber, index, prefix) {
+  const extracted = Array.isArray(video.timestamps) && video.timestamps.length
+    ? video.timestamps
+    : [{ time: '0:00', label: '영상 시작' }];
   return {
     id: `${prefix}-${monthId}-w${weekNumber}-${index + 1}`,
     video_id: video.video_id,
@@ -303,7 +474,8 @@ function videoInput(video, monthId, weekNumber, index, prefix) {
     language: '영어',
     duration: video.duration || '–',
     url: video.url,
-    timestamps: [{ time: '0:00', label: '영상 시작' }],
+    timestamps: extracted,
+    ...(video.description_snippet ? { description_snippet: video.description_snippet } : {}),
     tags: []
   };
 }
@@ -323,31 +495,62 @@ async function main() {
 
   const technique = month.technique || {};
   const used = usedLinks(month);
-  const rawTopic = technique.name_en || technique.name_ko || 'BJJ';
-  const searchTopic = rawTopic.replace(/\bgi\b/gi, '').replace(/&.*$/, '').replace(/\s+/g, ' ').trim() || rawTopic;
-  const youtubeQueries = [
-    `"${searchTopic}" jiu jitsu`,
-    `${searchTopic} jiu jitsu tutorial`,
-    `${searchTopic} guard passing BJJ`,
-    `${technique.name_ko} BJJ`
-  ];
-  const discoveredVideos = await selectYouTube(youtubeQueries, 8, used.videos);
-  const weekly = discoveredVideos.slice(0, 4);
-  const principle = discoveredVideos.slice(4, 8);
+  const configPath = resolve(ROOT, 'data/config.json');
+  const config = existsSync(configPath) ? JSON.parse(await readFile(configPath, 'utf8')) : {};
+  const giPreference = String(config?.profile?.gi_preference || 'Gi').trim();
+  const isNoGiPref = isNoGi(giPreference) || /노기/i.test(giPreference);
+  const giFocused = !isNoGiPref && (/gi/i.test(giPreference) || /도복/i.test(giPreference)) && !/병행|both/i.test(giPreference);
+  const giQuery = giFocused ? 'gi' : (isNoGiPref ? 'no gi' : '');
 
-  const sourceQueries = [
-    ...['bjjfanatics.com/blogs/news', 'bjjee.com', 'grapplearts.com', 'jiujitsutimes.com'].map((site) => `site:${site} "${searchTopic}" jiu jitsu`),
-    `"${searchTopic}" jiu jitsu guard passing article`
-  ];
-  const sources = await selectSources(sourceQueries, 3, used.sources);
+  const rawTopic = technique.name_en || technique.name_ko || 'BJJ';
+  const baseTopic = rawTopic.replace(/&.*$/, '').replace(/\s+/g, ' ').trim() || rawTopic;
+  // 따옴표 정확 일치 검색용 핵심 기술명은 'Gi' 접두어를 분리해 검색 결과 누락을 방지한다.
+  const coreTopic = baseTopic.replace(/\bgi\b/gi, '').replace(/\s+/g, ' ').trim() || baseTopic;
+  const searchTopic = giFocused ? `${coreTopic} gi` : (isNoGiPref ? `${coreTopic} no gi` : coreTopic);
 
   const tags = Array.isArray(target.tags) && target.tags.length ? target.tags : [technique.category || 'BJJ'];
+  const subtopic = target.subtopic || `${weekNumber}주차 학습 주제`;
+  const englishTerms = translateBjjTerms(subtopic, tags);
+  const weekFocusEn = englishTerms.slice(0, 2).join(' ');
+  const weekPrimaryEn = englishTerms[0] || '';
+  const uniqueQueries = (list) => list
+    .map((query) => String(query || '').replace(/\s+/g, ' ').trim())
+    .filter((query, index, array) => query && array.indexOf(query) === index);
+
+  // 주차별 세부 주제(영문 BJJ 용어)를 1순위로 검색해 1주차와 중복되는 일반 영상만 잡히는 현상을 방지한다.
+  const youtubeQueries = uniqueQueries([
+    weekFocusEn ? `${coreTopic} ${weekFocusEn} ${giQuery} BJJ` : '',
+    weekPrimaryEn ? `${coreTopic} ${weekPrimaryEn} ${giQuery} jiu jitsu` : '',
+    weekFocusEn ? `${weekFocusEn} ${giQuery} jiu jitsu tutorial` : '',
+    `"${coreTopic}" ${giQuery} jiu jitsu`,
+    `${searchTopic} jiu jitsu tutorial`,
+    `${coreTopic} guard passing BJJ`,
+    `${subtopic} BJJ`,
+    `${technique.name_ko || coreTopic} BJJ`
+  ]);
+  console.log(`검색 프로필: ${giPreference}${giFocused ? ' (도복 중심)' : ''} · 주제: ${subtopic}${weekFocusEn ? ` [${weekFocusEn}]` : ''}`);
+  const discoveredVideos = await selectYouTube(youtubeQueries, 8, used.videos, { excludeNoGi: giFocused, maxPerChannel: 2 });
+  // 챕터/타임스탬프가 풍부한 영상을 주간 추천 영상(상위 4개)으로 우선 배치한다.
+  const rankedVideos = [...discoveredVideos].sort((a, b) => (b.timestamps?.length || 0) - (a.timestamps?.length || 0));
+  const weekly = rankedVideos.slice(0, 4);
+  const principle = rankedVideos.slice(4, 8);
+
+  const sourceSites = ['grapplearts.com', 'bjjee.com', 'jiujitsutimes.com', 'bjjfanatics.com/blogs/news'];
+  const sourceQueries = uniqueQueries([
+    ...(weekPrimaryEn ? sourceSites.map((site) => `site:${site} ${weekFocusEn || weekPrimaryEn} bjj`) : []),
+    ...sourceSites.map((site) => `site:${site} "${coreTopic}" jiu jitsu`),
+    weekFocusEn ? `${coreTopic} ${weekFocusEn} jiu jitsu` : '',
+    `"${coreTopic}" jiu jitsu guard passing`,
+    weekFocusEn ? `${weekFocusEn} passing jiu jitsu` : ''
+  ]);
+  const sources = await selectSources(sourceQueries, 3, used.sources, { excludeNoGi: giFocused, maxPerDomain: 1 });
+
   const input = {
     month_id: monthId,
     week_number: weekNumber,
     label: target.label || `${weekNumber}주차`,
     date_range: target.date_range || '',
-    subtopic: target.subtopic || `${weekNumber}주차 학습 주제`,
+    subtopic,
     tags,
     videos: weekly.map((video, index) => ({ ...videoInput(video, monthId, weekNumber, index, 'yt'), tags })),
     principle_videos: principle.map((video, index) => ({

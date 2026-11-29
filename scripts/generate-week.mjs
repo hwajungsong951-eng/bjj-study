@@ -88,6 +88,45 @@ function requireEnv(name) {
   return value.trim();
 }
 
+async function readProfile() {
+  const configPath = resolve(ROOT, 'data/config.json');
+  if (!existsSync(configPath)) return {};
+  try {
+    const config = JSON.parse(await readFile(configPath, 'utf8'));
+    const profile = config?.profile || {};
+    const latest = profile.latest_diagnostic || {};
+    const belts = Array.isArray(config?.belt_options) ? config.belt_options : [];
+    const beltKey = String(profile.current_belt || '').toLowerCase();
+    const belt = belts.find((item) => (
+      String(item.id || '').toLowerCase() === beltKey || String(item.label || '').toLowerCase() === beltKey
+    ));
+    return {
+      current_belt: profile.current_belt || '',
+      current_belt_ko: belt?.ko || profile.current_belt || '',
+      current_stripes: Number(profile.current_stripes) || 0,
+      target_belt: profile.target_belt || '',
+      gi_preference: profile.gi_preference || latest.gi_preference || 'Gi',
+      blocked_area: profile.blocked_area || latest.blocked_area || '',
+      sparring_style: profile.sparring_style || latest.sparring_style || ''
+    };
+  } catch (error) {
+    console.warn(`data/config.json 프로필을 읽지 못했습니다: ${error.message}`);
+    return {};
+  }
+}
+
+function describeProfile(profile) {
+  const parts = [];
+  if (profile.current_belt) {
+    parts.push(`${profile.current_belt_ko || profile.current_belt} ${Number(profile.current_stripes) || 0}그랄`);
+  }
+  if (profile.target_belt) parts.push(`목표 ${profile.target_belt}`);
+  if (profile.gi_preference) parts.push(`${profile.gi_preference} 중심`);
+  if (profile.blocked_area) parts.push(`막히는 영역: ${profile.blocked_area}`);
+  if (profile.sparring_style) parts.push(`스파링 성향: ${profile.sparring_style}`);
+  return parts.length ? parts.join(' · ') : '프로필 정보 없음';
+}
+
 async function chat(messages, maxTokens = 14000) {
   const baseUrl = (process.env.OPENCODE_GO_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, '');
   const apiKey = requireEnv('OPENCODE_GO_API_KEY');
@@ -311,7 +350,9 @@ function mergeWeek(result, input, monthId, weekNumber) {
       reason: typeof generated.reason === 'string' && generated.reason.trim()
         ? generated.reason.trim()
         : '이번 주 주제와 직접 연결되는 핵심 영상입니다.',
-      tags: Array.isArray(video.tags) && video.tags.length ? video.tags : (input.tags || [])
+      tags: strings(generated.tags).length
+        ? strings(generated.tags)
+        : (Array.isArray(video.tags) && video.tags.length ? video.tags : (input.tags || []))
     };
   });
 
@@ -347,21 +388,35 @@ function mergeWeek(result, input, monthId, weekNumber) {
       original_excerpt: typeof generated.original_excerpt === 'string' ? generated.original_excerpt.trim() : '',
       translation_ko: translation,
       key_comments: comments,
-      tags: Array.isArray(source.tags) && source.tags.length ? source.tags : (input.tags || [])
+      tags: strings(generated.tags).length
+        ? strings(generated.tags)
+        : (Array.isArray(source.tags) && source.tags.length ? source.tags : (input.tags || []))
     };
   });
 
+  const aiPrinciples = Array.isArray(result.principle_videos) ? result.principle_videos : [];
   const corePrinciples = strings(summary.core_principles);
-  const principleVideos = (input.principle_videos || []).map((video, index) => ({
-    id: video.id || `principle-${monthId}-w${weekNumber}-${index + 1}`,
-    video_id: video.video_id,
-    title: video.title || video.title_ko,
-    title_ko: video.title_ko || video.title,
-    channel: video.channel,
-    url: video.url,
-    start: Number(video.start) || 0,
-    tags: Array.isArray(video.tags) && video.tags.length ? video.tags : (input.tags || [])
-  }));
+  const principleVideos = (input.principle_videos || []).map((video, index) => {
+    const generated = aiPrinciples.find((item) => Number(item?.principle_index) === index + 1) || aiPrinciples[index] || {};
+    const generatedStart = Number(generated.start);
+    const start = Number.isFinite(generatedStart) && generatedStart >= 0
+      ? Math.floor(generatedStart)
+      : (Number(video.start) || 0);
+    return {
+      id: video.id || `principle-${monthId}-w${weekNumber}-${index + 1}`,
+      video_id: video.video_id,
+      title: video.title || video.title_ko,
+      title_ko: typeof generated.title_ko === 'string' && generated.title_ko.trim()
+        ? generated.title_ko.trim()
+        : (video.title_ko || video.title),
+      channel: video.channel,
+      url: video.url,
+      start,
+      tags: strings(generated.tags).length
+        ? strings(generated.tags)
+        : (Array.isArray(video.tags) && video.tags.length ? video.tags : (input.tags || []))
+    };
+  });
   const commonMistakes = strings(summary.common_mistakes);
   const transitions = Array.isArray(summary.transition_links)
     ? summary.transition_links
@@ -392,6 +447,7 @@ function mergeWeek(result, input, monthId, weekNumber) {
   }
 
   const tags = strings(result.tags).length ? strings(result.tags) : (input.tags || []);
+  const keyGrips = strings(summary.key_grips).slice(0, 4);
   const subtopic = typeof result.subtopic === 'string' && result.subtopic.trim()
     ? result.subtopic.trim()
     : input.subtopic;
@@ -405,6 +461,7 @@ function mergeWeek(result, input, monthId, weekNumber) {
     tags,
     ai_summary: {
       core_principles: corePrinciples,
+      ...(keyGrips.length ? { key_grips: keyGrips } : {}),
       principle_videos: principleVideos,
       common_mistakes: commonMistakes,
       transition_links: transitions
@@ -444,6 +501,22 @@ function validateMerged(week) {
     if (!Array.isArray(source.key_comments) || !source.key_comments.length) problems.push(`translated_sources[${index}].key_comments가 없습니다.`);
   });
   if (problems.length) throw new Error(`병합 결과 검증 실패:\n- ${problems.join('\n- ')}`);
+
+  // 생성 품질 자가 점검: 실패로 처리하지 않고 경고만 남긴다.
+  const untranslated = week.ai_summary.principle_videos.filter((video) => video.title_ko === video.title);
+  if (untranslated.length) {
+    console.warn(`경고: principle_videos ${untranslated.length}개가 번역되지 않았습니다 (title_ko === title): ${untranslated.map((video) => video.title).join(' / ')}`);
+  }
+
+  const tagKey = (video) => JSON.stringify(video.tags || []);
+  if (week.videos.length > 1 && week.videos.every((video) => tagKey(video) === tagKey(week.videos[0]))) {
+    console.warn(`경고: videos ${week.videos.length}개의 tags가 모두 동일합니다. 태그를 영상별로 구분하세요: ${tagKey(week.videos[0])}`);
+  }
+
+  const singleStampCount = week.videos.filter((video) => Array.isArray(video.timestamps) && video.timestamps.length === 1 && video.timestamps[0].time === '0:00').length;
+  if (singleStampCount > 0) {
+    console.warn(`경고: 타임스탬프가 0:00 하나뿐인 영상 ${singleStampCount}개 (전체 ${week.videos.length}개)`);
+  }
 }
 
 async function main() {
@@ -476,9 +549,38 @@ async function main() {
   const month = JSON.parse(await readFile(monthPath, 'utf8'));
   const technique = month.technique || {};
 
+  const profile = await readProfile();
+  const giPreference = profile.gi_preference || 'Gi';
+  const blockedArea = profile.blocked_area || '';
+  const sparringStyle = profile.sparring_style || '';
+  const profileSummary = {
+    current_belt: profile.current_belt || '',
+    current_stripes: Number(profile.current_stripes) || 0,
+    gi_preference: giPreference,
+    blocked_area: blockedArea,
+    sparring_style: sparringStyle
+  };
+  const profileNotes = describeProfile(profile);
+
+  const previousWeeks = (month.weeks || [])
+    .filter((item) => item.status === 'published' && Number(item.week_number) < weekNumber)
+    .sort((a, b) => Number(a.week_number) - Number(b.week_number))
+    .map((item) => ({
+      week_number: item.week_number,
+      subtopic: item.subtopic,
+      core_principles: item.ai_summary?.core_principles || [],
+      drills: (item.practice_program?.drills || []).map((drill) => drill.title)
+    }));
+
+  const isNoGiPref = /\bno[\s-]?gi\b|노기/i.test(giPreference);
+  const isGiOnly = !isNoGiPref && (/gi/i.test(giPreference) || /도복/i.test(giPreference)) && !/병행|both/i.test(giPreference);
+  const styleDomain = isGiOnly ? '도복 주짓수(Gi BJJ)' : (isNoGiPref ? '노기 주짓수(No-Gi BJJ)' : '주짓수(Gi & No-Gi BJJ)');
+
   const promptInput = {
     month_id: monthId,
     technique,
+    profile: profileSummary,
+    previous_weeks: previousWeeks,
     week: {
       week_number: weekNumber,
       label: input.label,
@@ -494,6 +596,7 @@ async function main() {
       duration: video.duration,
       url: video.url,
       timestamps: video.timestamps,
+      ...(video.description_snippet ? { description_snippet: video.description_snippet } : {}),
       tags: video.tags
     })),
     principle_videos: input.principle_videos.map((video, index) => ({
@@ -504,6 +607,8 @@ async function main() {
       channel: video.channel,
       url: video.url,
       start: video.start,
+      ...(Array.isArray(video.timestamps) && video.timestamps.length ? { timestamps: video.timestamps } : {}),
+      ...(video.description_snippet ? { description_snippet: video.description_snippet } : {}),
       tags: video.tags
     })),
     sources: input.sources.map((source) => ({
@@ -519,14 +624,15 @@ async function main() {
     }))
   };
 
-  const system = `당신은 도복 주짓수(Gi BJJ) 학습 사이트의 한국어 에디터이자 커리큘럼 설계자입니다.
-주어진 월간 기술과 주차 주제, 4개 유튜브 영상 메타데이터, 3개 해외 원문을 바탕으로 한국어 학습 노트를 만듭니다.
+  const system = `당신은 ${styleDomain} 학습 사이트의 한국어 수석 에디터이자 커리큘럼 설계자입니다.
+주어진 월간 기술, 이전 주차 누적 내용(previous_weeks), 이번 주차 주제, 4개 유튜브 영상 메타데이터(챕터/설명 포함), 3개 해외 원문을 바탕으로 1주차 수작업 노트 이상 수준의 한국어 학습 노트를 만듭니다.
 
 규칙:
 - 반드시 JSON 객체만 출력합니다. 설명, 마크다운, 코드 펜스는 쓰지 않습니다.
-- 원문에 없는 내용을 사실처럼 추가하지 않습니다. 번역은 주어진 original_text 범위 안에서 완전하게 합니다.
-- BJJ 기술 용어는 한국어로 풀고 필요하면 영어 원어를 괄호로 병기합니다.
-- 초보자(화이트 4그랄)가 실제 수업과 스파링에서 재현할 수 있는 언어로 씁니다.
+- 원문에 없는 내용을 사실처럼 추가하지 않습니다. 번역은 주어진 original_text 범위 안에서 유료 강의 홍보·쿠폰·작성자 광고 문구를 걷어내고 순수 기술·전략 내용만 충실히 번역합니다.
+- BJJ 기술 용어는 자연스러운 한국어로 풀고 필요하면 영어 원어를 괄호로 병기합니다.
+- 학습자 프로필 — ${profileNotes}. 이 수준·복장·성향에 맞춰 난이도, 그립 용어, 예시, 스파링 미션을 조정합니다.${isGiOnly ? ' 도복(Gi) 기준이므로 노기 전용 표현(예: 카라 타이) 대신 깃(칼라)·소매·바지·라펠 그립을 중심으로 설명합니다.' : ''}
+- previous_weeks에 이미 다룬 기본 원리와 드릴을 반복하지 말고, 이번 주차 subtopic에 특화된 심화·대응·적용 관점으로 진전시킵니다.
 - 유튜브 video_id나 URL을 새로 만들지 않습니다. 입력에 있는 값만 사용합니다.
 - core_principles는 정확히 4개로 작성하고, principle_videos 입력 1~4번과 같은 개념 순서로 맞춥니다.
 
@@ -535,53 +641,66 @@ async function main() {
   "subtopic": "주차 부제목",
   "tags": ["태그 3~6개"],
   "ai_summary": {
-    "core_principles": ["핵심 원리 4개"],
-    "common_mistakes": ["흔한 실수 4개"],
+    "core_principles": ["핵심 원리 4개 — 각 2문장, '~가 아니라 ~다' 식의 메커니즘 통찰 + 신체 역학(힙·무릎·팔꿈치·그립·압박)"],
+    "key_grips": ["주요 그립 3~4개 — '그립명 — 잡는 위치와 역할' 형식"],
+    "common_mistakes": ["흔한 실수 4개 — 구체적 실수 동작과 그로 인해 당하는 결과"],
     "transition_links": [
-      {"from": "출발 포지션", "to": "도착 기술/포지션", "note": "연결 설명"}
+      {"from": "출발 포지션/상황", "to": "도착 기술/포지션", "note": "전환 트리거와 연결 동작 설명"}
     ]
   },
+  "principle_videos": [
+    {
+      "principle_index": 1,
+      "title_ko": "핵심 동작이 드러나는 간결한 한국어 제목 (영어 원제 복붙·전화번호·광고 문구 금지)",
+      "start": 0,
+      "tags": ["영상 고유 태그 2~4개"]
+    }
+  ],
   "practice_program": {
     "id": "영문-케밥-id",
-    "title": "연습 프로그램 제목",
+    "title": "연습 프로그램 제목 (예: 니 실드 붕괴 12분 루틴)",
     "duration_min": 12,
     "drills": [
-      {"id": "drill-id", "title": "드릴명", "detail": "구체적인 수행 방법과 시간/횟수"}
+      {"id": "drill-id", "title": "드릴명 · N분", "detail": "구체적인 수행 방법, 세트·횟수, 역할 교대, 핵심 체크 포인트"}
     ],
-    "sparring_mission": "이번 주 스파링 미션 1~2문장"
+    "sparring_mission": "측정 가능한 횟수 목표(예: 5라운드 중 3회 이상)와 기록 기준을 포함한 1~2문장"
   },
   "videos": [
     {
       "video_id": "입력과 동일",
-      "title_ko": "한국어 제목",
-      "reason": "이 주차에 이 영상을 선정한 이유 1~2문장",
-      "timestamps": [{"time": "0:00", "label": "한국어 구간 설명"}]
+      "title_ko": "자연스러운 한국어 제목",
+      "reason": "시청 목적·영상 길이·이번 주차 주제와의 구체적 연결 1~2문장",
+      "timestamps": [{"time": "0:00", "label": "한국어 구간 설명"}],
+      "tags": ["이 영상만의 고유 태그 2~4개 (주차 태그 단순 복붙 금지)"]
     }
   ],
   "translated_sources": [
     {
       "original_url": "입력과 동일",
-      "title_ko": "한국어 제목",
-      "original_excerpt": "원문에서 짧게 발췌한 영어 1~2문장",
+      "title_ko": "자연스러운 한국어 제목",
+      "original_excerpt": "원문 핵심 영어 1~2문장 발췌",
       "translation_ko": ["문단 1", "문단 2", "문단 3"],
-      "key_comments": [{"label": "짧은 라벨", "text": "핵심 코멘트"}]
+      "key_comments": [{"label": "짧은 라벨(핵심/그립/각도/대응/주의 등)", "text": "실전 적용 포인트"}],
+      "tags": ["이 원문만의 고유 태그 2~4개"]
     }
   ]
 }
 
-videos는 정확히 4개, translated_sources는 정확히 3개, drills는 정확히 3개를 출력하세요.`;
+videos는 정확히 4개, principle_videos는 입력과 같은 4개, translated_sources는 정확히 3개, drills는 정확히 3개를 출력하세요.`;
 
   const user = `다음 입력으로 ${monthId} ${weekNumber}주차 학습 노트를 만들어 주세요.
 
 ${JSON.stringify(promptInput, null, 2)}
 
-추가 요구사항:
-- ai_summary는 영상 4개와 원문 3개를 통합한 내용이어야 합니다.
-- core_principles 4개는 principle_videos 1~4번의 설명과 순서가 일치하도록 작성하세요.
-- practice_program은 12분 내외, 드릴 3개(각 2~6분), 스파링 미션 1개로 구성하세요.
-- videos의 timestamps는 입력 타임스탬프를 한국어로 다듬되 시간 값은 유지하세요.
-- translated_sources의 translation_ko는 원문의 핵심 내용을 빠뜨리지 말고 3~5문단으로 번역하세요.
-- key_comments는 각 원문에서 학습자가 바로 써먹을 수 있는 포인트 2~4개로 정리하세요.`;
+품질 체크리스트 (1주차 수작업 수준 이상 기준):
+1. previous_weeks와 겹치는 일반론 반복을 피하고, 이번 주차 subtopic("${input.subtopic}")의 핵심 쟁점을 core_principles 4개와 drills 3개 중심에 두세요.
+2. core_principles 4개는 principle_videos 1~4번과 1:1로 순서와 주제가 일치해야 합니다.
+3. principle_videos의 title_ko는 반드시 간결한 한국어로 번역하세요(영어 원제 그대로 복사 금지). 입력 timestamps에 핵심 동작 시작 구간이 있으면 start(초 단위 정수)로 지정하세요.
+4. ai_summary.key_grips는 이번 주 기술에 실제로 쓰는 핵심 그립 3~4개를 "그립명 — 잡는 위치와 역할" 형식으로 작성하세요.
+5. practice_program은 총 12분 내외, 드릴 3개(제목에 " · N분" 표기, 합계 duration_min 일치), 측정 가능한 스파링 미션 1개로 구성하세요.
+6. videos의 timestamps는 입력에 추출된 타임스탬프가 2개 이상이면 핵심 2~5개 구간을 선별해 한국어로 다듬되 시간 값은 유지하세요.
+7. videos, principle_videos, translated_sources의 tags는 각 항목의 실제 내용에 맞게 서로 다른 고유 태그 2~4개를 부여하세요.
+8. translated_sources의 translation_ko는 광고/홍보 문구를 제외하고 원문의 기술적 핵심을 3~5문단으로 충실하게 번역하며, key_comments는 2~4개로 정리하세요.`;
 
   const { content, model } = await chat([
     { role: 'system', content: system },
