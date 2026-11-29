@@ -14,8 +14,8 @@ on:
         default: "2"
         type: string
   schedule:
-    # 매주 월요일 07:00 KST (GitHub Actions cron은 UTC 기준)
-    - cron: "0 22 * * 1"
+    # 매주 월요일 07:00 KST (GitHub Actions cron은 UTC 기준 → 일요일 22:00 UTC)
+    - cron: "0 22 * * 0"
   push:
     paths:
       - ".github/workflows/weekly-update.yml"
@@ -55,6 +55,8 @@ jobs:
   generate:
     name: Discover and generate next week
     needs: validate
+    # push 이벤트에서는 검증만 실행하고, 자동 생성/커밋은 schedule·workflow_dispatch에서만 실행한다.
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
