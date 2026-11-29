@@ -14,5 +14,5 @@ Thumbs.db
 
 # Logs and local scratch files
 *.log
-scripts/inputs/local-*.json
+scripts/inputs/*.json
 data/roadmaps/local-*.json

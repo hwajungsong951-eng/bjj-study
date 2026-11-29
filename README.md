@@ -67,6 +67,8 @@ bjj-study/
 └─ scripts/
    ├─ validate-data.mjs       # data/*.json 구조 검증
    ├─ check-links.mjs         # YouTube oEmbed·원문 HTTP 검증
+   ├─ next-planned-week.mjs   # 다음 예정 주차 선택
+   ├─ discover-week-input.mjs # 새 YouTube·원문 자동 검색
    ├─ generate-quarter.mjs    # 진단 기반 3개월 로드맵 생성
    └─ generate-week.mjs       # 1개 주차 학습 노트 생성/병합
 ```
@@ -252,20 +254,16 @@ node scripts/generate-quarter.mjs
 
 ### 주간 학습 노트 생성
 
-1. 입력 템플릿을 만듭니다.
+자동 검색으로 새 영상·원문을 찾습니다. 기존에 사용한 링크는 제외합니다.
 
 ```bash
-node scripts/generate-week.mjs --month 2026-12 --week 2
-```
-
-2. 안내된 `scripts/inputs/2026-12-w2.json`에 주간 추천 영상 4개, 핵심원리별 영상 4개(`principle_videos`), 원문 3개 텍스트를 채웁니다. `principle_videos`는 핵심원리 순서와 일치해야 합니다.
-
-3. 다시 실행하면 `data/months/2026-12.json`의 해당 주차를 생성/교체합니다.
-
-```bash
+node scripts/discover-week-input.mjs --month 2026-12 --week 2
 node scripts/generate-week.mjs --month 2026-12 --week 2
 node scripts/validate-data.mjs
+node scripts/check-links.mjs
 ```
+
+직접 자료를 고르고 싶으면 `scripts/inputs/2026-12-w2.json`을 편집한 뒤 `generate-week.mjs`만 실행하면 됩니다. 주간 추천 영상 4개, 핵심원리별 영상 4개(`principle_videos`), 원문 3개 텍스트가 필요합니다.
 
 - `original_text`는 번역을 위해서만 API로 전송되고 결과 JSON에는 저장되지 않습니다.
 - 모델이 없는 URL이나 영상 ID를 만들지 않도록 프롬프트에서 제한하지만, **결과를 반드시 검증**하세요.
@@ -275,12 +273,13 @@ node scripts/validate-data.mjs
 
 ## 6. GitHub Actions 주간 워크플로우
 
-`.github/workflows/weekly-update.yml`은 외부 패키지 없이 Node 20에서 실행됩니다.
+`.github/workflows/weekly-update.yml`은 외부 패키지 없이 Node 24에서 실행됩니다.
 
-- **정기 실행:** 매주 월요일 07:00 KST에 데이터 구조와 실제 링크를 검증합니다.
-- **수동 실행:** GitHub → **Actions → Weekly BJJ update → Run workflow**에서 `month`(`YYYY-MM`)와 `week`(`1~5`)를 입력합니다.
-- 입력 파일 `scripts/inputs/{month}-w{week}.json`이 있으면 `generate-week.mjs`를 실행한 뒤 다시 검증하고, 생성된 월 JSON을 검토용 Artifact로 업로드합니다.
-- 입력 파일이 없으면 생성 단계는 건너뛰고 데이터·링크 검증만 성공 처리합니다.
+- **정기 실행:** 매주 월요일 07:00 KST에 다음 예정 주차를 자동 생성합니다.
+- **자동 즉시 실행:** 워크플로우·생성 스크립트·월 인덱스가 변경되면 해당 커밋에서 자동으로 실행됩니다.
+- **수동 실행(선택):** GitHub → **Actions → Weekly BJJ update → Run workflow**에서 `month`(`YYYY-MM`)와 `week`(`1~5`)를 지정할 수 있습니다.
+- 실행 순서: 다음 예정 주차 선택 → YouTube/DuckDuckGo에서 새 영상 8개·원문 3개 검색 → Jina Reader로 원문 확보 → AI 생성 → 데이터·링크 검증 → 자동 커밋·푸시 → Pages 재빌드
+- 기존에 사용한 YouTube ID와 원문 URL은 제외합니다. 검색 실패·검증 실패 시 잘못된 콘텐츠를 커밋하지 않고 워크플로우를 실패 처리합니다.
 
 Repository → **Settings → Secrets and variables → Actions**에 다음 Secrets를 등록합니다.
 
@@ -288,7 +287,7 @@ Repository → **Settings → Secrets and variables → Actions**에 다음 Secr
 - `OPENCODE_GO_BASE_URL`
 - `OPENCODE_GO_MODEL`
 
-워크플로우는 이 값을 환경변수로만 주입하며 키를 출력하거나 커밋하지 않습니다. 정기 실행은 API를 호출하지 않습니다.
+워크플로우는 이 값을 환경변수로만 주입하며 키를 출력하거나 커밋하지 않습니다. 자동 커밋은 GitHub이 제공하는 `GITHUB_TOKEN`으로 처리합니다.
 
 ---
 

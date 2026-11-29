@@ -16,13 +16,25 @@ on:
   schedule:
     # 매주 월요일 07:00 KST (GitHub Actions cron은 UTC 기준)
     - cron: "0 22 * * 1"
+  push:
+    paths:
+      - ".github/workflows/weekly-update.yml"
+      - "scripts/discover-week-input.mjs"
+      - "scripts/next-planned-week.mjs"
+      - "scripts/generate-week.mjs"
+      - "data/months/index.json"
 
 permissions:
-  contents: read
+  contents: write
+  pages: write
+
+concurrency:
+  group: weekly-bjj-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   validate:
-    name: Validate data and links
+    name: Validate current data and links
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -32,7 +44,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
 
       - name: Validate static data
         run: node scripts/validate-data.mjs
@@ -41,14 +53,11 @@ jobs:
         run: node scripts/check-links.mjs
 
   generate:
-    name: Generate weekly note
+    name: Discover and generate next week
     needs: validate
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
-      MONTH: ${{ inputs.month }}
-      WEEK: ${{ inputs.week }}
       OPENCODE_GO_API_KEY: ${{ secrets.OPENCODE_GO_API_KEY }}
       OPENCODE_GO_BASE_URL: ${{ secrets.OPENCODE_GO_BASE_URL }}
       OPENCODE_GO_MODEL: ${{ secrets.OPENCODE_GO_MODEL }}
@@ -59,25 +68,49 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
 
-      - name: Check target input
+      - name: Select target week
         id: target
         shell: bash
+        env:
+          INPUT_MONTH: ${{ inputs.month }}
+          INPUT_WEEK: ${{ inputs.week }}
         run: |
-          if [[ ! "$MONTH" =~ ^[0-9]{4}-[0-9]{2}$ ]] || [[ ! "$WEEK" =~ ^[1-5]$ ]]; then
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            month="$INPUT_MONTH"
+            week="$INPUT_WEEK"
+          else
+            target="$(node scripts/next-planned-week.mjs)"
+            month="$(node -e "const x=JSON.parse(process.argv[1]); process.stdout.write(x.month || '')" "$target")"
+            week="$(node -e "const x=JSON.parse(process.argv[1]); process.stdout.write(x.week ? String(x.week) : '')" "$target")"
+          fi
+
+          if [[ -z "$month" || -z "$week" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::다음 예정 주차가 없어 자동 생성을 건너뛰었습니다."
+            exit 0
+          fi
+          if [[ ! "$month" =~ ^[0-9]{4}-[0-9]{2}$ ]] || [[ ! "$week" =~ ^[1-5]$ ]]; then
             echo "::error::month는 YYYY-MM, week는 1-5여야 합니다."
             exit 1
           fi
-          if [[ -f "scripts/inputs/${MONTH}-w${WEEK}.json" ]]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::scripts/inputs/${MONTH}-w${WEEK}.json이 없어 데이터/링크 검증만 완료했습니다."
-          fi
+          echo "month=$month" >> "$GITHUB_OUTPUT"
+          echo "week=$week" >> "$GITHUB_OUTPUT"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Discover fresh videos and articles
+        if: steps.target.outputs.ready == 'true'
+        env:
+          MONTH: ${{ steps.target.outputs.month }}
+          WEEK: ${{ steps.target.outputs.week }}
+        run: node scripts/discover-week-input.mjs --month "$MONTH" --week "$WEEK" --output "scripts/inputs/${MONTH}-w${WEEK}.json"
 
       - name: Generate weekly note
         if: steps.target.outputs.ready == 'true'
+        env:
+          MONTH: ${{ steps.target.outputs.month }}
+          WEEK: ${{ steps.target.outputs.week }}
         run: node scripts/generate-week.mjs --month "$MONTH" --week "$WEEK"
 
       - name: Validate generated data and links
@@ -86,10 +119,36 @@ jobs:
           node scripts/validate-data.mjs
           node scripts/check-links.mjs
 
+      - name: Commit generated week
+        if: steps.target.outputs.ready == 'true'
+        id: commit
+        shell: bash
+        env:
+          MONTH: ${{ steps.target.outputs.month }}
+          WEEK: ${{ steps.target.outputs.week }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "data/months/${MONTH}.json"
+          if git diff --cached --quiet; then
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::생성 결과에 변경이 없습니다."
+          else
+            git commit -m "Auto-generate ${MONTH} week ${WEEK}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Rebuild GitHub Pages
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api --method POST "repos/${{ github.repository }}/pages/builds"
+
       - name: Upload generated month for review
         if: steps.target.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: "generated-${{ inputs.month }}-w${{ inputs.week }}"
-          path: "data/months/${{ inputs.month }}.json"
+          name: "generated-${{ steps.target.outputs.month }}-w${{ steps.target.outputs.week }}"
+          path: "data/months/${{ steps.target.outputs.month }}.json"
           if-no-files-found: error
