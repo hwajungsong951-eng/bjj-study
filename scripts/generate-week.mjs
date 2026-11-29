@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_BASE_URL = 'https://opencode.ai/zen/go/v1';
 const DEFAULT_MODEL = 'deepseek-v4.1-flash';
+const SESSION_ID = process.env.OPENCODE_GO_SESSION_ID || `bjj-week-${process.pid}-${Date.now()}`;
 
 function loadEnv() {
   const envPath = resolve(ROOT, '.env');
@@ -101,7 +102,9 @@ async function chat(messages, maxTokens = 14000) {
   };
   const headers = {
     'Content-Type': 'application/json',
-    Authorization: `Bearer ${apiKey}`
+    Authorization: `Bearer ${apiKey}`,
+    'User-Agent': 'bjj-study-weekly-generator/1.0',
+    'x-opencode-session': SESSION_ID
   };
   const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
     ? AbortSignal.timeout(240000)
