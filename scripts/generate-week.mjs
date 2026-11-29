@@ -1,0 +1,616 @@
+#!/usr/bin/env node
+/**
+ * Generate one weekly lesson (Korean translation + AI summary + practice plan)
+ * from 4 YouTube metadata entries and 3 original source texts.
+ *
+ * The API key stays in .env / process environment. It is never written to data.
+ *
+ * Usage:
+ *   node scripts/generate-week.mjs --month 2026-12 --week 2
+ *   node scripts/generate-week.mjs --month 2026-12 --week 2 --input scripts/inputs/2026-12-w2.json
+ *   node scripts/generate-week.mjs --month 2026-12 --week 2 --dry-run
+ */
+
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const DEFAULT_BASE_URL = 'https://opencode.ai/zen/go/v1';
+const DEFAULT_MODEL = 'deepseek-v4.1-flash';
+
+function loadEnv() {
+  const envPath = resolve(ROOT, '.env');
+  if (!existsSync(envPath)) return;
+  for (const rawLine of readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const match = line.match(/^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
+    if (!match) continue;
+    let value = match[2].trim();
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+      value = value.slice(1, -1);
+    }
+    if (process.env[match[1]] === undefined) process.env[match[1]] = value;
+  }
+}
+
+function parseArgs(argv) {
+  const args = {};
+  for (let index = 0; index < argv.length; index += 1) {
+    const token = argv[index];
+    if (!token.startsWith('--')) continue;
+    const body = token.slice(2);
+    const equals = body.indexOf('=');
+    if (equals >= 0) {
+      args[body.slice(0, equals)] = body.slice(equals + 1);
+    } else if (argv[index + 1] && !argv[index + 1].startsWith('--')) {
+      args[body] = argv[index + 1];
+      index += 1;
+    } else {
+      args[body] = true;
+    }
+  }
+  return args;
+}
+
+function printHelp() {
+  console.log(`주간 BJJ 콘텐츠 생성기
+
+사용법:
+  node scripts/generate-week.mjs --month 2026-12 --week 2 [options]
+
+옵션:
+  --month <YYYY-MM>   대상 월 (필수)
+  --week <1-5>        대상 주차 (필수)
+  --input <path>      입력 JSON (기본: scripts/inputs/YYYY-MM-wN.json)
+  --month-file <path> 월간 JSON (기본: data/months/YYYY-MM.json)
+  --dry-run           파일에 병합하지 않고 결과만 출력
+  --help              이 도움말
+
+입력 파일이 없으면 4개 영상·3개 소스 템플릿을 자동 생성합니다.
+원문 텍스트는 번역용으로만 API에 보내고 data/*.json에는 저장하지 않습니다.
+
+환경변수 (.env 또는 셸):
+  OPENCODE_GO_BASE_URL   예: ${DEFAULT_BASE_URL}
+  OPENCODE_GO_API_KEY    OpenCode Go API 키
+  OPENCODE_GO_MODEL      DeepSeek 모델 ID (예: ${DEFAULT_MODEL})
+`);
+}
+
+function requireEnv(name) {
+  const value = process.env[name];
+  if (!value || !value.trim()) {
+    throw new Error(`${name}가 비어 있습니다. .env.example을 .env로 복사하고 값을 채워 주세요.`);
+  }
+  return value.trim();
+}
+
+async function chat(messages, maxTokens = 14000) {
+  const baseUrl = (process.env.OPENCODE_GO_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, '');
+  const apiKey = requireEnv('OPENCODE_GO_API_KEY');
+  const model = (process.env.OPENCODE_GO_MODEL || DEFAULT_MODEL).trim();
+  const endpoint = `${baseUrl}/chat/completions`;
+  const body = {
+    model,
+    messages,
+    temperature: 0.35,
+    max_tokens: maxTokens,
+    response_format: { type: 'json_object' }
+  };
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${apiKey}`
+  };
+  const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+    ? AbortSignal.timeout(240000)
+    : undefined;
+
+  let response = await fetch(endpoint, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
+    signal
+  });
+
+  if (!response.ok) {
+    const firstText = await response.text();
+    if (response.status === 400 && /response_format|json_object/i.test(firstText)) {
+      delete body.response_format;
+      response = await fetch(endpoint, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body),
+        signal
+      });
+    } else {
+      throw new Error(`OpenCode Go API 오류 ${response.status}: ${firstText.slice(0, 600)}`);
+    }
+  }
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`OpenCode Go API 오류 ${response.status}: ${text.slice(0, 600)}`);
+  }
+
+  const payload = await response.json();
+  const content = payload?.choices?.[0]?.message?.content;
+  if (typeof content !== 'string' || !content.trim()) {
+    throw new Error('API 응답에 message.content가 없습니다. 모델과 엔드포인트를 확인해 주세요.');
+  }
+  return { content, model };
+}
+
+function extractJSON(raw) {
+  let text = String(raw).trim();
+  text = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start < 0 || end < start) {
+    throw new Error(`JSON 객체를 찾지 못했습니다. 응답 앞부분: ${text.slice(0, 240)}`);
+  }
+  try {
+    return JSON.parse(text.slice(start, end + 1));
+  } catch (error) {
+    throw new Error(`JSON 파싱 실패: ${error.message}\n응답 앞부분: ${text.slice(0, 400)}`);
+  }
+}
+
+function isHTTPURL(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch (error) {
+    return false;
+  }
+}
+
+function inputTemplate(monthId, weekNumber) {
+  return {
+    month_id: monthId,
+    week_number: weekNumber,
+    label: `${weekNumber}주차`,
+    date_range: 'MM.DD – MM.DD',
+    subtopic: '이번 주에 다룰 세부 주제를 한 문장으로 적으세요',
+    tags: ['니슬라이스', '가드패스'],
+    videos: Array.from({ length: 4 }, (_, index) => ({
+      video_id: 'PLACEHOLDER',
+      title: `YouTube 영상 제목 ${index + 1}`,
+      channel: '채널명',
+      language: '영어',
+      duration: '0:00',
+      url: 'https://www.youtube.com/watch?v=PLACEHOLDER',
+      timestamps: [{ time: '0:00', label: '핵심 구간' }],
+      tags: ['니슬라이스']
+    })),
+    principle_videos: Array.from({ length: 4 }, (_, index) => ({
+      id: `principle-${monthId}-w${weekNumber}-${index + 1}`,
+      video_id: 'PLACEHOLDER',
+      title: `핵심원리 ${index + 1} 영상 제목`,
+      title_ko: `핵심원리 ${index + 1} 영상`,
+      channel: '채널명',
+      url: 'https://www.youtube.com/watch?v=PLACEHOLDER',
+      start: 0,
+      tags: ['니슬라이스']
+    })),
+    sources: [
+      {
+        source: 'Reddit · r/bjj',
+        source_type: 'reddit',
+        author: '작성자',
+        title: '원문 제목',
+        original_url: 'https://www.reddit.com/r/bjj/',
+        language: '영어',
+        published: '',
+        original_text: '여기에 원문 전체 텍스트를 붙여넣으세요. API는 이 텍스트를 번역용으로만 사용하고 결과 JSON에는 저장하지 않습니다.',
+        tags: ['Reddit', '니슬라이스']
+      },
+      {
+        source: 'BJJ Fanatics',
+        source_type: 'blog',
+        author: 'Fanatics Authors',
+        title: '원문 제목',
+        original_url: 'https://bjjfanatics.com/blogs/news/',
+        language: '영어',
+        published: '',
+        original_text: '여기에 두 번째 원문 전체 텍스트를 붙여넣으세요.',
+        tags: ['블로그', '가드패스']
+      },
+      {
+        source: 'Grapplearts',
+        source_type: 'blog',
+        author: '작성자',
+        title: '원문 제목',
+        original_url: 'https://www.grapplearts.com/',
+        language: '영어',
+        published: '',
+        original_text: '여기에 세 번째 원문 전체 텍스트를 붙여넣으세요.',
+        tags: ['블로그', '니슬라이스']
+      }
+    ]
+  };
+}
+
+function validateInput(input, monthId, weekNumber) {
+  const problems = [];
+  if (input.month_id && input.month_id !== monthId) problems.push(`month_id(${input.month_id})가 --month(${monthId})와 다릅니다.`);
+  if (input.week_number && Number(input.week_number) !== weekNumber) problems.push(`week_number(${input.week_number})가 --week(${weekNumber})와 다릅니다.`);
+  if (!Array.isArray(input.videos) || input.videos.length !== 4) problems.push('videos는 정확히 4개여야 합니다.');
+  if (!Array.isArray(input.principle_videos) || input.principle_videos.length !== 4) problems.push('principle_videos는 정확히 4개여야 합니다.');
+  if (!Array.isArray(input.sources) || input.sources.length !== 3) problems.push('sources는 정확히 3개여야 합니다.');
+
+  (input.videos || []).forEach((video, index) => {
+    if (!video?.video_id) problems.push(`videos[${index}].video_id가 없습니다.`);
+    if (!video?.title) problems.push(`videos[${index}].title이 없습니다.`);
+    if (!video?.channel) problems.push(`videos[${index}].channel이 없습니다.`);
+    if (!video?.url || !isHTTPURL(video.url)) problems.push(`videos[${index}].url이 유효한 http(s) URL이 아닙니다.`);
+  });
+
+  (input.principle_videos || []).forEach((video, index) => {
+    if (!video?.video_id) problems.push(`principle_videos[${index}].video_id가 없습니다.`);
+    if (!video?.title_ko) problems.push(`principle_videos[${index}].title_ko가 없습니다.`);
+    if (!video?.channel) problems.push(`principle_videos[${index}].channel이 없습니다.`);
+    if (!video?.url || !isHTTPURL(video.url)) problems.push(`principle_videos[${index}].url이 유효한 http(s) URL이 아닙니다.`);
+    if (video?.start !== undefined && (!Number.isInteger(Number(video.start)) || Number(video.start) < 0)) {
+      problems.push(`principle_videos[${index}].start는 0 이상의 정수여야 합니다.`);
+    }
+  });
+
+  (input.sources || []).forEach((source, index) => {
+    if (!source?.source) problems.push(`sources[${index}].source가 없습니다.`);
+    if (!source?.title) problems.push(`sources[${index}].title이 없습니다.`);
+    if (!source?.original_url || !isHTTPURL(source.original_url)) problems.push(`sources[${index}].original_url이 유효한 http(s) URL이 아닙니다.`);
+    if (!source?.original_text || String(source.original_text).trim().length < 80) {
+      problems.push(`sources[${index}].original_text가 너무 짧습니다. 번역할 원문을 붙여넣으세요.`);
+    }
+  });
+
+  if (problems.length) {
+    throw new Error(`입력 파일을 확인해 주세요:\n- ${problems.join('\n- ')}`);
+  }
+}
+
+function normalizeTimestamps(value) {
+  if (!Array.isArray(value)) return null;
+  const cleaned = value
+    .filter((item) => item && typeof item.time === 'string' && typeof item.label === 'string')
+    .map((item) => ({ time: item.time.trim(), label: item.label.trim() }))
+    .filter((item) => item.time && item.label);
+  return cleaned.length ? cleaned : null;
+}
+
+function strings(value) {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item) => typeof item === 'string' && item.trim()).map((item) => item.trim());
+}
+
+function mergeWeek(result, input, monthId, weekNumber) {
+  const aiVideos = Array.isArray(result.videos) ? result.videos : [];
+  const aiSources = Array.isArray(result.translated_sources) ? result.translated_sources : [];
+  const summary = result.ai_summary || {};
+  const program = result.practice_program || {};
+
+  const videos = input.videos.map((video, index) => {
+    const generated = aiVideos.find((item) => item?.video_id === video.video_id) || aiVideos[index] || {};
+    return {
+      id: video.id || `yt-${monthId}-w${weekNumber}-${index + 1}`,
+      video_id: video.video_id,
+      title: video.title,
+      title_ko: typeof generated.title_ko === 'string' && generated.title_ko.trim()
+        ? generated.title_ko.trim()
+        : (video.title_ko || video.title),
+      channel: video.channel,
+      language: video.language || '영어',
+      duration: video.duration || '–',
+      url: video.url,
+      timestamps: normalizeTimestamps(generated.timestamps) || normalizeTimestamps(video.timestamps) || [{ time: '0:00', label: '영상 시작' }],
+      reason: typeof generated.reason === 'string' && generated.reason.trim()
+        ? generated.reason.trim()
+        : '이번 주 주제와 직접 연결되는 핵심 영상입니다.',
+      tags: Array.isArray(video.tags) && video.tags.length ? video.tags : (input.tags || [])
+    };
+  });
+
+  const sources = input.sources.map((source, index) => {
+    const generated = aiSources.find((item) => item?.original_url === source.original_url) || aiSources[index] || {};
+    const translation = strings(generated.translation_ko);
+    if (!translation.length) {
+      throw new Error(`sources[${index}]의 translation_ko가 비어 있습니다. 모델 응답을 확인해 주세요.`);
+    }
+    const comments = Array.isArray(generated.key_comments)
+      ? generated.key_comments
+        .filter((item) => item && typeof item.text === 'string' && item.text.trim())
+        .map((item) => ({
+          label: typeof item.label === 'string' ? item.label.trim() : '핵심',
+          text: item.text.trim()
+        }))
+      : [];
+    if (!comments.length) {
+      throw new Error(`sources[${index}]의 key_comments가 비어 있습니다. 모델 응답을 확인해 주세요.`);
+    }
+    return {
+      id: source.id || `src-${monthId}-w${weekNumber}-${index + 1}`,
+      source: source.source,
+      source_type: source.source_type || (String(source.source).toLowerCase().includes('reddit') ? 'reddit' : 'blog'),
+      author: source.author || '작성자 미상',
+      title: source.title,
+      title_ko: typeof generated.title_ko === 'string' && generated.title_ko.trim()
+        ? generated.title_ko.trim()
+        : source.title,
+      original_url: source.original_url,
+      language: source.language || '영어',
+      published: source.published || '',
+      original_excerpt: typeof generated.original_excerpt === 'string' ? generated.original_excerpt.trim() : '',
+      translation_ko: translation,
+      key_comments: comments,
+      tags: Array.isArray(source.tags) && source.tags.length ? source.tags : (input.tags || [])
+    };
+  });
+
+  const corePrinciples = strings(summary.core_principles);
+  const principleVideos = (input.principle_videos || []).map((video, index) => ({
+    id: video.id || `principle-${monthId}-w${weekNumber}-${index + 1}`,
+    video_id: video.video_id,
+    title: video.title || video.title_ko,
+    title_ko: video.title_ko || video.title,
+    channel: video.channel,
+    url: video.url,
+    start: Number(video.start) || 0,
+    tags: Array.isArray(video.tags) && video.tags.length ? video.tags : (input.tags || [])
+  }));
+  const commonMistakes = strings(summary.common_mistakes);
+  const transitions = Array.isArray(summary.transition_links)
+    ? summary.transition_links
+      .filter((item) => item && item.from && item.to && item.note)
+      .map((item) => ({ from: String(item.from), to: String(item.to), note: String(item.note) }))
+    : [];
+  if (!corePrinciples.length || !commonMistakes.length || !transitions.length) {
+    throw new Error('ai_summary의 core_principles, common_mistakes, transition_links가 필요합니다.');
+  }
+  if (corePrinciples.length !== 4 || principleVideos.length !== corePrinciples.length) {
+    throw new Error('core_principles는 정확히 4개, principle_videos도 같은 순서로 4개여야 합니다.');
+  }
+
+  const drills = Array.isArray(program.drills)
+    ? program.drills
+      .filter((item) => item && item.title && item.detail)
+      .map((item, index) => ({
+        id: item.id || `w${weekNumber}-drill-${index + 1}`,
+        title: String(item.title),
+        detail: String(item.detail)
+      }))
+    : [];
+  if (drills.length < 3) {
+    throw new Error('practice_program.drills는 최소 3개가 필요합니다.');
+  }
+  if (!program.sparring_mission || !String(program.sparring_mission).trim()) {
+    throw new Error('practice_program.sparring_mission이 필요합니다.');
+  }
+
+  const tags = strings(result.tags).length ? strings(result.tags) : (input.tags || []);
+  const subtopic = typeof result.subtopic === 'string' && result.subtopic.trim()
+    ? result.subtopic.trim()
+    : input.subtopic;
+
+  return {
+    week_number: weekNumber,
+    label: input.label || `${weekNumber}주차`,
+    date_range: input.date_range || '',
+    subtopic,
+    status: 'published',
+    tags,
+    ai_summary: {
+      core_principles: corePrinciples,
+      principle_videos: principleVideos,
+      common_mistakes: commonMistakes,
+      transition_links: transitions
+    },
+    practice_program: {
+      id: program.id || `${monthId}-w${weekNumber}-program`,
+      title: program.title || `${weekNumber}주차 연습 루틴`,
+      duration_min: Number(program.duration_min) || 12,
+      drills,
+      sparring_mission: String(program.sparring_mission).trim()
+    },
+    videos,
+    translated_sources: sources
+  };
+}
+
+function validateMerged(week) {
+  const problems = [];
+  if (week.videos.length !== 4) problems.push('videos가 4개가 아닙니다.');
+  if (week.ai_summary.core_principles.length !== 4) problems.push('core_principles가 4개가 아닙니다.');
+  if (week.ai_summary.principle_videos.length !== week.ai_summary.core_principles.length) problems.push('principle_videos 개수가 core_principles와 다릅니다.');
+  week.ai_summary.principle_videos.forEach((video, index) => {
+    if (!video.video_id) problems.push(`principle_videos[${index}].video_id가 없습니다.`);
+    if (!video.title_ko) problems.push(`principle_videos[${index}].title_ko가 없습니다.`);
+    if (!isHTTPURL(video.url)) problems.push(`principle_videos[${index}].url이 유효하지 않습니다.`);
+  });
+  if (week.translated_sources.length !== 3) problems.push('translated_sources가 3개가 아닙니다.');
+  week.videos.forEach((video, index) => {
+    if (!video.video_id) problems.push(`videos[${index}].video_id가 없습니다.`);
+    if (!video.title_ko) problems.push(`videos[${index}].title_ko가 없습니다.`);
+    if (!video.reason) problems.push(`videos[${index}].reason이 없습니다.`);
+    if (!Array.isArray(video.timestamps) || !video.timestamps.length) problems.push(`videos[${index}].timestamps가 없습니다.`);
+  });
+  week.translated_sources.forEach((source, index) => {
+    if (!isHTTPURL(source.original_url)) problems.push(`translated_sources[${index}].original_url이 유효하지 않습니다.`);
+    if (!Array.isArray(source.translation_ko) || !source.translation_ko.length) problems.push(`translated_sources[${index}].translation_ko가 없습니다.`);
+    if (!Array.isArray(source.key_comments) || !source.key_comments.length) problems.push(`translated_sources[${index}].key_comments가 없습니다.`);
+  });
+  if (problems.length) throw new Error(`병합 결과 검증 실패:\n- ${problems.join('\n- ')}`);
+}
+
+async function main() {
+  loadEnv();
+  const args = parseArgs(process.argv.slice(2));
+  if (args.help) {
+    printHelp();
+    return;
+  }
+
+  const monthId = typeof args.month === 'string' ? args.month : '';
+  const weekNumber = Number(args.week);
+  if (!/^\d{4}-\d{2}$/.test(monthId)) throw new Error('--month YYYY-MM 형식이 필요합니다. 예: --month 2026-12');
+  if (!Number.isInteger(weekNumber) || weekNumber < 1 || weekNumber > 5) {
+    throw new Error('--week는 1~5 사이의 정수여야 합니다.');
+  }
+
+  const inputPath = resolve(ROOT, String(args.input || `scripts/inputs/${monthId}-w${weekNumber}.json`));
+  if (!existsSync(inputPath)) {
+    await mkdir(dirname(inputPath), { recursive: true });
+    await writeFile(inputPath, `${JSON.stringify(inputTemplate(monthId, weekNumber), null, 2)}\n`, 'utf8');
+    throw new Error(`입력 파일이 없어 템플릿을 만들었습니다: ${inputPath}\n주간 추천 영상 4개, 핵심원리 영상 4개, 원문 3개를 채운 뒤 다시 실행하세요.`);
+  }
+
+  const input = JSON.parse(await readFile(inputPath, 'utf8'));
+  validateInput(input, monthId, weekNumber);
+
+  const monthPath = resolve(ROOT, String(args['month-file'] || `data/months/${monthId}.json`));
+  if (!existsSync(monthPath)) throw new Error(`월간 JSON이 없습니다: ${monthPath}`);
+  const month = JSON.parse(await readFile(monthPath, 'utf8'));
+  const technique = month.technique || {};
+
+  const promptInput = {
+    month_id: monthId,
+    technique,
+    week: {
+      week_number: weekNumber,
+      label: input.label,
+      date_range: input.date_range,
+      subtopic: input.subtopic,
+      tags: input.tags
+    },
+    videos: input.videos.map((video) => ({
+      video_id: video.video_id,
+      title: video.title,
+      channel: video.channel,
+      language: video.language,
+      duration: video.duration,
+      url: video.url,
+      timestamps: video.timestamps,
+      tags: video.tags
+    })),
+    principle_videos: input.principle_videos.map((video, index) => ({
+      principle_index: index + 1,
+      video_id: video.video_id,
+      title: video.title,
+      title_ko: video.title_ko,
+      channel: video.channel,
+      url: video.url,
+      start: video.start,
+      tags: video.tags
+    })),
+    sources: input.sources.map((source) => ({
+      source: source.source,
+      source_type: source.source_type,
+      author: source.author,
+      title: source.title,
+      original_url: source.original_url,
+      language: source.language,
+      published: source.published,
+      tags: source.tags,
+      original_text: String(source.original_text).slice(0, 7000)
+    }))
+  };
+
+  const system = `당신은 도복 주짓수(Gi BJJ) 학습 사이트의 한국어 에디터이자 커리큘럼 설계자입니다.
+주어진 월간 기술과 주차 주제, 4개 유튜브 영상 메타데이터, 3개 해외 원문을 바탕으로 한국어 학습 노트를 만듭니다.
+
+규칙:
+- 반드시 JSON 객체만 출력합니다. 설명, 마크다운, 코드 펜스는 쓰지 않습니다.
+- 원문에 없는 내용을 사실처럼 추가하지 않습니다. 번역은 주어진 original_text 범위 안에서 완전하게 합니다.
+- BJJ 기술 용어는 한국어로 풀고 필요하면 영어 원어를 괄호로 병기합니다.
+- 초보자(화이트 4그랄)가 실제 수업과 스파링에서 재현할 수 있는 언어로 씁니다.
+- 유튜브 video_id나 URL을 새로 만들지 않습니다. 입력에 있는 값만 사용합니다.
+- core_principles는 정확히 4개로 작성하고, principle_videos 입력 1~4번과 같은 개념 순서로 맞춥니다.
+
+출력 스키마:
+{
+  "subtopic": "주차 부제목",
+  "tags": ["태그 3~6개"],
+  "ai_summary": {
+    "core_principles": ["핵심 원리 4개"],
+    "common_mistakes": ["흔한 실수 4개"],
+    "transition_links": [
+      {"from": "출발 포지션", "to": "도착 기술/포지션", "note": "연결 설명"}
+    ]
+  },
+  "practice_program": {
+    "id": "영문-케밥-id",
+    "title": "연습 프로그램 제목",
+    "duration_min": 12,
+    "drills": [
+      {"id": "drill-id", "title": "드릴명", "detail": "구체적인 수행 방법과 시간/횟수"}
+    ],
+    "sparring_mission": "이번 주 스파링 미션 1~2문장"
+  },
+  "videos": [
+    {
+      "video_id": "입력과 동일",
+      "title_ko": "한국어 제목",
+      "reason": "이 주차에 이 영상을 선정한 이유 1~2문장",
+      "timestamps": [{"time": "0:00", "label": "한국어 구간 설명"}]
+    }
+  ],
+  "translated_sources": [
+    {
+      "original_url": "입력과 동일",
+      "title_ko": "한국어 제목",
+      "original_excerpt": "원문에서 짧게 발췌한 영어 1~2문장",
+      "translation_ko": ["문단 1", "문단 2", "문단 3"],
+      "key_comments": [{"label": "짧은 라벨", "text": "핵심 코멘트"}]
+    }
+  ]
+}
+
+videos는 정확히 4개, translated_sources는 정확히 3개, drills는 정확히 3개를 출력하세요.`;
+
+  const user = `다음 입력으로 ${monthId} ${weekNumber}주차 학습 노트를 만들어 주세요.
+
+${JSON.stringify(promptInput, null, 2)}
+
+추가 요구사항:
+- ai_summary는 영상 4개와 원문 3개를 통합한 내용이어야 합니다.
+- core_principles 4개는 principle_videos 1~4번의 설명과 순서가 일치하도록 작성하세요.
+- practice_program은 12분 내외, 드릴 3개(각 2~6분), 스파링 미션 1개로 구성하세요.
+- videos의 timestamps는 입력 타임스탬프를 한국어로 다듬되 시간 값은 유지하세요.
+- translated_sources의 translation_ko는 원문의 핵심 내용을 빠뜨리지 말고 3~5문단으로 번역하세요.
+- key_comments는 각 원문에서 학습자가 바로 써먹을 수 있는 포인트 2~4개로 정리하세요.`;
+
+  const { content, model } = await chat([
+    { role: 'system', content: system },
+    { role: 'user', content: user }
+  ], 14000);
+
+  const result = extractJSON(content);
+  const week = mergeWeek(result, input, monthId, weekNumber);
+  validateMerged(week);
+
+  if (args['dry-run']) {
+    process.stdout.write(`${JSON.stringify(week, null, 2)}\n`);
+    return;
+  }
+
+  const existingIndex = month.weeks.findIndex((item) => Number(item.week_number) === weekNumber);
+  if (existingIndex >= 0) month.weeks[existingIndex] = week;
+  else month.weeks.push(week);
+  month.weeks.sort((a, b) => Number(a.week_number) - Number(b.week_number));
+  month.updated_at = new Date().toISOString();
+
+  await writeFile(monthPath, `${JSON.stringify(month, null, 2)}\n`, 'utf8');
+  console.log(`병합 완료: ${monthPath} (${weekNumber}주차)`);
+  console.log(`모델: ${model}`);
+  console.log(`주간 영상 ${week.videos.length}개 · 핵심원리 영상 ${week.ai_summary.principle_videos.length}개 · 번역 소스 ${week.translated_sources.length}개 · 드릴 ${week.practice_program.drills.length}개`);
+  console.log('다음 단계: node scripts/validate-data.mjs');
+}
+
+main().catch((error) => {
+  console.error(`\n생성 실패: ${error.message}`);
+  if (/OPENCODE_GO_API_KEY/.test(error.message)) {
+    console.error('힌트: cp .env.example .env 후 OPENCODE_GO_API_KEY와 OPENCODE_GO_MODEL을 채우세요.');
+  }
+  process.exitCode = 1;
+});

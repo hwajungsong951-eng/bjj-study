@@ -1,0 +1,351 @@
+#!/usr/bin/env node
+/**
+ * Validate the static data before committing / deploying.
+ *
+ * Usage:
+ *   node scripts/validate-data.mjs
+ *
+ * Published weeks must contain exactly 4 videos and 3 translated sources.
+ * Weeks marked "planned" are checked for roadmap metadata only.
+ */
+
+import { readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const errors = [];
+const warnings = [];
+const checks = [];
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function fail(where, message) {
+  errors.push(`${where}: ${message}`);
+}
+
+function warn(where, message) {
+  warnings.push(`${where}: ${message}`);
+}
+
+function pass(message) {
+  checks.push(message);
+}
+
+async function readJSON(relativePath, label) {
+  const path = resolve(ROOT, relativePath);
+  if (!existsSync(path)) {
+    fail(label, `파일이 없습니다 — ${relativePath}`);
+    return null;
+  }
+  try {
+    return JSON.parse(await readFile(path, 'utf8'));
+  } catch (error) {
+    fail(label, `JSON 파싱 실패 — ${error.message}`);
+    return null;
+  }
+}
+
+function requireString(object, key, where) {
+  if (typeof object?.[key] !== 'string' || !object[key].trim()) {
+    fail(where, `필수 문자열 필드가 없습니다: ${key}`);
+    return false;
+  }
+  return true;
+}
+
+function requireArray(object, key, where, minLength = 1) {
+  if (!Array.isArray(object?.[key]) || object[key].length < minLength) {
+    fail(where, `${key} 배열은 최소 ${minLength}개가 필요합니다.`);
+    return false;
+  }
+  return true;
+}
+
+function validateURL(value, where, label) {
+  if (typeof value !== 'string' || !value.trim()) {
+    fail(where, `${label} URL이 비어 있습니다.`);
+    return;
+  }
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      fail(where, `${label} URL은 http(s)여야 합니다: ${value}`);
+    }
+  } catch (error) {
+    fail(where, `${label} URL 형식이 잘못됐습니다: ${value}`);
+  }
+}
+
+function validateVideo(video, where) {
+  requireString(video, 'video_id', where);
+  requireString(video, 'title', where);
+  requireString(video, 'title_ko', where);
+  requireString(video, 'channel', where);
+  requireString(video, 'language', where);
+  requireString(video, 'duration', where);
+  requireString(video, 'reason', where);
+  requireArray(video, 'timestamps', where, 1);
+  requireArray(video, 'tags', where, 1);
+
+  if (typeof video?.video_id === 'string' && !video.video_id.includes('PLACEHOLDER')) {
+    if (!/^[A-Za-z0-9_-]{11}$/.test(video.video_id)) {
+      fail(where, `video_id가 YouTube 11자리 ID 형식이 아닙니다: ${video.video_id}`);
+    }
+    if (video.url) {
+      validateURL(video.url, where, 'YouTube');
+      try {
+        const host = new URL(video.url).hostname;
+        if (!host.endsWith('youtube.com') && !host.endsWith('youtu.be')) {
+          fail(where, `YouTube URL 호스트가 아닙니다: ${video.url}`);
+        }
+      } catch (error) {
+        /* validateURL already reported it */
+      }
+    }
+  } else if (typeof video?.video_id === 'string') {
+    warn(where, `video_id가 PLACEHOLDER입니다 — 실제 ID로 교체해야 재생됩니다.`);
+  }
+}
+
+function validatePrincipleVideo(video, where) {
+  ['id', 'video_id', 'title', 'title_ko', 'channel', 'url'].forEach((key) => requireString(video, key, where));
+  requireArray(video, 'tags', where, 1);
+  validateURL(video?.url, where, 'YouTube');
+
+  if (typeof video?.video_id === 'string' && !video.video_id.includes('PLACEHOLDER') && !/^[A-Za-z0-9_-]{11}$/.test(video.video_id)) {
+    fail(where, `video_id가 YouTube 11자리 ID 형식이 아닙니다: ${video.video_id}`);
+  }
+  if (typeof video?.video_id === 'string' && video.video_id.includes('PLACEHOLDER')) {
+    warn(where, '핵심원리 영상 ID가 PLACEHOLDER입니다 — 실제 ID로 교체해야 재생됩니다.');
+  }
+  if (video?.start !== undefined && (!Number.isInteger(Number(video.start)) || Number(video.start) < 0)) {
+    fail(where, 'start는 0 이상의 정수여야 합니다.');
+  }
+  try {
+    const host = new URL(video.url).hostname;
+    if (!host.endsWith('youtube.com') && !host.endsWith('youtu.be')) {
+      fail(where, `YouTube URL 호스트가 아닙니다: ${video.url}`);
+    }
+  } catch (error) {
+    /* validateURL already reported it */
+  }
+}
+
+function validateSource(source, where) {
+  requireString(source, 'source', where);
+  requireString(source, 'source_type', where);
+  requireString(source, 'author', where);
+  requireString(source, 'title', where);
+  requireString(source, 'title_ko', where);
+  requireString(source, 'language', where);
+  requireArray(source, 'translation_ko', where, 1);
+  requireArray(source, 'key_comments', where, 1);
+  requireArray(source, 'tags', where, 1);
+  validateURL(source?.original_url, where, '원문');
+
+  if (Array.isArray(source?.translation_ko)) {
+    source.translation_ko.forEach((paragraph, index) => {
+      if (typeof paragraph !== 'string' || !paragraph.trim()) {
+        fail(where, `translation_ko[${index}]가 비어 있습니다.`);
+      }
+    });
+  }
+  if (Array.isArray(source?.key_comments)) {
+    source.key_comments.forEach((comment, index) => {
+      if (typeof comment?.text !== 'string' || !comment.text.trim()) {
+        fail(where, `key_comments[${index}].text가 비어 있습니다.`);
+      }
+    });
+  }
+}
+
+function validatePublishedWeek(week, where) {
+  requireString(week, 'subtopic', where);
+  requireArray(week, 'tags', where, 1);
+
+  const summary = week.ai_summary;
+  if (!summary || typeof summary !== 'object') {
+    fail(where, 'ai_summary 객체가 없습니다.');
+  } else {
+    requireArray(summary, 'core_principles', `${where}.ai_summary`, 1);
+    const principleVideos = summary.principle_videos;
+    if (!Array.isArray(principleVideos) || principleVideos.length !== (summary.core_principles || []).length) {
+      fail(`${where}.ai_summary`, 'principle_videos는 core_principles와 같은 개수여야 합니다.');
+    } else {
+      principleVideos.forEach((video, index) => validatePrincipleVideo(video, `${where}.ai_summary.principle_videos[${index}]`));
+    }
+    requireArray(summary, 'common_mistakes', `${where}.ai_summary`, 1);
+    requireArray(summary, 'transition_links', `${where}.ai_summary`, 1);
+    (summary.transition_links || []).forEach((link, index) => {
+      ['from', 'to', 'note'].forEach((key) => {
+        if (typeof link?.[key] !== 'string' || !link[key].trim()) {
+          fail(`${where}.ai_summary.transition_links[${index}]`, `${key}가 비어 있습니다.`);
+        }
+      });
+    });
+  }
+
+  const program = week.practice_program;
+  if (!program || typeof program !== 'object') {
+    fail(where, 'practice_program 객체가 없습니다.');
+  } else {
+    requireString(program, 'id', `${where}.practice_program`);
+    requireString(program, 'title', `${where}.practice_program`);
+    if (!Number.isFinite(Number(program.duration_min)) || Number(program.duration_min) <= 0) {
+      fail(`${where}.practice_program`, 'duration_min은 1 이상의 숫자여야 합니다.');
+    }
+    requireArray(program, 'drills', `${where}.practice_program`, 3);
+    requireString(program, 'sparring_mission', `${where}.practice_program`);
+    (program.drills || []).forEach((drill, index) => {
+      ['id', 'title', 'detail'].forEach((key) => {
+        if (typeof drill?.[key] !== 'string' || !drill[key].trim()) {
+          fail(`${where}.practice_program.drills[${index}]`, `${key}가 비어 있습니다.`);
+        }
+      });
+    });
+  }
+
+  if (!Array.isArray(week.videos) || week.videos.length !== 4) {
+    fail(where, `videos는 정확히 4개여야 합니다. (현재 ${week.videos?.length ?? 0}개)`);
+  } else {
+    week.videos.forEach((video, index) => validateVideo(video, `${where}.videos[${index}]`));
+    const ids = week.videos.map((video) => video?.video_id).filter(Boolean);
+    if (new Set(ids).size !== ids.length) warn(where, '같은 주차에 중복 video_id가 있습니다.');
+  }
+
+  if (!Array.isArray(week.translated_sources) || week.translated_sources.length !== 3) {
+    fail(where, `translated_sources는 정확히 3개여야 합니다. (현재 ${week.translated_sources?.length ?? 0}개)`);
+  } else {
+    week.translated_sources.forEach((source, index) => validateSource(source, `${where}.translated_sources[${index}]`));
+  }
+}
+
+async function main() {
+  const config = await readJSON('data/config.json', 'data/config.json');
+  if (config) {
+    ['site_title', 'timezone', 'updated_at'].forEach((key) => requireString(config, key, 'data/config.json'));
+    if (config.timezone !== 'Asia/Seoul') warn('data/config.json', 'timezone이 Asia/Seoul이 아닙니다.');
+    const profile = config.profile;
+    if (!profile || typeof profile !== 'object') {
+      fail('data/config.json', 'profile 객체가 없습니다.');
+    } else {
+      ['current_belt', 'target_belt', 'promotion_target_date', 'last_diagnostic_date', 'next_diagnostic_date'].forEach((key) => {
+        if (profile[key] === undefined || profile[key] === null || profile[key] === '') {
+          fail('data/config.json.profile', `필수 필드가 없습니다: ${key}`);
+        }
+      });
+      ['promotion_target_date', 'last_diagnostic_date', 'next_diagnostic_date'].forEach((key) => {
+        if (typeof profile[key] === 'string' && !DATE_RE.test(profile[key])) {
+          fail('data/config.json.profile', `${key}는 YYYY-MM-DD 형식이어야 합니다.`);
+        }
+      });
+      if (Number(profile.diagnostic_interval_months) !== 3) {
+        warn('data/config.json.profile', 'diagnostic_interval_months가 3이 아닙니다.');
+      }
+    }
+    if (!Array.isArray(config.belt_options) || config.belt_options.length === 0) {
+      fail('data/config.json', 'belt_options 배열이 필요합니다.');
+    }
+    pass('config.json 기본 구조 확인');
+  }
+
+  const index = await readJSON('data/months/index.json', 'data/months/index.json');
+  if (!index) {
+    summarize();
+    return;
+  }
+
+  requireString(index, 'default_month', 'data/months/index.json');
+  if (!Array.isArray(index.months) || index.months.length === 0) {
+    fail('data/months/index.json', 'months 배열이 필요합니다.');
+    summarize();
+    return;
+  }
+
+  const monthIds = new Set();
+  for (const [indexNumber, entry] of index.months.entries()) {
+    const where = `data/months/index.json.months[${indexNumber}]`;
+    ['id', 'label', 'technique_ko', 'technique_en', 'category', 'level_tag', 'file'].forEach((key) => requireString(entry, key, where));
+    if (entry?.id && monthIds.has(entry.id)) fail(where, `월 id가 중복됩니다: ${entry.id}`);
+    if (entry?.id) monthIds.add(entry.id);
+    if (!entry?.file) continue;
+
+    const month = await readJSON(entry.file, entry.file);
+    if (!month) continue;
+
+    if (month.month_id !== entry.id) fail(entry.file, `month_id(${month.month_id})와 index id(${entry.id})가 다릅니다.`);
+    const technique = month.technique;
+    if (!technique || typeof technique !== 'object') {
+      fail(entry.file, 'technique 객체가 없습니다.');
+    } else {
+      ['name_ko', 'name_en', 'category', 'target_level', 'selection_rationale', 'monthly_goal'].forEach((key) => {
+        requireString(technique, key, `${entry.file}.technique`);
+      });
+      requireArray(technique, 'key_concepts', `${entry.file}.technique`, 1);
+    }
+
+    if (!Array.isArray(month.weeks) || month.weeks.length === 0) {
+      fail(entry.file, 'weeks 배열이 필요합니다.');
+      continue;
+    }
+
+    const seenWeeks = new Set();
+    let published = 0;
+    let planned = 0;
+    for (const week of month.weeks) {
+      const where = `${entry.file}.weeks[week ${week?.week_number ?? '?'}]`;
+      if (!Number.isInteger(week?.week_number) || week.week_number < 1) {
+        fail(where, 'week_number는 1 이상의 정수여야 합니다.');
+        continue;
+      }
+      if (seenWeeks.has(week.week_number)) fail(where, 'week_number가 중복됩니다.');
+      seenWeeks.add(week.week_number);
+
+      ['label', 'date_range', 'subtopic'].forEach((key) => requireString(week, key, where));
+      requireArray(week, 'tags', where, 1);
+
+      if (week.status === 'planned') {
+        planned += 1;
+        if (!Array.isArray(week.planned_focus) || week.planned_focus.length === 0) {
+          warn(where, 'planned 주차에 planned_focus가 없습니다.');
+        }
+        continue;
+      }
+
+      published += 1;
+      validatePublishedWeek(week, where);
+    }
+
+    pass(`${entry.file} — 공개 ${published}주 / 예정 ${planned}주`);
+  }
+
+  if (!monthIds.has(index.default_month)) {
+    fail('data/months/index.json', `default_month(${index.default_month})가 months 목록에 없습니다.`);
+  }
+
+  summarize();
+}
+
+function summarize() {
+  console.log('BJJ study data validation\n');
+  checks.forEach((line) => console.log(`  ✔ ${line}`));
+  if (warnings.length) {
+    console.log('');
+    warnings.forEach((line) => console.log(`  ! ${line}`));
+  }
+  if (errors.length) {
+    console.log('');
+    errors.forEach((line) => console.error(`  ✘ ${line}`));
+    console.error(`\n검증 실패: ${errors.length}개 오류, ${warnings.length}개 경고`);
+    process.exitCode = 1;
+    return;
+  }
+  console.log(`\n검증 통과: ${warnings.length}개 경고`);
+}
+
+main().catch((error) => {
+  console.error('검증 중 예상하지 못한 오류:', error);
+  process.exitCode = 1;
+});

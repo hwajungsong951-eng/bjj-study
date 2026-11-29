@@ -1,0 +1,95 @@
+name: Weekly BJJ update
+
+on:
+  workflow_dispatch:
+    inputs:
+      month:
+        description: "생성/검증할 월 (YYYY-MM)"
+        required: true
+        default: "2026-12"
+        type: string
+      week:
+        description: "생성/검증할 주차 (1-5)"
+        required: true
+        default: "2"
+        type: string
+  schedule:
+    # 매주 월요일 07:00 KST (GitHub Actions cron은 UTC 기준)
+    - cron: "0 22 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate data and links
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Validate static data
+        run: node scripts/validate-data.mjs
+
+      - name: Check YouTube and source links
+        run: node scripts/check-links.mjs
+
+  generate:
+    name: Generate weekly note
+    needs: validate
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MONTH: ${{ inputs.month }}
+      WEEK: ${{ inputs.week }}
+      OPENCODE_GO_API_KEY: ${{ secrets.OPENCODE_GO_API_KEY }}
+      OPENCODE_GO_BASE_URL: ${{ secrets.OPENCODE_GO_BASE_URL }}
+      OPENCODE_GO_MODEL: ${{ secrets.OPENCODE_GO_MODEL }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check target input
+        id: target
+        shell: bash
+        run: |
+          if [[ ! "$MONTH" =~ ^[0-9]{4}-[0-9]{2}$ ]] || [[ ! "$WEEK" =~ ^[1-5]$ ]]; then
+            echo "::error::month는 YYYY-MM, week는 1-5여야 합니다."
+            exit 1
+          fi
+          if [[ -f "scripts/inputs/${MONTH}-w${WEEK}.json" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::scripts/inputs/${MONTH}-w${WEEK}.json이 없어 데이터/링크 검증만 완료했습니다."
+          fi
+
+      - name: Generate weekly note
+        if: steps.target.outputs.ready == 'true'
+        run: node scripts/generate-week.mjs --month "$MONTH" --week "$WEEK"
+
+      - name: Validate generated data and links
+        if: steps.target.outputs.ready == 'true'
+        run: |
+          node scripts/validate-data.mjs
+          node scripts/check-links.mjs
+
+      - name: Upload generated month for review
+        if: steps.target.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: "generated-${{ inputs.month }}-w${{ inputs.week }}"
+          path: "data/months/${{ inputs.month }}.json"
+          if-no-files-found: error

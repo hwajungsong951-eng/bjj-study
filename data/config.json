@@ -1,0 +1,73 @@
+{
+  "site_title": "BJJ 월간 기술 노트",
+  "site_subtitle": "도복 주짓수 · 주간 학습 노트",
+  "timezone": "Asia/Seoul",
+  "updated_at": "2026-11-29T09:00:00+09:00",
+  "profile": {
+    "current_belt": "White",
+    "current_stripes": 4,
+    "target_belt": "Blue",
+    "target_stripes": 0,
+    "promotion_target_date": "2026-12-18",
+    "diagnostic_interval_months": 3,
+    "last_diagnostic_date": "2026-11-29",
+    "next_diagnostic_date": "2027-03-01",
+    "gi_preference": "Gi",
+    "focus_area": "가드 패스(오픈·하프가드 돌파)",
+    "sparring_style": "밸런스형",
+    "latest_diagnostic": {
+      "date": "2026-11-29",
+      "belt": "white",
+      "belt_label": "White",
+      "stripes": 4,
+      "gi_preference": "Gi",
+      "blocked_area": "오픈 가드와 하프가드에서 무릎을 넣는 타이밍을 놓치고, 패스 후 사이드 컨트롤에서 압박이 풀린다.",
+      "sparring_style": "밸런스형",
+      "notes": "12월 18일 블루벨트 전환 목표. 12월 월간 기술은 도복 니 슬라이스 패스로 확정.",
+      "next_diagnostic_date": "2027-03-01"
+    },
+    "diagnostic_history": [
+      {
+        "date": "2026-11-29",
+        "belt": "white",
+        "stripes": 4,
+        "gi_preference": "Gi",
+        "blocked_area": "오픈 가드·하프가드 돌파, 패스 후 압박 유지",
+        "sparring_style": "밸런스형",
+        "notes": "3개월 주기 진단의 기준점. 니 슬라이스 패스를 12월 핵심 기술로 선택."
+      }
+    ]
+  },
+  "belt_options": [
+    {
+      "id": "white",
+      "label": "White",
+      "ko": "화이트",
+      "color": "#e5e7eb"
+    },
+    {
+      "id": "blue",
+      "label": "Blue",
+      "ko": "블루",
+      "color": "#1d4ed8"
+    },
+    {
+      "id": "purple",
+      "label": "Purple",
+      "ko": "퍼플",
+      "color": "#6d28d9"
+    },
+    {
+      "id": "brown",
+      "label": "Brown",
+      "ko": "브라운",
+      "color": "#78350f"
+    },
+    {
+      "id": "black",
+      "label": "Black",
+      "ko": "블랙",
+      "color": "#111827"
+    }
+  ]
+}
