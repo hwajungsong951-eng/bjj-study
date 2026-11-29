@@ -4,7 +4,8 @@ const TZ = 'Asia/Seoul';
 const STORAGE = {
   theme: 'bjj-theme',
   drills: 'bjj-drills',
-  diagnostic: 'bjj-diagnostic'
+  diagnostic: 'bjj-diagnostic',
+  sparring: 'bjj-sparring'
 };
 
 const state = {
@@ -194,7 +195,7 @@ function bindEvents() {
     if (!card) return;
     const startButton = event.target.closest('[data-start]');
     if (startButton) {
-      playVideo(card, Number(startButton.dataset.start || 0));
+      playVideo(card, Number(startButton.dataset.start || 0), { seek: true });
       return;
     }
     if (event.target.closest('[data-play]')) playVideo(card);
@@ -214,7 +215,22 @@ function bindEvents() {
 
   els.summaryMount.addEventListener('click', (event) => {
     const button = event.target.closest('[data-principle-play]');
-    if (button) playPrincipleVideo(button);
+    if (button) {
+      playPrincipleVideo(button);
+      return;
+    }
+    const counter = event.target.closest('[data-sparring-step]');
+    if (counter) {
+      updateSparringCount(counter.dataset.sparringStep);
+      return;
+    }
+    if (event.target.closest('[data-sparring-reset]')) updateSparringCount('reset');
+  });
+
+  els.summaryMount.addEventListener('input', (event) => {
+    const note = event.target.closest('[data-sparring-note]');
+    if (!note) return;
+    saveSparringNote(note.value);
   });
 
   els.summaryMount.addEventListener('change', (event) => {
@@ -489,6 +505,10 @@ function renderSummary(week) {
   const drills = program.drills || [];
   const done = drills.filter((drill) => store[drillKey(week, drill)]).length;
   const progress = drills.length ? Math.round((done / drills.length) * 100) : 0;
+  const sparring = readSparringEntry(week);
+  const keyGrips = Array.isArray(summary.key_grips)
+    ? summary.key_grips.filter((grip) => typeof grip === 'string' && grip.trim())
+    : [];
 
   const principleVideos = Array.isArray(summary.principle_videos) ? summary.principle_videos : [];
   const principles = (summary.core_principles || []).map((item, index) => {
@@ -537,6 +557,14 @@ function renderSummary(week) {
   }).join('');
 
   const tags = (week.tags || []).map((tag) => `<span class="pill">#${escapeHTML(tag)}</span>`).join('');
+  const giPref = String(state.config?.profile?.gi_preference || 'Gi');
+  const gripHeading = /no[\s-]?gi|노기|병행/i.test(giPref) ? '주요 그립·컨트롤' : '도복 주요 그립';
+  const gripGuide = keyGrips.length
+    ? `<div class="summary-block">
+            <h3>${escapeHTML(gripHeading)}</h3>
+            <ul class="grip-list">${keyGrips.map((grip) => `<li>${escapeHTML(grip)}</li>`).join('')}</ul>
+          </div>`
+    : '';
 
   els.summaryMount.innerHTML = `
     <div class="feature-card">
@@ -562,6 +590,7 @@ function renderSummary(week) {
             <h3>핵심 원리</h3>
             <ol class="principle-list">${principles}</ol>
           </div>
+          ${gripGuide}
           <div class="summary-block">
             <h3>흔한 실수</h3>
             <ul class="mistake-list">${mistakes}</ul>
@@ -588,6 +617,21 @@ function renderSummary(week) {
           <div class="mission">
             <span class="mission-label">스파링 미션</span>
             <p>${escapeHTML(program.sparring_mission)}</p>
+            <div class="sparring-log" data-sparring-log data-sparring-key="${escapeHTML(sparringKey(week))}">
+              <div class="sparring-count-row">
+                <span class="sparring-count-label">이번 주 시도 횟수</span>
+                <div class="sparring-count-controls" role="group" aria-label="이번 주 스파링 시도 횟수">
+                  <button class="sparring-btn" type="button" data-sparring-step="-1" aria-label="시도 횟수 1회 줄이기">−</button>
+                  <output class="sparring-count" data-sparring-count aria-live="polite" aria-atomic="true">${sparring.attempts}</output>
+                  <button class="sparring-btn" type="button" data-sparring-step="1" aria-label="시도 횟수 1회 추가">+1</button>
+                  <button class="sparring-reset" type="button" data-sparring-reset aria-label="시도 횟수 초기화">리셋</button>
+                </div>
+              </div>
+              <label class="sparring-note">
+                <span class="sparring-note-label">스파링 복기 메모 <small data-sparring-saved>자동 저장</small></span>
+                <textarea data-sparring-note rows="3" maxlength="1000" placeholder="시도한 진입, 상대 반응, 다음 라운드에서 바꿀 점을 기록하세요.">${escapeHTML(sparring.note)}</textarea>
+              </label>
+            </div>
           </div>
         </aside>
       </div>
@@ -742,6 +786,7 @@ function matchesSummary(week, query, tag) {
     ...(summary.core_principles || []),
     ...principleVideos.flatMap((video) => [video.title, video.title_ko, video.channel, ...(video.tags || [])]),
     ...(summary.common_mistakes || []),
+    ...(summary.key_grips || []),
     ...(summary.transition_links || []).flatMap((link) => [link.from, link.to, link.note]),
     week.practice_program?.title,
     week.practice_program?.sparring_mission
@@ -779,19 +824,38 @@ function matchesSource(source, query, tag) {
   return haystack.includes(query);
 }
 
-function playVideo(card, start = 0) {
+function playVideo(card, start = 0, { seek = false } = {}) {
   const frame = card.querySelector('.video-frame');
-  if (!frame || frame.classList.contains('is-playing')) return;
+  if (!frame) return;
   const id = card.dataset.videoId || '';
   if (!id || id.includes('PLACEHOLDER')) {
     toast('영상 ID가 아직 확정되지 않았습니다. PLACEHOLDER를 실제 YouTube ID로 바꿔 주세요.');
     return;
   }
 
+  const seconds = Math.max(0, Math.floor(Number(start) || 0));
+  const embedURL = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0${seconds ? `&start=${seconds}` : ''}`;
+
+  // 이미 재생 중이면 재생 버튼 재클릭은 무시하고, 타임스탬프 클릭만 새 시작 지점으로 이동시킨다.
+  if (frame.classList.contains('is-playing')) {
+    if (!seek) return;
+    const current = frame.querySelector('iframe');
+    if (!current) return;
+    // 같은 타임스탬프를 다시 눌러도 확실히 그 지점부터 재생되도록 iframe을 새로 만들어 교체한다.
+    const iframe = document.createElement('iframe');
+    iframe.src = embedURL;
+    iframe.title = current.title || card.dataset.videoTitle || 'YouTube 영상';
+    iframe.allow = current.allow;
+    iframe.allowFullscreen = true;
+    iframe.loading = 'lazy';
+    current.replaceWith(iframe);
+    return;
+  }
+
   const wrapper = document.createElement('div');
   wrapper.className = 'video-frame is-playing';
   const iframe = document.createElement('iframe');
-  iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0${start ? `&start=${start}` : ''}`;
+  iframe.src = embedURL;
   iframe.title = card.dataset.videoTitle || 'YouTube 영상';
   iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
   iframe.allowFullscreen = true;
@@ -851,6 +915,69 @@ function writeDrills(value) {
 
 function drillKey(week, drill) {
   return `${state.monthId}:${week.week_number}:${drill.id}`;
+}
+
+function sparringKey(week) {
+  return `${state.monthId}:${week.week_number}`;
+}
+
+function readSparringEntry(week) {
+  try {
+    const store = JSON.parse(localStorage.getItem(STORAGE.sparring) || '{}');
+    const entry = store && typeof store === 'object' && !Array.isArray(store) ? store[sparringKey(week)] || {} : {};
+    return {
+      attempts: Math.max(0, Math.floor(Number(entry.attempts) || 0)),
+      note: typeof entry.note === 'string' ? entry.note : ''
+    };
+  } catch (error) {
+    return { attempts: 0, note: '' };
+  }
+}
+
+function writeSparringEntry(week, entry) {
+  let store = {};
+  try {
+    const parsed = JSON.parse(localStorage.getItem(STORAGE.sparring) || '{}');
+    store = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch (error) {
+    store = {};
+  }
+  store[sparringKey(week)] = entry;
+  try {
+    localStorage.setItem(STORAGE.sparring, JSON.stringify(store));
+  } catch (error) {
+    toast('브라우저 저장 공간을 사용할 수 없습니다.');
+  }
+}
+
+function updateSparringCount(action) {
+  const week = getWeek();
+  if (!week) return;
+  const entry = readSparringEntry(week);
+  const step = Number(action);
+  const attempts = action === 'reset' ? 0 : Math.max(0, entry.attempts + (step < 0 ? -1 : 1));
+  writeSparringEntry(week, { ...entry, attempts });
+  const output = els.summaryMount.querySelector('[data-sparring-count]');
+  if (output) output.textContent = String(attempts);
+  setSparringSavedHint(action === 'reset' ? '초기화됨' : '저장됨');
+}
+
+function saveSparringNote(value) {
+  const week = getWeek();
+  if (!week) return;
+  const entry = readSparringEntry(week);
+  writeSparringEntry(week, { ...entry, note: String(value || '') });
+  setSparringSavedHint('자동 저장됨');
+}
+
+function setSparringSavedHint(text) {
+  const hint = els.summaryMount.querySelector('[data-sparring-saved]');
+  if (!hint) return;
+  hint.textContent = text;
+  window.clearTimeout(setSparringSavedHint.timer);
+  setSparringSavedHint.timer = window.setTimeout(() => {
+    if (hint.isConnected) hint.textContent = '자동 저장';
+  }, 1600);
 }
 
 function renderDiagnostic() {

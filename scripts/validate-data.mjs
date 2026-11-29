@@ -185,6 +185,17 @@ function validatePublishedWeek(week, where) {
         }
       });
     });
+    if (summary.key_grips !== undefined) {
+      if (!Array.isArray(summary.key_grips) || summary.key_grips.length === 0) {
+        fail(`${where}.ai_summary`, 'key_grips가 있다면 비어있지 않은 문자열 배열이어야 합니다.');
+      } else {
+        summary.key_grips.forEach((grip, index) => {
+          if (typeof grip !== 'string' || !grip.trim()) {
+            fail(`${where}.ai_summary.key_grips[${index}]`, '그립 설명이 비어 있습니다.');
+          }
+        });
+      }
+    }
   }
 
   const program = week.practice_program;
