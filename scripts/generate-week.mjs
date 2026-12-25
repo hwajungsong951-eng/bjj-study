@@ -121,7 +121,9 @@ function describeProfile(profile) {
     parts.push(`${profile.current_belt_ko || profile.current_belt} ${Number(profile.current_stripes) || 0}그랄`);
   }
   if (profile.target_belt) parts.push(`목표 ${profile.target_belt}`);
-  if (profile.gi_preference) parts.push(`${profile.gi_preference} 중심`);
+  if (profile.gi_preference) {
+    parts.push(/병행|both/i.test(profile.gi_preference) ? '도복(Gi)·노기(No-Gi) 병행' : `${profile.gi_preference} 중심`);
+  }
   if (profile.blocked_area) parts.push(`막히는 영역: ${profile.blocked_area}`);
   if (profile.sparring_style) parts.push(`스파링 성향: ${profile.sparring_style}`);
   return parts.length ? parts.join(' · ') : '프로필 정보 없음';
@@ -327,6 +329,29 @@ function strings(value) {
   return value.filter((item) => typeof item === 'string' && item.trim()).map((item) => item.trim());
 }
 
+
+function normalizeNogiAdaptation(value) {
+  if (!value || typeof value !== 'object') return null;
+  const swaps = Array.isArray(value.grip_swaps)
+    ? value.grip_swaps
+      .filter((item) => item && typeof item.gi === 'string' && typeof item.nogi === 'string' && item.gi.trim() && item.nogi.trim())
+      .map((item) => ({ gi: item.gi.trim(), nogi: item.nogi.trim() }))
+      .slice(0, 5)
+    : [];
+  const summary = typeof value.summary === 'string' ? value.summary.trim() : '';
+  if (!summary && !swaps.length) return null;
+  return { summary, grip_swaps: swaps, tips: strings(value.tips).slice(0, 3) };
+}
+
+function normalizeBriefing(value) {
+  if (!value || typeof value !== 'object') return null;
+  const out = {};
+  ['entry_gi', 'entry_nogi', 'key_detail', 'sparring_cue'].forEach((key) => {
+    if (typeof value[key] === 'string' && value[key].trim()) out[key] = value[key].trim();
+  });
+  return Object.keys(out).length ? out : null;
+}
+
 function mergeWeek(result, input, monthId, weekNumber) {
   const aiVideos = Array.isArray(result.videos) ? result.videos : [];
   const aiSources = Array.isArray(result.translated_sources) ? result.translated_sources : [];
@@ -448,6 +473,8 @@ function mergeWeek(result, input, monthId, weekNumber) {
 
   const tags = strings(result.tags).length ? strings(result.tags) : (input.tags || []);
   const keyGrips = strings(summary.key_grips).slice(0, 4);
+  const nogiAdaptation = normalizeNogiAdaptation(summary.nogi_adaptation || result.nogi_adaptation);
+  const matBriefing = normalizeBriefing(result.mat_briefing);
   const subtopic = typeof result.subtopic === 'string' && result.subtopic.trim()
     ? result.subtopic.trim()
     : input.subtopic;
@@ -466,6 +493,8 @@ function mergeWeek(result, input, monthId, weekNumber) {
       common_mistakes: commonMistakes,
       transition_links: transitions
     },
+    ...(nogiAdaptation ? { nogi_adaptation: nogiAdaptation } : {}),
+    ...(matBriefing ? { mat_briefing: matBriefing } : {}),
     practice_program: {
       id: program.id || `${monthId}-w${weekNumber}-program`,
       title: program.title || `${weekNumber}주차 연습 루틴`,
@@ -631,7 +660,7 @@ async function main() {
 - 반드시 JSON 객체만 출력합니다. 설명, 마크다운, 코드 펜스는 쓰지 않습니다.
 - 원문에 없는 내용을 사실처럼 추가하지 않습니다. 번역은 주어진 original_text 범위 안에서 유료 강의 홍보·쿠폰·작성자 광고 문구를 걷어내고 순수 기술·전략 내용만 충실히 번역합니다.
 - BJJ 기술 용어는 자연스러운 한국어로 풀고 필요하면 영어 원어를 괄호로 병기합니다.
-- 학습자 프로필 — ${profileNotes}. 이 수준·복장·성향에 맞춰 난이도, 그립 용어, 예시, 스파링 미션을 조정합니다.${isGiOnly ? ' 도복(Gi) 기준이므로 노기 전용 표현(예: 카라 타이) 대신 깃(칼라)·소매·바지·라펠 그립을 중심으로 설명합니다.' : ''}
+- 학습자 프로필 — ${profileNotes}. 이 수준·복장·성향에 맞춰 난이도, 그립 용어, 예시, 스파링 미션을 조정합니다.${isGiOnly ? ' 도복(Gi) 기준이므로 노기 전용 표현(예: 카라 타이) 대신 깃(칼라)·소매·바지·라펠 그립을 중심으로 설명합니다.' : (!isNoGiPref ? ' 학습자는 도복(Gi)과 노기(No-Gi)를 병행합니다. 도복 그립(깃·소매·바지·라펠)을 기본으로 설명하되, 같은 원리를 노기에서 언더훅·칼라 타이·손목 컨트롤·헤드 포지션으로 옮기는 방법을 nogi_adaptation에 반드시 작성합니다.' : '')}
 - previous_weeks에 이미 다룬 기본 원리와 드릴을 반복하지 말고, 이번 주차 subtopic에 특화된 심화·대응·적용 관점으로 진전시킵니다.
 - 유튜브 video_id나 URL을 새로 만들지 않습니다. 입력에 있는 값만 사용합니다.
 - core_principles는 정확히 4개로 작성하고, principle_videos 입력 1~4번과 같은 개념 순서로 맞춥니다.
@@ -645,8 +674,19 @@ async function main() {
     "key_grips": ["주요 그립 3~4개 — '그립명 — 잡는 위치와 역할' 형식"],
     "common_mistakes": ["흔한 실수 4개 — 구체적 실수 동작과 그로 인해 당하는 결과"],
     "transition_links": [
-      {"from": "출발 포지션/상황", "to": "도착 기술/포지션", "note": "전환 트리거와 연결 동작 설명"}
-    ]
+      {"from": "상대 반응/상황 (IF)", "to": "내 대응 기술/포지션 (THEN)", "note": "전환 트리거와 연결 동작 설명"}
+    ],
+    "nogi_adaptation": {
+      "summary": "노기에서 같은 원리를 어떻게 구현하는지 1~2문장",
+      "grip_swaps": [{"gi": "도복 그립", "nogi": "대응하는 노기 컨트롤 — 역할"}],
+      "tips": ["노기 주의점 1~2개"]
+    }
+  },
+  "mat_briefing": {
+    "entry_gi": "도복 진입·그립 한 줄",
+    "entry_nogi": "노기 진입·컨트롤 한 줄",
+    "key_detail": "핵심 디테일 한 줄",
+    "sparring_cue": "오늘 스파링 미션 한 줄"
   },
   "principle_videos": [
     {

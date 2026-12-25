@@ -1,9 +1,9 @@
 # BJJ 월간 기술 노트
 
-도복 주짓수(Gi BJJ) 기술을 **월 1개**씩 골라, 4주 동안 영상·번역 소스·드릴로 파고드는 개인 학습 사이트입니다.
+도복·노기 주짓수(Gi & No-Gi BJJ) 기술을 **월 1개**씩 골라, 4주 동안 영상·번역 소스·드릴로 파고드는 개인 학습 사이트입니다.
 
 - 현재 커리큘럼: **2026년 12월 · 도복 니 슬라이스 패스 (Gi Knee Slice Pass & HQ Entry)**
-- 학습자 프로필: White 4 stripes → Blue, 목표일 `2026-12-18`
+- 학습자 프로필: Blue 0 stripes (2026-12-18 승급) → Blue 1, 도복·노기 병행
 - 다음 진단: `2027-03-01` (3개월 주기)
 - 프레임워크·빌드 도구 없이 **HTML + CSS + Vanilla JS**만 사용합니다.
 - GitHub Pages(`main` 브랜치 루트)에 그대로 올릴 수 있는 정적 사이트입니다.
@@ -39,7 +39,7 @@ npx serve bjj-study
 - 검색(제목·채널·태그·번역문)과 태그 칩 필터
 - AI 통합 요약 + 12분 연습 프로그램(드릴 체크 상태 `localStorage` 저장)
 - 핵심원리마다 별도 YouTube 미니 영상 1개씩, 클릭 시 해당 자리에서 재생
-- YouTube 2×2 그리드, 타임스탬프 클릭 재생, `youtube-nocookie.com` Lite Embed
+- YouTube 2×2 그리드, 타임스탬프 클릭 재생, `youtube.com/embed` Lite Embed (YouTube Premium 로그인 인식) · 재생 방식 전환 "YouTube 앱으로 열기 (프리미엄 무광고)" · 카드별 "YouTube에서 열기" 링크
 - 번역 소스 카드 접기/펼치기, 원문 링크
 - 3개월 진단 폼: 저장 → `config.json` 다운로드/복사 → 다음 로드맵 명령어 복사
 - 라이트/다크 테마: `data-theme="dark"`, `localStorage` 키 `bjj-theme`, OS 설정 연동
@@ -87,14 +87,14 @@ bjj-study/
   "timezone": "Asia/Seoul",
   "updated_at": "2026-11-29T09:00:00+09:00",
   "profile": {
-    "current_belt": "White",
+    "current_belt": "Blue",
     "current_stripes": 4,
     "target_belt": "Blue",
     "promotion_target_date": "2026-12-18",
     "diagnostic_interval_months": 3,
     "last_diagnostic_date": "2026-11-29",
     "next_diagnostic_date": "2027-03-01",
-    "gi_preference": "Gi",
+    "gi_preference": "병행",
     "focus_area": "가드 패스(오픈·하프가드 돌파)",
     "sparring_style": "밸런스형",
     "latest_diagnostic": {},
@@ -115,7 +115,7 @@ bjj-study/
     "name_ko": "도복 니 슬라이스 패스",
     "name_en": "Gi Knee Slice Pass & HQ Entry",
     "category": "가드 패스",
-    "target_level": "White 4 → Blue",
+    "target_level": "Blue 0 · Gi/No-Gi",
     "selection_rationale": "…",
     "monthly_goal": "…",
     "key_concepts": ["…"]

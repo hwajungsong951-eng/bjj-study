@@ -5,7 +5,13 @@ const STORAGE = {
   theme: 'bjj-theme',
   drills: 'bjj-drills',
   diagnostic: 'bjj-diagnostic',
-  sparring: 'bjj-sparring'
+  sparring: 'bjj-sparring',
+  ytMode: 'bjj-yt-mode',
+  sparringLogs: 'bjj-sparring-logs',
+  selftest: 'bjj-selftest',
+  syncClock: 'bjj-sync-clock',
+  gist: 'bjj-sync-gist',
+  briefing: 'bjj-briefing-open'
 };
 
 const state = {
@@ -19,7 +25,8 @@ const state = {
   tag: null,
   openSources: new Set(),
   diagnosticDraft: null,
-  nextConfig: null
+  nextConfig: null,
+  mode: 'all'
 };
 
 const els = {};
@@ -59,6 +66,7 @@ function cacheElements() {
   els.videoSection = $('#videoSection');
   els.videoCount = $('#videoCount');
   els.videoGrid = $('#videoGrid');
+  els.ytMode = $('#ytMode');
   els.sourceSection = $('#sourceSection');
   els.sourceCount = $('#sourceCount');
   els.sourceList = $('#sourceList');
@@ -80,6 +88,25 @@ function cacheElements() {
   els.copyConfig = $('#copyConfig');
   els.copyCommand = $('#copyCommand');
   els.toast = $('#toast');
+  els.modeFilters = $('#modeFilters');
+  els.briefingSection = $('#briefingSection');
+  els.briefingMount = $('#briefingMount');
+  els.sparringLogMount = $('#sparringLogMount');
+  els.selfTestSection = $('#selfTestSection');
+  els.selfTestMount = $('#selfTestMount');
+  els.fillBlockedFromLogs = $('#fillBlockedFromLogs');
+  els.syncBtn = $('#syncBtn');
+  els.syncModal = $('#syncModal');
+  els.syncClose = $('#syncClose');
+  els.gistToken = $('#gistToken');
+  els.gistId = $('#gistId');
+  els.gistConnect = $('#gistConnect');
+  els.gistSyncNow = $('#gistSyncNow');
+  els.gistDisconnect = $('#gistDisconnect');
+  els.gistStatus = $('#gistStatus');
+  els.copySyncLink = $('#copySyncLink');
+  els.exportState = $('#exportState');
+  els.importState = $('#importState');
 }
 
 function init() {
@@ -95,6 +122,7 @@ function init() {
     state.monthIndex = monthIndex;
 
     applyStoredDiagnostic();
+    importSyncFromHash();
     renderHeader();
     renderMonthChips();
     renderDiagnostic();
@@ -103,6 +131,11 @@ function init() {
     const requested = new URLSearchParams(window.location.search).get('month');
     const known = monthIndex.months.some((month) => month.id === requested);
     return loadMonth(known ? requested : monthIndex.default_month, false);
+  }).then(() => {
+    renderSparringLogs();
+    bindSync();
+    paintYouTubeMode();
+    pullGistOnLoad();
   }).catch(showError);
 }
 
@@ -149,6 +182,29 @@ function bindTheme() {
 }
 
 function bindEvents() {
+  els.modeFilters.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-mode]');
+    if (!button) return;
+    state.mode = button.dataset.mode || 'all';
+    $$('[data-mode]', els.modeFilters).forEach((chip) => {
+      const active = chip.dataset.mode === state.mode;
+      chip.classList.toggle('active', active);
+      chip.setAttribute('aria-pressed', String(active));
+    });
+    renderContent();
+  });
+
+  els.briefingMount.addEventListener('click', (event) => {
+    const toggle = event.target.closest('[data-briefing-toggle]');
+    if (!toggle) return;
+    const body = $('#briefingBody');
+    if (!body) return;
+    const open = body.hidden;
+    body.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    try { localStorage.setItem(STORAGE.briefing, open ? '1' : '0'); } catch (error) { /* ignore */ }
+  });
+
   els.monthFilters.addEventListener('click', (event) => {
     const button = event.target.closest('[data-month]');
     if (!button) return;
@@ -190,15 +246,32 @@ function bindEvents() {
     selectWeek(Number(button.dataset.week));
   });
 
+  els.ytMode?.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-yt-mode]');
+    if (!button) return;
+    setYouTubeMode(button.dataset.ytMode);
+  });
+
   els.videoGrid.addEventListener('click', (event) => {
+    if (event.target.closest('a')) return;
     const card = event.target.closest('.video-card');
     if (!card) return;
     const startButton = event.target.closest('[data-start]');
     if (startButton) {
+      if (youtubeAppMode()) {
+        openYouTube(card.dataset.videoId, Number(startButton.dataset.start || 0));
+        return;
+      }
       playVideo(card, Number(startButton.dataset.start || 0), { seek: true });
       return;
     }
-    if (event.target.closest('[data-play]')) playVideo(card);
+    if (event.target.closest('[data-play]')) {
+      if (youtubeAppMode()) {
+        openYouTube(card.dataset.videoId, 0);
+        return;
+      }
+      playVideo(card);
+    }
   });
 
   els.sourceList.addEventListener('click', (event) => {
@@ -216,7 +289,8 @@ function bindEvents() {
   els.summaryMount.addEventListener('click', (event) => {
     const button = event.target.closest('[data-principle-play]');
     if (button) {
-      playPrincipleVideo(button);
+      if (youtubeAppMode()) openYouTube(button.dataset.videoId, Number(button.dataset.start || 0));
+      else playPrincipleVideo(button);
       return;
     }
     const counter = event.target.closest('[data-sparring-step]');
@@ -245,6 +319,7 @@ function bindEvents() {
     if (input.checked) store[key] = true;
     else delete store[key];
     writeDrills(store);
+    touchClock('drills', key);
     updateDrillProgressUI();
     renderStatus();
   });
@@ -256,6 +331,7 @@ function bindEvents() {
   });
 
   els.resetFilters.addEventListener('click', resetFilters);
+  bindHelperEvents();
 
   els.diagToggle.addEventListener('click', () => toggleDiagnostic());
   els.noticeBtn.addEventListener('click', () => toggleDiagnostic(true));
@@ -302,6 +378,7 @@ async function loadMonth(monthId, updateUrl) {
     renderWeekTabs();
     renderStatus();
     renderContent();
+    renderSelfTest();
 
     document.title = `${meta.label} · ${state.config.site_title}`;
     if (updateUrl) {
@@ -318,12 +395,39 @@ async function loadMonth(monthId, updateUrl) {
   }
 }
 
+function beltColor(name) {
+  const key = String(name || '').toLowerCase();
+  const found = (state.config?.belt_options || []).find((belt) => (
+    belt.id === key || String(belt.label).toLowerCase() === key
+  ));
+  return found?.color || '#1d4ed8';
+}
+
+function beltBarHTML(belt, stripes) {
+  const count = Math.max(0, Math.min(4, Number(stripes) || 0));
+  const marks = [0, 1, 2, 3].map((index) => `<i class="${index < count ? 'on' : ''}"></i>`).join('');
+  const rank = String(belt || '').toLowerCase() === 'black' ? ' belt-rank-red' : '';
+  return `<span class="belt-bar" style="--belt:${escapeHTML(beltColor(belt))}" aria-hidden="true"><span class="belt-rank${rank}">${marks}</span></span>`;
+}
+
+function beltKoName(belt, stripes) {
+  const key = String(belt || '').toLowerCase();
+  const found = (state.config?.belt_options || []).find((item) => (
+    item.id === key || String(item.label).toLowerCase() === key
+  ));
+  const ko = found?.ko || beltLabel(belt);
+  const count = Number(stripes) || 0;
+  return `${ko}벨트 ${count === 0 ? '무그랄' : `${count}그랄`}`;
+}
+
 function renderHeader() {
   const profile = state.config.profile;
-  const from = `${beltShort(profile.current_belt)}${profile.current_stripes ?? 0}`;
-  const to = profile.target_belt || 'Blue';
-  els.levelPill.innerHTML = `<span class="level-from">${escapeHTML(from)}</span><span class="level-arrow" aria-hidden="true">→</span><span class="level-to">${escapeHTML(to)}</span>`;
-  els.levelPill.title = `${beltLabel(profile.current_belt)} ${profile.current_stripes ?? 0}그랄 · ${to} 목표`;
+  const stripes = Number(profile.current_stripes) || 0;
+  const from = `${beltLabel(profile.current_belt)} ${stripes}`;
+  const targetStripes = profile.target_stripes ?? (stripes + 1);
+  const to = `${profile.target_belt || 'Blue'} ${targetStripes}`;
+  els.levelPill.innerHTML = `${beltBarHTML(profile.current_belt, stripes)}<span class="level-from">${escapeHTML(from)}</span><span class="level-arrow" aria-hidden="true">→</span><span class="level-to">${escapeHTML(to)}</span>`;
+  els.levelPill.title = `${beltKoName(profile.current_belt, stripes)} · 다음 목표 ${profile.target_belt || 'Blue'} ${targetStripes}그랄`;
   els.updated.textContent = `최종 업데이트 ${formatKST(state.config.updated_at)}`;
 }
 
@@ -379,18 +483,22 @@ function renderStatus() {
   const done = week ? drills.filter((drill) => store[drillKey(week, drill)]).length : 0;
   const progress = drills.length ? Math.round((done / drills.length) * 100) : 0;
 
-  const from = `${beltShort(profile.current_belt)}${profile.current_stripes ?? 0}`;
-  const to = profile.target_belt || 'Blue';
+  const stripes = Number(profile.current_stripes) || 0;
+  const promotedAt = profile.promoted_to_blue_at || target;
+  const promotedDiff = daysUntil(promotedAt);
+  const sincePromotion = promotedDiff === null ? '' : (promotedDiff > 0 ? `승급 D-${promotedDiff}` : `승급 +${Math.abs(promotedDiff)}일`);
+  const targetStripes = profile.target_stripes ?? (stripes + 1);
+  const modeText = giPreferenceLabel(profile.gi_preference);
 
   els.statGrid.innerHTML = `
-    <article class="stat-card">
+    <article class="stat-card belt-card">
       <div class="stat-top">
-        <span class="stat-label">승급 목표</span>
-        <span class="stat-tag">${escapeHTML(ddayLabel(target))}</span>
+        <span class="stat-label">현재 벨트</span>
+        <span class="stat-tag">${escapeHTML(sincePromotion || ddayLabel(promotedAt))}</span>
       </div>
-      <div class="stat-value">${escapeHTML(from)} <span class="arrow" aria-hidden="true">→</span> ${escapeHTML(to)}</div>
-      <p class="stat-sub">${escapeHTML(formatDateKo(target))}<br>${escapeHTML(ddayText(target, '승급'))}</p>
-      <div class="stat-foot"><span>${escapeHTML(profile.gi_preference || 'Gi')} 중심</span><span>${escapeHTML(profile.focus_area || '가드 패스')}</span></div>
+      <div class="stat-value belt-value">${beltBarHTML(profile.current_belt, stripes)}<span>${escapeHTML(beltKoName(profile.current_belt, stripes))}</span></div>
+      <p class="stat-sub">${escapeHTML(formatDateKo(promotedAt))} 승급<br>다음 목표 ${escapeHTML(profile.target_belt || 'Blue')} ${escapeHTML(String(targetStripes))}그랄</p>
+      <div class="stat-foot"><span>${escapeHTML(modeText)}</span><span>${escapeHTML(profile.focus_area || '가드 패스')}</span></div>
     </article>
 
     <article class="stat-card">
@@ -420,6 +528,7 @@ function renderContent() {
   const week = getWeek();
   if (!week) return;
 
+  renderBriefing(week);
   renderTags(week);
   updateTypeCounts(week);
 
@@ -435,8 +544,8 @@ function renderContent() {
   const showSources = state.type === 'all' || state.type === 'source';
 
   const summaryVisible = showSummary && matchesSummary(week, query, tag);
-  const videos = (week.videos || []).filter((video) => matchesVideo(video, query, tag));
-  const sources = (week.translated_sources || []).filter((source) => matchesSource(source, query, tag));
+  const videos = (week.videos || []).filter((video) => matchesVideo(video, query, tag) && matchesMode(video));
+  const sources = (week.translated_sources || []).filter((source) => matchesSource(source, query, tag) && matchesMode(source));
 
   els.summarySection.hidden = !summaryVisible;
   if (summaryVisible) renderSummary(week);
@@ -533,25 +642,36 @@ function renderSummary(week) {
           </span>
           <span class="principle-play" aria-hidden="true">▶</span>
         </button>
+        ${placeholder ? '' : `<a class="principle-yt-link" href="${escapeHTML(youtubeWatchURL(id, start))}" target="_blank" rel="noopener noreferrer">YouTube에서 열기 ↗</a>`}
       </span>
     </li>`;
   }).join('');
   const mistakes = (summary.common_mistakes || []).map((item) => `<li>${escapeHTML(item)}</li>`).join('');
   const transitions = (summary.transition_links || []).map((link) => `
-    <div class="transition">
-      <span class="from">${escapeHTML(link.from)}</span>
-      <span class="arrow" aria-hidden="true">→</span>
-      <span class="to">${escapeHTML(link.to)}</span>
+    <div class="transition ifthen">
+      <div class="ifthen-row">
+        <span class="ifthen-side">
+          <span class="ifthen-label if">IF</span>
+          <span class="from"><small>상대 반응</small>${escapeHTML(link.from)}</span>
+        </span>
+        <span class="arrow" aria-hidden="true">→</span>
+        <span class="ifthen-side">
+          <span class="ifthen-label then">THEN</span>
+          <span class="to"><small>내 대응</small>${escapeHTML(link.to)}</span>
+        </span>
+      </div>
       <span class="note">${escapeHTML(link.note)}</span>
     </div>
   `).join('');
 
   const drillItems = drills.map((drill) => {
     const checked = Boolean(store[drillKey(week, drill)]);
-    return `<li class="drill${checked ? ' done' : ''}">
+    const drillMode = contentMode(drill);
+    const dimmed = state.mode !== 'all' && drillMode !== 'both' && drillMode !== state.mode;
+    return `<li class="drill${checked ? ' done' : ''}${dimmed ? ' mode-dim' : ''}">
       <label>
         <input type="checkbox" data-drill="${escapeHTML(drill.id)}" ${checked ? 'checked' : ''}>
-        <span><b>${escapeHTML(drill.title)}</b><small>${escapeHTML(drill.detail)}</small></span>
+        <span><b>${escapeHTML(drill.title)} ${modeBadge(drillMode)}</b><small>${escapeHTML(drill.detail)}</small></span>
       </label>
     </li>`;
   }).join('');
@@ -591,12 +711,13 @@ function renderSummary(week) {
             <ol class="principle-list">${principles}</ol>
           </div>
           ${gripGuide}
+          ${renderNogiAdaptation(week)}
           <div class="summary-block">
             <h3>흔한 실수</h3>
             <ul class="mistake-list">${mistakes}</ul>
           </div>
           <div class="summary-block">
-            <h3>연계 전환</h3>
+            <h3>상대 반응 → 내 대응 <span class="h3-sub">If-Then</span></h3>
             <div class="transition-list">${transitions}</div>
           </div>
         </div>
@@ -614,6 +735,7 @@ function renderSummary(week) {
             <b>${done}/${drills.length}</b>
           </div>
           <ul class="drill-list">${drillItems}</ul>
+          ${timerHTML()}
           <div class="mission">
             <span class="mission-label">스파링 미션</span>
             <p>${escapeHTML(program.sparring_mission)}</p>
@@ -637,6 +759,7 @@ function renderSummary(week) {
       </div>
     </div>
   `;
+  paintTimer();
 }
 
 function renderVideos(videos) {
@@ -669,12 +792,13 @@ function renderVideos(videos) {
         <div class="video-meta">
           <span class="channel">${escapeHTML(video.channel)}</span>
           <span class="lang">${escapeHTML(video.language || '영어')}</span>
+          ${modeBadge(contentMode(video))}
         </div>
         <h3>${escapeHTML(video.title_ko || video.title)}</h3>
         <p class="video-original" lang="en">${escapeHTML(video.title)}</p>
         <div class="timestamps">${timestamps}</div>
         <p class="why"><strong>선정 이유</strong> ${escapeHTML(video.reason)}</p>
-        ${video.url ? `<a class="video-link" href="${escapeHTML(video.url)}" target="_blank" rel="noopener noreferrer">YouTube에서 보기 ↗</a>` : ''}
+        ${placeholder ? '' : `<a class="video-link" href="${escapeHTML(youtubeWatchURL(id, 0))}" target="_blank" rel="noopener noreferrer">YouTube에서 열기 ↗</a>`}
       </div>
     </article>`;
   }).join('');
@@ -702,6 +826,7 @@ function renderSources(sources) {
     return `<article class="card${open ? ' open' : ''}" data-expand data-source-id="${escapeHTML(source.id)}">
       <button class="card-head" type="button" data-expand-toggle aria-expanded="${open}" aria-controls="source-body-${escapeHTML(source.id)}">
         <span class="source-badge ${badgeClass}">${escapeHTML(source.source)}</span>
+        ${modeBadge(contentMode(source))}
         <span class="chev" aria-hidden="true">⌄</span>
         <span class="card-title">${escapeHTML(source.title_ko)}</span>
         <span class="card-original-title" lang="en">${escapeHTML(source.title)}</span>
@@ -768,8 +893,14 @@ function resetFilters() {
   state.type = 'all';
   state.query = '';
   state.tag = null;
+  state.mode = 'all';
   els.search.value = '';
   setActiveType('all');
+  $$('[data-mode]', els.modeFilters).forEach((chip) => {
+    const active = chip.dataset.mode === 'all';
+    chip.classList.toggle('active', active);
+    chip.setAttribute('aria-pressed', String(active));
+  });
   renderContent();
 }
 
@@ -834,7 +965,7 @@ function playVideo(card, start = 0, { seek = false } = {}) {
   }
 
   const seconds = Math.max(0, Math.floor(Number(start) || 0));
-  const embedURL = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0${seconds ? `&start=${seconds}` : ''}`;
+  const embedURL = `https://www.youtube.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0${seconds ? `&start=${seconds}` : ''}`;
 
   // 이미 재생 중이면 재생 버튼 재클릭은 무시하고, 타임스탬프 클릭만 새 시작 지점으로 이동시킨다.
   if (frame.classList.contains('is-playing')) {
@@ -875,7 +1006,7 @@ function playPrincipleVideo(button) {
   const wrapper = document.createElement('div');
   wrapper.className = 'principle-video is-playing';
   const iframe = document.createElement('iframe');
-  iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0${start ? `&start=${start}` : ''}`;
+  iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0${start ? `&start=${start}` : ''}`;
   iframe.title = button.dataset.videoTitle || 'YouTube 영상';
   iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
   iframe.allowFullscreen = true;
@@ -943,6 +1074,7 @@ function writeSparringEntry(week, entry) {
     store = {};
   }
   store[sparringKey(week)] = entry;
+  touchClock('sparring', sparringKey(week));
   try {
     localStorage.setItem(STORAGE.sparring, JSON.stringify(store));
   } catch (error) {
@@ -1055,6 +1187,7 @@ function saveDiagnostic(event) {
   state.diagnosticDraft = diagnostic;
   try {
     localStorage.setItem(STORAGE.diagnostic, JSON.stringify(diagnostic));
+    touchClock('diagnostic', 'latest');
   } catch (error) {
     toast('진단은 화면에 저장됐지만 브라우저 저장소에는 기록하지 못했습니다.');
   }
@@ -1313,6 +1446,911 @@ function parseTimestamp(value) {
   if (parts.length === 3) return (parts[0] * 3600) + (parts[1] * 60) + parts[2];
   if (parts.length === 2) return (parts[0] * 60) + parts[1];
   return parts[0] || 0;
+}
+
+
+/* ======================================================================
+   Blue belt / Gi·No-Gi helpers, training tools, and device sync
+   ====================================================================== */
+
+function giPreferenceLabel(value) {
+  const text = String(value || '').trim();
+  if (/병행|both/i.test(text)) return '도복·노기 병행';
+  if (/no[\s-]?gi|노기/i.test(text)) return '노기(No-Gi) 중심';
+  return '도복(Gi) 중심';
+}
+
+function contentMode(item) {
+  const explicit = String(item?.gi_mode || item?.mode || '').toLowerCase().replace(/[\s_-]/g, '');
+  if (explicit === 'gi' || explicit === '도복') return 'gi';
+  if (explicit === 'nogi' || explicit === '노기') return 'nogi';
+  if (explicit === 'both' || explicit === '공통' || explicit === '병행') return 'both';
+  const text = [
+    item?.title, item?.title_ko, item?.detail, item?.reason,
+    ...(Array.isArray(item?.tags) ? item.tags : [])
+  ].filter(Boolean).join(' ');
+  const nogi = /no[\s-]?gi|노기/i.test(text);
+  const gi = /(^|[^\w-])gi\b|도복/i.test(text.replace(/no[\s-]?gi/ig, ' '));
+  if (nogi && !gi) return 'nogi';
+  if (gi && !nogi) return 'gi';
+  return 'both';
+}
+
+function matchesMode(item) {
+  if (state.mode === 'all') return true;
+  const mode = contentMode(item);
+  return mode === 'both' || mode === state.mode;
+}
+
+function modeBadge(mode) {
+  const label = mode === 'gi' ? '도복' : mode === 'nogi' ? '노기' : '공통';
+  return `<span class="mode-badge mode-${mode}">${label}</span>`;
+}
+
+function renderNogiAdaptation(week) {
+  const adaptation = week.nogi_adaptation;
+  if (!adaptation || typeof adaptation !== 'object') return '';
+  if (state.mode === 'gi') return '';
+  const swaps = (adaptation.grip_swaps || []).map((swap) => `
+    <li class="swap-row">
+      <span class="swap-gi"><b>도복</b>${escapeHTML(swap.gi)}</span>
+      <span class="swap-arrow" aria-hidden="true">→</span>
+      <span class="swap-nogi"><b>노기</b>${escapeHTML(swap.nogi)}</span>
+    </li>`).join('');
+  const tips = (adaptation.tips || []).map((tip) => `<li>${escapeHTML(tip)}</li>`).join('');
+  return `<div class="summary-block nogi-block">
+    <h3>노기(No-Gi) 적용 <span class="mode-badge mode-nogi">노기</span></h3>
+    ${adaptation.summary ? `<p class="nogi-summary">${escapeHTML(adaptation.summary)}</p>` : ''}
+    ${swaps ? `<ul class="swap-list">${swaps}</ul>` : ''}
+    ${tips ? `<ul class="nogi-tips">${tips}</ul>` : ''}
+  </div>`;
+}
+
+/* ---------- 1분 매트 브리핑 ---------- */
+
+function renderBriefing(week) {
+  if (!week || week.status === 'planned') {
+    els.briefingSection.hidden = true;
+    return;
+  }
+  const briefing = week.mat_briefing || {};
+  const grips = week.ai_summary?.key_grips || [];
+  const entryGi = briefing.entry_gi || grips[0] || week.subtopic;
+  const entryNogi = briefing.entry_nogi || week.nogi_adaptation?.grip_swaps?.[0]?.nogi || '언더훅과 손목 컨트롤로 같은 진입을 만든다';
+  const detail = briefing.key_detail || week.ai_summary?.core_principles?.[0] || '';
+  const mission = briefing.sparring_cue || week.practice_program?.sparring_mission || '';
+  let open = true;
+  try {
+    const saved = localStorage.getItem(STORAGE.briefing);
+    if (saved === '0') open = false;
+  } catch (error) { /* ignore */ }
+
+  const showGi = state.mode !== 'nogi';
+  const showNogi = state.mode !== 'gi';
+  els.briefingMount.innerHTML = `
+    <div class="briefing-card">
+      <button class="briefing-toggle" type="button" data-briefing-toggle aria-expanded="${open}" aria-controls="briefingBody">
+        <span class="briefing-title">
+          <span class="eyebrow">도장 가기 전 · 1분 매트 브리핑</span>
+          <strong id="briefingHeading">${escapeHTML(week.label)} · ${escapeHTML(week.subtopic)}</strong>
+        </span>
+        <span class="briefing-chev" aria-hidden="true">⌄</span>
+      </button>
+      <div class="briefing-body" id="briefingBody" ${open ? '' : 'hidden'}>
+        <ol class="briefing-list">
+          <li>
+            <span class="briefing-num">1</span>
+            <div><b>진입 · 그립</b>
+              ${showGi ? `<p><span class="mode-badge mode-gi">도복</span> ${escapeHTML(entryGi)}</p>` : ''}
+              ${showNogi ? `<p><span class="mode-badge mode-nogi">노기</span> ${escapeHTML(entryNogi)}</p>` : ''}
+            </div>
+          </li>
+          <li><span class="briefing-num">2</span><div><b>핵심 디테일</b><p>${escapeHTML(detail)}</p></div></li>
+          <li><span class="briefing-num">3</span><div><b>오늘 스파링 미션</b><p>${escapeHTML(mission)}</p></div></li>
+        </ol>
+      </div>
+    </div>`;
+  els.briefingSection.hidden = false;
+}
+
+/* ---------- 드릴 인터벌 타이머 ---------- */
+
+const timer = {
+  work: 180,
+  rest: 30,
+  rounds: 4,
+  round: 1,
+  phase: 'work',
+  remaining: 180,
+  running: false,
+  endsAt: 0,
+  handle: null,
+  sound: true,
+  audio: null
+};
+
+function timerHTML() {
+  return `<div class="drill-timer" id="drillTimer">
+    <div class="timer-head">
+      <span class="eyebrow">드릴 인터벌 타이머</span>
+      <button class="timer-sound" type="button" data-timer-sound aria-pressed="${timer.sound}">${timer.sound ? '🔔 소리 켜짐' : '🔕 소리 꺼짐'}</button>
+    </div>
+    <div class="timer-presets" role="group" aria-label="타이머 프리셋">
+      <button type="button" class="timer-preset" data-timer-preset="180,30,4">3분 / 30초 드릴</button>
+      <button type="button" class="timer-preset" data-timer-preset="120,20,4">2분 / 20초 솔로</button>
+      <button type="button" class="timer-preset" data-timer-preset="300,60,5">5분 / 1분 스파링</button>
+    </div>
+    <div class="timer-inputs">
+      <label>운동(초)<input type="number" min="5" max="3600" inputmode="numeric" data-timer-field="work" value="${timer.work}"></label>
+      <label>휴식(초)<input type="number" min="0" max="1800" inputmode="numeric" data-timer-field="rest" value="${timer.rest}"></label>
+      <label>라운드<input type="number" min="1" max="30" inputmode="numeric" data-timer-field="rounds" value="${timer.rounds}"></label>
+    </div>
+    <div class="timer-display ${timer.phase}" data-timer-display>
+      <span class="timer-phase" data-timer-phase>${timerPhaseLabel()}</span>
+      <span class="timer-time" data-timer-time>${formatTimer(timer.remaining)}</span>
+      <span class="timer-round" data-timer-round>라운드 ${timer.round} / ${timer.rounds}</span>
+    </div>
+    <div class="timer-controls">
+      <button class="btn primary" type="button" data-timer-toggle>${timer.running ? '일시정지' : '시작'}</button>
+      <button class="btn" type="button" data-timer-reset>리셋</button>
+    </div>
+  </div>`;
+}
+
+function timerPhaseLabel() {
+  if (timer.phase === 'done') return '완료';
+  return timer.phase === 'rest' ? '휴식' : '운동';
+}
+
+function formatTimer(seconds) {
+  const total = Math.max(0, Math.ceil(seconds));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
+function paintTimer() {
+  const root = $('#drillTimer');
+  if (!root) return;
+  const display = root.querySelector('[data-timer-display]');
+  display.classList.toggle('rest', timer.phase === 'rest');
+  display.classList.toggle('done', timer.phase === 'done');
+  root.querySelector('[data-timer-phase]').textContent = timerPhaseLabel();
+  root.querySelector('[data-timer-time]').textContent = formatTimer(timer.remaining);
+  root.querySelector('[data-timer-round]').textContent = `라운드 ${Math.min(timer.round, timer.rounds)} / ${timer.rounds}`;
+  root.querySelector('[data-timer-toggle]').textContent = timer.running ? '일시정지' : '시작';
+  const sound = root.querySelector('[data-timer-sound]');
+  sound.textContent = timer.sound ? '🔔 소리 켜짐' : '🔕 소리 꺼짐';
+  sound.setAttribute('aria-pressed', String(timer.sound));
+  root.querySelector('[data-timer-field="work"]').value = String(timer.work);
+  root.querySelector('[data-timer-field="rest"]').value = String(timer.rest);
+  root.querySelector('[data-timer-field="rounds"]').value = String(timer.rounds);
+}
+
+function beep(kind) {
+  if (!timer.sound) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!timer.audio) timer.audio = new Ctx();
+    if (timer.audio.state === 'suspended') timer.audio.resume();
+    const now = timer.audio.currentTime;
+    const notes = kind === 'done' ? [660, 880, 990] : kind === 'rest' ? [520] : [780];
+    notes.forEach((freq, index) => {
+      const osc = timer.audio.createOscillator();
+      const gain = timer.audio.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const start = now + index * 0.18;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.25, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
+      osc.connect(gain).connect(timer.audio.destination);
+      osc.start(start);
+      osc.stop(start + 0.18);
+    });
+  } catch (error) { /* audio unavailable */ }
+}
+
+function timerTick() {
+  if (!timer.running) return;
+  const left = (timer.endsAt - Date.now()) / 1000;
+  if (left > 0) {
+    timer.remaining = left;
+    paintTimer();
+    return;
+  }
+  advanceTimer();
+}
+
+function advanceTimer() {
+  if (timer.phase === 'work' && timer.rest > 0) {
+    timer.phase = 'rest';
+    timer.remaining = timer.rest;
+    beep('rest');
+  } else if (timer.round < timer.rounds) {
+    timer.round += 1;
+    timer.phase = 'work';
+    timer.remaining = timer.work;
+    beep('work');
+  } else {
+    timer.running = false;
+    timer.phase = 'done';
+    timer.remaining = 0;
+    window.clearInterval(timer.handle);
+    timer.handle = null;
+    beep('done');
+    paintTimer();
+    return;
+  }
+  timer.endsAt = Date.now() + timer.remaining * 1000;
+  paintTimer();
+}
+
+function startTimer() {
+  if (timer.phase === 'done') resetTimer();
+  timer.running = true;
+  timer.endsAt = Date.now() + timer.remaining * 1000;
+  window.clearInterval(timer.handle);
+  timer.handle = window.setInterval(timerTick, 250);
+  // 사용자 제스처 안에서 오디오 컨텍스트를 깨워 둔다.
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx && !timer.audio) timer.audio = new Ctx();
+    if (timer.audio?.state === 'suspended') timer.audio.resume();
+  } catch (error) { /* ignore */ }
+  paintTimer();
+}
+
+function pauseTimer() {
+  if (timer.running) timer.remaining = Math.max(0, (timer.endsAt - Date.now()) / 1000);
+  timer.running = false;
+  window.clearInterval(timer.handle);
+  timer.handle = null;
+  paintTimer();
+}
+
+function resetTimer() {
+  timer.running = false;
+  window.clearInterval(timer.handle);
+  timer.handle = null;
+  timer.round = 1;
+  timer.phase = 'work';
+  timer.remaining = timer.work;
+  paintTimer();
+}
+
+/* ---------- 스파링 로그 ---------- */
+
+function readLogs() {
+  try {
+    const value = JSON.parse(localStorage.getItem(STORAGE.sparringLogs) || '[]');
+    return Array.isArray(value) ? value.filter((item) => item && item.id) : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function writeLogs(logs) {
+  try {
+    localStorage.setItem(STORAGE.sparringLogs, JSON.stringify(logs));
+  } catch (error) {
+    toast('브라우저 저장 공간을 사용할 수 없습니다.');
+  }
+}
+
+function liveLogs() {
+  return readLogs().filter((item) => !item.deleted).sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.created || 0) - (a.created || 0));
+}
+
+function renderSparringLogs() {
+  if (!els.sparringLogMount) return;
+  const logs = liveLogs();
+  const attempts = logs.reduce((sum, item) => sum + (Number(item.attempts) || 0), 0);
+  const successes = logs.reduce((sum, item) => sum + (Number(item.successes) || 0), 0);
+  const rate = attempts ? Math.round((successes / attempts) * 100) : 0;
+  const byMode = (mode) => {
+    const subset = logs.filter((item) => item.mode === mode);
+    const a = subset.reduce((sum, item) => sum + (Number(item.attempts) || 0), 0);
+    const s = subset.reduce((sum, item) => sum + (Number(item.successes) || 0), 0);
+    return a ? `${Math.round((s / a) * 100)}%` : '–';
+  };
+  const rows = logs.slice(0, 8).map((item) => `
+    <li class="log-item">
+      <div class="log-top">
+        <span>${escapeHTML(item.date)}</span>
+        ${modeBadge(item.mode === 'nogi' ? 'nogi' : 'gi')}
+        <b>${Number(item.successes) || 0} / ${Number(item.attempts) || 0} 성공</b>
+        <button class="log-delete" type="button" data-log-delete="${escapeHTML(item.id)}" aria-label="이 로그 삭제">삭제</button>
+      </div>
+      ${item.stuck ? `<p>${escapeHTML(item.stuck)}</p>` : ''}
+    </li>`).join('');
+
+  els.sparringLogMount.innerHTML = `
+    <div class="log-card">
+      <form class="log-form" id="sparringLogForm">
+        <div class="log-fields">
+          <label class="field"><span>날짜</span><input type="date" name="date" value="${todayKST()}" required></label>
+          <div class="field"><span>복장</span>
+            <div class="seg" role="group" aria-label="도복 또는 노기">
+              <label><input type="radio" name="mode" value="gi" checked><span>도복</span></label>
+              <label><input type="radio" name="mode" value="nogi"><span>노기</span></label>
+            </div>
+          </div>
+          <label class="field"><span>시도</span><input type="number" name="attempts" min="0" max="999" inputmode="numeric" value="0" required></label>
+          <label class="field"><span>성공</span><input type="number" name="successes" min="0" max="999" inputmode="numeric" value="0" required></label>
+        </div>
+        <label class="field"><span>가장 막힌 지점 (한 줄)</span><input type="text" name="stuck" maxlength="160" placeholder="예: 노기에서 언더훅을 뺏기고 니 실드가 다시 섰다"></label>
+        <button class="btn primary" type="submit">로그 저장</button>
+      </form>
+      <div class="log-stats">
+        <div><span>전체 성공률</span><b>${logs.length ? `${rate}%` : '–'}</b><small>${successes} / ${attempts}</small></div>
+        <div><span>도복</span><b>${byMode('gi')}</b></div>
+        <div><span>노기</span><b>${byMode('nogi')}</b></div>
+        <div><span>기록</span><b>${logs.length}</b><small>회</small></div>
+      </div>
+      ${rows ? `<ul class="log-list">${rows}</ul>` : '<p class="log-empty">아직 기록이 없습니다. 스파링이 끝나면 30초만 남겨 보세요.</p>'}
+    </div>`;
+}
+
+function saveSparringLog(form) {
+  const data = new FormData(form);
+  const attempts = Math.max(0, Math.floor(Number(data.get('attempts')) || 0));
+  const successes = Math.max(0, Math.floor(Number(data.get('successes')) || 0));
+  if (successes > attempts) {
+    toast('성공 횟수는 시도 횟수보다 클 수 없습니다.');
+    return;
+  }
+  const logs = readLogs();
+  const id = `log-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  logs.push({
+    id,
+    date: String(data.get('date') || todayKST()),
+    mode: data.get('mode') === 'nogi' ? 'nogi' : 'gi',
+    attempts,
+    successes,
+    stuck: String(data.get('stuck') || '').trim(),
+    created: Date.now()
+  });
+  writeLogs(logs);
+  touchClock('logs', id);
+  renderSparringLogs();
+  toast('스파링 로그를 저장했습니다.');
+}
+
+function deleteSparringLog(id) {
+  const logs = readLogs().map((item) => (item.id === id ? { ...item, deleted: true } : item));
+  writeLogs(logs);
+  touchClock('logs', id);
+  renderSparringLogs();
+}
+
+function fillBlockedFromLogs() {
+  const stuck = liveLogs().filter((item) => item.stuck).slice(0, 5);
+  const field = els.diagForm.elements.blocked;
+  if (!stuck.length) {
+    toast('아직 막힌 지점이 적힌 스파링 로그가 없습니다.');
+    return;
+  }
+  const lines = stuck.map((item) => `${item.date} (${item.mode === 'nogi' ? '노기' : '도복'}): ${item.stuck}`);
+  field.value = lines.join('\n');
+  field.focus();
+  toast('최근 막힘 로그를 불러왔습니다.');
+}
+
+/* ---------- 월말 셀프 테스트 ---------- */
+
+function readSelfTest() {
+  try {
+    const value = JSON.parse(localStorage.getItem(STORAGE.selftest) || '{}');
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  } catch (error) {
+    return {};
+  }
+}
+
+function selfTestKey(id) {
+  return `${state.monthId}:${id}`;
+}
+
+function renderSelfTest() {
+  const test = state.month?.self_test;
+  if (!test || !Array.isArray(test.criteria) || !test.criteria.length) {
+    els.selfTestSection.hidden = true;
+    return;
+  }
+  const store = readSelfTest();
+  const done = test.criteria.filter((item) => store[selfTestKey(item.id)]).length;
+  const items = test.criteria.map((item) => {
+    const checked = Boolean(store[selfTestKey(item.id)]);
+    const mode = item.mode === 'gi' ? 'gi' : item.mode === 'nogi' ? 'nogi' : 'both';
+    return `<li class="drill${checked ? ' done' : ''}">
+      <label>
+        <input type="checkbox" data-selftest="${escapeHTML(item.id)}" ${checked ? 'checked' : ''}>
+        <span><b>${modeBadge(mode)} ${escapeHTML(item.text)}</b></span>
+      </label>
+    </li>`;
+  }).join('');
+  els.selfTestMount.innerHTML = `
+    <div class="selftest-card">
+      <div class="section-head selftest-head">
+        <div>
+          <span class="eyebrow">월말 셀프 테스트</span>
+          <h2 id="selfTestHeading">${escapeHTML(test.title || '블루벨트 통과 기준')}</h2>
+        </div>
+        <span class="right" data-selftest-count>${done} / ${test.criteria.length}</span>
+      </div>
+      <div class="mini-progress" aria-hidden="true"><span style="width:${Math.round((done / test.criteria.length) * 100)}%"></span></div>
+      <ul class="drill-list">${items}</ul>
+      <p class="selftest-note">${done === test.criteria.length ? '모든 기준을 통과했습니다. 다음 달 기술로 넘어갈 준비가 됐습니다.' : '4주차 마지막에 체크해 보세요. 통과하지 못한 기준은 다음 주에 한 번 더 복습합니다.'}</p>
+    </div>`;
+  els.selfTestSection.hidden = false;
+}
+
+/* ---------- helper events ---------- */
+
+function bindHelperEvents() {
+  els.summaryMount.addEventListener('click', (event) => {
+    const preset = event.target.closest('[data-timer-preset]');
+    if (preset) {
+      const [work, rest, rounds] = preset.dataset.timerPreset.split(',').map(Number);
+      timer.work = work;
+      timer.rest = rest;
+      timer.rounds = rounds;
+      resetTimer();
+      return;
+    }
+    if (event.target.closest('[data-timer-toggle]')) {
+      if (timer.running) pauseTimer();
+      else startTimer();
+      return;
+    }
+    if (event.target.closest('[data-timer-reset]')) {
+      resetTimer();
+      return;
+    }
+    if (event.target.closest('[data-timer-sound]')) {
+      timer.sound = !timer.sound;
+      paintTimer();
+    }
+  });
+
+  els.summaryMount.addEventListener('change', (event) => {
+    const field = event.target.closest('[data-timer-field]');
+    if (!field) return;
+    const value = Math.max(field.dataset.timerField === 'rest' ? 0 : 1, Math.floor(Number(field.value) || 0));
+    timer[field.dataset.timerField] = field.dataset.timerField === 'rounds' ? Math.min(30, Math.max(1, value)) : value;
+    if (field.dataset.timerField === 'work' && timer.work < 5) timer.work = 5;
+    resetTimer();
+  });
+
+  els.sparringLogMount.addEventListener('submit', (event) => {
+    if (event.target.id !== 'sparringLogForm') return;
+    event.preventDefault();
+    saveSparringLog(event.target);
+  });
+  els.sparringLogMount.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-log-delete]');
+    if (button) deleteSparringLog(button.dataset.logDelete);
+  });
+
+  els.selfTestMount.addEventListener('change', (event) => {
+    const input = event.target.closest('input[data-selftest]');
+    if (!input) return;
+    const store = readSelfTest();
+    const key = selfTestKey(input.dataset.selftest);
+    store[key] = input.checked;
+    try { localStorage.setItem(STORAGE.selftest, JSON.stringify(store)); } catch (error) { toast('저장하지 못했습니다.'); }
+    touchClock('selftest', key);
+    renderSelfTest();
+  });
+
+  els.fillBlockedFromLogs?.addEventListener('click', fillBlockedFromLogs);
+}
+
+/* ---------- 동기화 ---------- */
+
+const syncState = { pushTimer: null, busy: false, applying: false };
+
+function readClock() {
+  try {
+    const value = JSON.parse(localStorage.getItem(STORAGE.syncClock) || '{}');
+    return value && typeof value === 'object' ? value : {};
+  } catch (error) {
+    return {};
+  }
+}
+
+function writeClock(clock) {
+  try { localStorage.setItem(STORAGE.syncClock, JSON.stringify(clock)); } catch (error) { /* ignore */ }
+}
+
+function touchClock(group, key) {
+  const clock = readClock();
+  clock[group] = clock[group] && typeof clock[group] === 'object' ? clock[group] : {};
+  clock[group][key] = Date.now();
+  writeClock(clock);
+  scheduleGistPush();
+}
+
+function readJSONStore(key, fallback) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || 'null');
+    return value ?? fallback;
+  } catch (error) {
+    return fallback;
+  }
+}
+
+function exportSyncState() {
+  return {
+    app: 'bjj-study',
+    version: 1,
+    exported_at: new Date().toISOString(),
+    clock: readClock(),
+    drills: readJSONStore(STORAGE.drills, {}),
+    sparring: readJSONStore(STORAGE.sparring, {}),
+    logs: readLogs(),
+    selftest: readJSONStore(STORAGE.selftest, {}),
+    diagnostic: readJSONStore(STORAGE.diagnostic, null)
+  };
+}
+
+function mergeMap(localData, remoteData, localClock, remoteClock) {
+  const out = { ...(localData && typeof localData === 'object' ? localData : {}) };
+  const clock = { ...(localClock || {}) };
+  const remote = remoteData && typeof remoteData === 'object' ? remoteData : {};
+  const keys = new Set([...Object.keys(out), ...Object.keys(remote), ...Object.keys(remoteClock || {})]);
+  keys.forEach((key) => {
+    const lt = Number(clock[key]) || 0;
+    const rt = Number(remoteClock?.[key]) || 0;
+    if (rt > lt) {
+      if (Object.prototype.hasOwnProperty.call(remote, key)) out[key] = remote[key];
+      else delete out[key];
+      clock[key] = rt;
+    } else if (rt === lt && rt === 0 && Object.prototype.hasOwnProperty.call(remote, key) && !Object.prototype.hasOwnProperty.call(out, key)) {
+      out[key] = remote[key];
+    }
+  });
+  return { data: out, clock };
+}
+
+function mergeSyncState(remote) {
+  if (!remote || typeof remote !== 'object') return false;
+  syncState.applying = true;
+  const clock = readClock();
+  const remoteClock = remote.clock && typeof remote.clock === 'object' ? remote.clock : {};
+
+  const drills = mergeMap(readJSONStore(STORAGE.drills, {}), remote.drills, clock.drills, remoteClock.drills);
+  const sparring = mergeMap(readJSONStore(STORAGE.sparring, {}), remote.sparring, clock.sparring, remoteClock.sparring);
+  const selftest = mergeMap(readJSONStore(STORAGE.selftest, {}), remote.selftest, clock.selftest, remoteClock.selftest);
+
+  const localLogs = readLogs();
+  const remoteLogs = Array.isArray(remote.logs) ? remote.logs : [];
+  const logMap = new Map(localLogs.map((item) => [item.id, item]));
+  const logClock = { ...(clock.logs || {}) };
+  remoteLogs.forEach((item) => {
+    if (!item?.id) return;
+    const lt = Number(logClock[item.id]) || 0;
+    const rt = Number(remoteClock.logs?.[item.id]) || Number(item.created) || 0;
+    if (!logMap.has(item.id) || rt > lt) {
+      logMap.set(item.id, item);
+      logClock[item.id] = Math.max(rt, lt);
+    }
+  });
+
+  let diagnostic = readJSONStore(STORAGE.diagnostic, null);
+  const localDiagT = Number(clock.diagnostic?.latest) || 0;
+  const remoteDiagT = Number(remoteClock.diagnostic?.latest) || 0;
+  if (remote.diagnostic && (remoteDiagT > localDiagT || (!diagnostic && remoteDiagT >= localDiagT))) {
+    diagnostic = remote.diagnostic;
+    clock.diagnostic = { latest: remoteDiagT || Date.now() };
+  }
+
+  try {
+    localStorage.setItem(STORAGE.drills, JSON.stringify(drills.data));
+    localStorage.setItem(STORAGE.sparring, JSON.stringify(sparring.data));
+    localStorage.setItem(STORAGE.selftest, JSON.stringify(selftest.data));
+    localStorage.setItem(STORAGE.sparringLogs, JSON.stringify(Array.from(logMap.values())));
+    if (diagnostic) localStorage.setItem(STORAGE.diagnostic, JSON.stringify(diagnostic));
+  } catch (error) {
+    syncState.applying = false;
+    return false;
+  }
+  writeClock({
+    ...clock,
+    drills: drills.clock,
+    sparring: sparring.clock,
+    selftest: selftest.clock,
+    logs: logClock
+  });
+  syncState.applying = false;
+  return true;
+}
+
+function refreshAfterSync() {
+  applyStoredDiagnostic();
+  renderHeader();
+  renderStatus();
+  renderContent();
+  renderSparringLogs();
+  renderSelfTest();
+  renderDiagnostic();
+  renderDiagnosticMeta();
+}
+
+function toBase64Url(text) {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromBase64Url(text) {
+  const padded = text.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((text.length + 3) % 4);
+  const binary = atob(padded);
+  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+function importSyncFromHash() {
+  const hash = window.location.hash || '';
+  if (!hash.startsWith('#sync=')) return;
+  try {
+    const payload = JSON.parse(fromBase64Url(hash.slice(6)));
+    if (mergeSyncState(payload)) toast('동기화 링크의 기록을 불러왔습니다.');
+    else toast('동기화 링크를 저장하지 못했습니다.');
+  } catch (error) {
+    toast('동기화 링크를 읽지 못했습니다.');
+  }
+  try {
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+  } catch (error) {
+    window.location.hash = '';
+  }
+}
+
+function syncLink() {
+  const url = new URL(window.location.href);
+  url.hash = '';
+  return `${url.origin}${url.pathname}${url.search}#sync=${toBase64Url(JSON.stringify(exportSyncState()))}`;
+}
+
+/* Gist */
+
+function readGistConfig() {
+  const value = readJSONStore(STORAGE.gist, {});
+  return value && typeof value === 'object' ? value : {};
+}
+
+function writeGistConfig(value) {
+  try { localStorage.setItem(STORAGE.gist, JSON.stringify(value)); } catch (error) { /* ignore */ }
+}
+
+function setGistStatus(text) {
+  if (els.gistStatus) els.gistStatus.textContent = text;
+}
+
+function formatSyncTime(value) {
+  if (!value) return '아직 동기화하지 않음';
+  return `마지막 동기화 ${formatKST(value)}`;
+}
+
+async function gistRequest(path, options = {}) {
+  const config = readGistConfig();
+  if (!config.token) throw new Error('토큰이 없습니다.');
+  const response = await fetch(`https://api.github.com${path}`, {
+    ...options,
+    headers: {
+      Accept: 'application/vnd.github+json',
+      Authorization: `Bearer ${config.token}`,
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    }
+  });
+  if (!response.ok) {
+    const message = response.status === 401 ? '토큰이 올바르지 않습니다.'
+      : response.status === 404 ? 'Gist를 찾을 수 없습니다. Gist ID와 토큰 권한을 확인해 주세요.'
+      : response.status === 403 ? '권한이 없거나 요청이 제한됐습니다. gist 권한을 확인해 주세요.'
+      : `GitHub 응답 오류 (${response.status})`;
+    throw new Error(message);
+  }
+  return response.status === 204 ? null : response.json();
+}
+
+function gistContent(gist) {
+  const file = gist?.files?.['bjj-study-sync.json'] || Object.values(gist?.files || {})[0];
+  if (!file?.content) return null;
+  try { return JSON.parse(file.content); } catch (error) { return null; }
+}
+
+async function syncWithGist({ silent = false } = {}) {
+  const config = readGistConfig();
+  if (!config.token || !config.gistId || syncState.busy) return;
+  syncState.busy = true;
+  if (!silent) setGistStatus('동기화 중…');
+  try {
+    const gist = await gistRequest(`/gists/${encodeURIComponent(config.gistId)}`);
+    const remote = gistContent(gist);
+    if (remote) mergeSyncState(remote);
+    const merged = exportSyncState();
+    await gistRequest(`/gists/${encodeURIComponent(config.gistId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ files: { 'bjj-study-sync.json': { content: JSON.stringify(merged) } } })
+    });
+    config.lastSynced = new Date().toISOString();
+    writeGistConfig(config);
+    refreshAfterSync();
+    setGistStatus(`연결됨 · Gist ${config.gistId} · ${formatSyncTime(config.lastSynced)}`);
+    if (!silent) toast('동기화를 완료했습니다.');
+  } catch (error) {
+    setGistStatus(`동기화 실패: ${error.message}`);
+    if (!silent) toast(error.message);
+  } finally {
+    syncState.busy = false;
+  }
+}
+
+function scheduleGistPush() {
+  if (syncState.applying) return;
+  const config = readGistConfig();
+  if (!config.token || !config.gistId) return;
+  window.clearTimeout(syncState.pushTimer);
+  syncState.pushTimer = window.setTimeout(() => syncWithGist({ silent: true }), 2500);
+}
+
+async function connectGist() {
+  const token = els.gistToken.value.trim();
+  const gistId = els.gistId.value.trim();
+  if (!token) {
+    toast('GitHub 토큰을 입력해 주세요.');
+    return;
+  }
+  const previous = readGistConfig();
+  writeGistConfig({ ...previous, token, gistId: gistId || previous.gistId || '' });
+  setGistStatus('연결 확인 중…');
+  try {
+    let id = gistId || previous.gistId || '';
+    if (!id) {
+      const created = await gistRequest('/gists', {
+        method: 'POST',
+        body: JSON.stringify({
+          description: 'bjj-study personal sync (private)',
+          public: false,
+          files: { 'bjj-study-sync.json': { content: JSON.stringify(exportSyncState()) } }
+        })
+      });
+      id = created.id;
+      writeGistConfig({ token, gistId: id, lastSynced: new Date().toISOString() });
+      els.gistId.value = id;
+      setGistStatus(`비공개 Gist 생성됨 · Gist ID ${id} · 다른 기기에 이 ID를 입력하세요.`);
+      toast('비공개 Gist를 만들고 연결했습니다.');
+      return;
+    }
+    writeGistConfig({ ...readGistConfig(), token, gistId: id });
+    await syncWithGist();
+  } catch (error) {
+    setGistStatus(`연결 실패: ${error.message}`);
+    toast(error.message);
+  }
+}
+
+function pullGistOnLoad() {
+  const config = readGistConfig();
+  if (config.token && config.gistId) syncWithGist({ silent: true });
+  else if (config.gistId) setGistStatus(`Gist ${config.gistId} · 토큰을 입력하면 연결됩니다.`);
+}
+
+function openSyncModal() {
+  const config = readGistConfig();
+  els.gistToken.value = config.token || '';
+  els.gistId.value = config.gistId || '';
+  if (config.token && config.gistId) setGistStatus(`연결됨 · Gist ${config.gistId} · ${formatSyncTime(config.lastSynced)}`);
+  else setGistStatus('연결되지 않음');
+  els.syncModal.hidden = false;
+  document.body.classList.add('modal-open');
+  els.syncClose.focus();
+}
+
+function closeSyncModal() {
+  els.syncModal.hidden = true;
+  document.body.classList.remove('modal-open');
+  els.syncBtn.focus();
+}
+
+function downloadState() {
+  const blob = new Blob([`${JSON.stringify(exportSyncState(), null, 2)}\n`], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `bjj-study-sync-${todayKST()}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function bindSync() {
+  if (!els.syncBtn) return;
+  els.syncBtn.addEventListener('click', openSyncModal);
+  els.syncClose.addEventListener('click', closeSyncModal);
+  els.syncModal.addEventListener('click', (event) => {
+    if (event.target === els.syncModal) closeSyncModal();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !els.syncModal.hidden) closeSyncModal();
+  });
+  els.gistConnect.addEventListener('click', connectGist);
+  els.gistSyncNow.addEventListener('click', () => {
+    const config = readGistConfig();
+    if (!config.token || !config.gistId) {
+      toast('먼저 토큰으로 연결해 주세요.');
+      return;
+    }
+    syncWithGist();
+  });
+  els.gistDisconnect.addEventListener('click', () => {
+    try { localStorage.removeItem(STORAGE.gist); } catch (error) { /* ignore */ }
+    els.gistToken.value = '';
+    els.gistId.value = '';
+    setGistStatus('연결 해제됨 · 이 브라우저에서 토큰을 지웠습니다.');
+  });
+  els.copySyncLink.addEventListener('click', () => {
+    const link = syncLink();
+    if (link.length > 8000) toast('기록이 많아 링크가 깁니다. JSON 내보내기를 권장합니다.');
+    copyText(link);
+  });
+  els.exportState.addEventListener('click', downloadState);
+  els.importState.addEventListener('change', async () => {
+    const file = els.importState.files?.[0];
+    if (!file) return;
+    try {
+      const payload = JSON.parse(await file.text());
+      if (mergeSyncState(payload)) {
+        refreshAfterSync();
+        toast('JSON 기록을 불러와 합쳤습니다.');
+      }
+    } catch (error) {
+      toast('JSON 파일을 읽지 못했습니다.');
+    }
+    els.importState.value = '';
+  });
+}
+
+
+/* ---------- YouTube 재생 방식 ---------- */
+
+function youtubeAppMode() {
+  try { return localStorage.getItem(STORAGE.ytMode) === 'app'; } catch (error) { return false; }
+}
+
+function youtubeWatchURL(id, start = 0) {
+  const seconds = Math.max(0, Math.floor(Number(start) || 0));
+  return `https://www.youtube.com/watch?v=${encodeURIComponent(id)}${seconds ? `&t=${seconds}s` : ''}`;
+}
+
+function openYouTube(id, start = 0) {
+  if (!id || String(id).includes('PLACEHOLDER')) {
+    toast('영상 ID가 아직 확정되지 않았습니다. PLACEHOLDER를 실제 YouTube ID로 바꿔 주세요.');
+    return;
+  }
+  window.open(youtubeWatchURL(id, start), '_blank', 'noopener,noreferrer');
+}
+
+function paintYouTubeMode() {
+  if (!els.ytMode) return;
+  const app = youtubeAppMode();
+  $$('[data-yt-mode]', els.ytMode).forEach((button) => {
+    const active = (button.dataset.ytMode === 'app') === app;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  document.body.classList.toggle('yt-app-mode', app);
+}
+
+function setYouTubeMode(mode) {
+  try { localStorage.setItem(STORAGE.ytMode, mode === 'app' ? 'app' : 'embed'); } catch (error) { /* ignore */ }
+  paintYouTubeMode();
+  renderContent();
+  toast(mode === 'app' ? '영상을 누르면 YouTube 앱/새 탭에서 열립니다.' : '영상을 페이지 안에서 재생합니다.');
 }
 
 if (document.readyState === 'loading') {

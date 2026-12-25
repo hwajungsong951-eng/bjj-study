@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="도복 주짓수 기술을 월 1개씩, 주간 영상과 번역 소스로 공부하는 개인 학습 노트. 2026년 12월: 도복 니 슬라이스 패스.">
+  <meta name="description" content="도복·노기 주짓수 기술을 월 1개씩, 주간 영상과 번역 소스로 공부하는 개인 학습 노트. 2026년 12월: 니 슬라이스 패스.">
   <meta name="theme-color" content="#0a4d9c">
   <meta property="og:title" content="BJJ 월간 기술 노트">
-  <meta property="og:description" content="화이트 4그랄에서 블루벨트로. 도복 니 슬라이스 패스를 4주 동안 파고드는 개인 학습 사이트.">
+  <meta property="og:description" content="블루벨트 무그랄 · 도복·노기 병행. 니 슬라이스 패스를 4주 동안 파고드는 개인 학습 사이트.">
   <meta property="og:type" content="website">
   <title>BJJ 월간 기술 노트</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%230a4d9c'/><text x='50' y='72' font-size='62' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>B</text></svg>">
@@ -37,11 +37,16 @@
       </a>
       <div class="header-actions">
         <span class="count-pill" id="countPill" aria-live="polite">–</span>
-        <span class="level-pill" id="levelPill" title="현재 벨트와 승급 목표">
-          <span class="level-from">W4</span>
+        <span class="level-pill" id="levelPill" title="현재 벨트와 다음 목표">
+          <span class="belt-bar" aria-hidden="true"><span class="belt-rank"><i></i><i></i><i></i><i></i></span></span>
+          <span class="level-from">Blue 0</span>
           <span class="level-arrow" aria-hidden="true">→</span>
-          <span class="level-to">Blue</span>
+          <span class="level-to">Blue 1</span>
         </span>
+        <button class="sync-btn" id="syncBtn" type="button" aria-haspopup="dialog" aria-controls="syncModal" title="PC·스마트폰 기록 동기화">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>동기화</span>
+        </button>
         <button class="icon-btn" id="themeBtn" type="button" aria-label="다크 모드 전환" title="다크 모드 전환">
           <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 14.2A8.5 8.5 0 0 1 9.8 3.6 8.5 8.5 0 1 0 20.4 14.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
           <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -74,6 +79,12 @@
           <kbd>/</kbd>
         </label>
       </div>
+      <div class="mode-strip" id="modeFilters" role="group" aria-label="도복·노기 필터">
+        <span class="mode-label">복장</span>
+        <button class="mode-chip active" type="button" data-mode="all" aria-pressed="true">전체</button>
+        <button class="mode-chip" type="button" data-mode="gi" aria-pressed="false">도복 (Gi)</button>
+        <button class="mode-chip" type="button" data-mode="nogi" aria-pressed="false">노기 (No-Gi)</button>
+      </div>
       <div class="tag-strip" id="tagFilters" role="group" aria-label="태그 필터"></div>
     </div>
   </div>
@@ -90,6 +101,10 @@
         <p id="overviewDate">이번 달 커리큘럼</p>
       </div>
       <div class="stat-grid" id="statGrid" aria-live="polite"></div>
+    </section>
+
+    <section class="section briefing-section" id="briefingSection" aria-labelledby="briefingHeading" hidden>
+      <div id="briefingMount"></div>
     </section>
 
     <section class="section" id="weekSection" aria-labelledby="weekHeading">
@@ -109,6 +124,10 @@
       <div class="section-head">
         <h2>주간 YouTube 추천</h2>
         <p>4개 · 클릭하면 바로 재생</p>
+        <div class="yt-mode" id="ytMode" role="group" aria-label="영상 재생 방식">
+          <button class="yt-mode-btn active" type="button" data-yt-mode="embed" aria-pressed="true">페이지 내 재생</button>
+          <button class="yt-mode-btn" type="button" data-yt-mode="app" aria-pressed="false">YouTube 앱으로 열기 (프리미엄 무광고)</button>
+        </div>
         <span class="right" id="videoCount"></span>
       </div>
       <div class="video-grid" id="videoGrid"></div>
@@ -130,6 +149,18 @@
       <p>검색어를 줄이거나 다른 태그를 선택해 보세요.</p>
       <button class="btn ghost" id="resetFilters" type="button">필터 초기화</button>
     </div>
+
+    <section class="section" id="sparringLogSection" aria-labelledby="sparringLogHeading">
+      <div class="section-head">
+        <h2 id="sparringLogHeading">스파링 직후 30초 로그</h2>
+        <p>시도 · 성공 · 막힌 지점 한 줄</p>
+      </div>
+      <div id="sparringLogMount"></div>
+    </section>
+
+    <section class="section" id="selfTestSection" aria-labelledby="selfTestHeading" hidden>
+      <div id="selfTestMount"></div>
+    </section>
 
     <section class="section diagnostic" id="diagnosticPanel" aria-labelledby="diagTitle">
       <div class="diagnostic-card">
@@ -173,6 +204,10 @@
               </select>
             </label>
 
+            <div class="diag-log-fill">
+              <button class="btn ghost" id="fillBlockedFromLogs" type="button">최근 막힘 로그 불러오기</button>
+              <span class="field-hint" id="fillBlockedHint">스파링 로그에 적은 막힌 지점을 아래 칸에 채웁니다.</span>
+            </div>
             <label class="field">
               <span>막히는 영역</span>
               <textarea name="blocked" rows="3" required placeholder="예: 오픈 가드에서 무릎을 넣는 타이밍, 하프가드에서 언더훅을 뺏길 때"></textarea>
@@ -231,9 +266,60 @@
     <div class="wrap">
       <p><strong>BJJ 월간 기술 노트</strong>는 개인 학습용 비영리 사이트입니다. 광고·후원을 받지 않습니다.</p>
       <p>AI 통합 요약과 한국어 번역은 학습 보조용이며 원문의 뉘앙스와 다를 수 있습니다. 영상·글·이미지의 권리는 각 채널과 원저작자에게 있으며, 모든 카드에 원문 링크를 표시합니다.</p>
-      <p>YouTube 영상은 <code>youtube-nocookie.com</code> Lite Embed로 재생됩니다. 삭제 요청은 저장소 이슈로 남겨 주세요.</p>
+      <p>YouTube 영상은 <code>youtube.com/embed</code> Lite Embed로 재생되어, 쿠키를 허용하는 브라우저에서는 YouTube Premium 로그인이 인식됩니다. 모바일처럼 쿠키가 제한되는 환경에서는 재생 방식을 <b>YouTube 앱으로 열기 (프리미엄 무광고)</b>로 바꾸거나 각 카드의 <b>YouTube에서 열기</b>를 이용하세요. 삭제 요청은 저장소 이슈로 남겨 주세요.</p>
     </div>
   </footer>
+
+
+  <div class="modal-backdrop" id="syncModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="syncTitle">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">PC ↔ 스마트폰</span>
+          <h2 id="syncTitle">기록 동기화</h2>
+        </div>
+        <button class="icon-btn" id="syncClose" type="button" aria-label="동기화 창 닫기">✕</button>
+      </div>
+      <p class="modal-lead">드릴 체크, 스파링 로그, 월말 셀프 테스트, 진단 기록을 기기 간에 맞춥니다. 모두 무료입니다.</p>
+
+      <section class="sync-block">
+        <h3><span class="sync-method">A</span> 무료 자동 클라우드 동기화 · GitHub 비공개 Gist</h3>
+        <p class="sync-note">토큰과 Gist ID는 이 브라우저에만 저장되며 저장소에 올라가거나 기록되지 않습니다.</p>
+        <label class="field">
+          <span>GitHub 토큰 (gist 권한만)</span>
+          <input id="gistToken" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_… 또는 github_pat_…">
+        </label>
+        <label class="field">
+          <span>Gist ID <small>(처음이면 비워 두세요)</small></span>
+          <input id="gistId" type="text" autocomplete="off" spellcheck="false" placeholder="다른 기기에서 연결했다면 그 Gist ID">
+        </label>
+        <div class="sync-actions">
+          <button class="btn primary" id="gistConnect" type="button">연결 / 비공개 Gist 자동 생성</button>
+          <button class="btn" id="gistSyncNow" type="button">지금 동기화</button>
+          <button class="btn ghost" id="gistDisconnect" type="button">연결 해제</button>
+        </div>
+        <p class="sync-status" id="gistStatus" aria-live="polite">연결되지 않음</p>
+        <details class="sync-guide">
+          <summary>토큰 만드는 법 (3단계)</summary>
+          <ol>
+            <li>GitHub에 로그인한 뒤 <a href="https://github.com/settings/tokens" target="_blank" rel="noopener noreferrer">Settings → Developer settings → Personal access tokens</a>로 이동합니다.</li>
+            <li>Fine-grained 토큰이면 Account permissions의 <b>Gists</b>를 <b>Read and write</b>로, Classic 토큰이면 <b>gist</b> 체크박스만 선택합니다. 다른 권한은 주지 마세요.</li>
+            <li>생성된 토큰을 위 칸에 붙여넣고 <b>연결</b>을 누릅니다. 표시된 Gist ID를 복사해 다른 기기(스마트폰 또는 PC)에서 같은 토큰과 함께 입력하면 자동으로 맞춰집니다.</li>
+          </ol>
+        </details>
+      </section>
+
+      <section class="sync-block">
+        <h3><span class="sync-method">B</span> 설정 없는 즉시 이동 · 링크·코드 복사</h3>
+        <p class="sync-note">동기화 링크를 다른 기기에서 열면 기록이 바로 합쳐집니다. 링크에는 개인 기록만 담기고 토큰은 들어가지 않습니다.</p>
+        <div class="sync-actions">
+          <button class="btn primary" id="copySyncLink" type="button">동기화 링크 복사</button>
+          <button class="btn" id="exportState" type="button">JSON 내보내기</button>
+          <label class="btn file-btn">JSON 가져오기<input id="importState" type="file" accept="application/json,.json" hidden></label>
+        </div>
+      </section>
+    </div>
+  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <noscript>

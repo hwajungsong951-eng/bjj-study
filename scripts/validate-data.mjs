@@ -218,6 +218,38 @@ function validatePublishedWeek(week, where) {
     });
   }
 
+  if (week.nogi_adaptation !== undefined) {
+    const adaptation = week.nogi_adaptation;
+    if (!adaptation || typeof adaptation !== 'object' || Array.isArray(adaptation)) {
+      fail(where, 'nogi_adaptation은 객체여야 합니다.');
+    } else {
+      if (adaptation.summary !== undefined && (typeof adaptation.summary !== 'string' || !adaptation.summary.trim())) {
+        fail(`${where}.nogi_adaptation`, 'summary가 비어 있습니다.');
+      }
+      if (adaptation.grip_swaps !== undefined) {
+        if (!Array.isArray(adaptation.grip_swaps)) fail(`${where}.nogi_adaptation`, 'grip_swaps는 배열이어야 합니다.');
+        else adaptation.grip_swaps.forEach((swap, index) => {
+          if (typeof swap?.gi !== 'string' || !swap.gi.trim() || typeof swap?.nogi !== 'string' || !swap.nogi.trim()) {
+            fail(`${where}.nogi_adaptation.grip_swaps[${index}]`, 'gi와 nogi 문자열이 필요합니다.');
+          }
+        });
+      }
+    }
+  }
+
+  if (week.mat_briefing !== undefined) {
+    const briefing = week.mat_briefing;
+    if (!briefing || typeof briefing !== 'object' || Array.isArray(briefing)) {
+      fail(where, 'mat_briefing은 객체여야 합니다.');
+    } else {
+      ['entry_gi', 'entry_nogi', 'key_detail', 'sparring_cue'].forEach((key) => {
+        if (briefing[key] !== undefined && (typeof briefing[key] !== 'string' || !briefing[key].trim())) {
+          fail(`${where}.mat_briefing`, `${key}가 비어 있습니다.`);
+        }
+      });
+    }
+  }
+
   if (!Array.isArray(week.videos) || week.videos.length !== 4) {
     fail(where, `videos는 정확히 4개여야 합니다. (현재 ${week.videos?.length ?? 0}개)`);
   } else {
@@ -252,6 +284,9 @@ async function main() {
           fail('data/config.json.profile', `${key}는 YYYY-MM-DD 형식이어야 합니다.`);
         }
       });
+      if (profile.promoted_to_blue_at !== undefined && !DATE_RE.test(String(profile.promoted_to_blue_at))) {
+        fail('data/config.json.profile', 'promoted_to_blue_at는 YYYY-MM-DD 형식이어야 합니다.');
+      }
       if (Number(profile.diagnostic_interval_months) !== 3) {
         warn('data/config.json.profile', 'diagnostic_interval_months가 3이 아닙니다.');
       }
@@ -295,6 +330,19 @@ async function main() {
         requireString(technique, key, `${entry.file}.technique`);
       });
       requireArray(technique, 'key_concepts', `${entry.file}.technique`, 1);
+    }
+
+    if (month.self_test !== undefined) {
+      const criteria = month.self_test?.criteria;
+      if (!Array.isArray(criteria) || criteria.length === 0) {
+        fail(`${entry.file}.self_test`, 'criteria 배열이 필요합니다.');
+      } else {
+        criteria.forEach((item, index) => {
+          if (typeof item?.id !== 'string' || !item.id.trim() || typeof item?.text !== 'string' || !item.text.trim()) {
+            fail(`${entry.file}.self_test.criteria[${index}]`, 'id와 text가 필요합니다.');
+          }
+        });
+      }
     }
 
     if (!Array.isArray(month.weeks) || month.weeks.length === 0) {

@@ -33,6 +33,7 @@ const SOURCE_NAMES = {
   'bjjtribes.com': 'BJJ Tribes'
 };
 const NO_GI_PATTERN = /\bno[\s-]?gi\b/i;
+const OFF_TOPIC_PATTERN = /\b(podcast|interview|reaction|highlights?|compilation|vlog|unboxing|gear review)\b/i;
 
 const BJJ_TERM_MAP = [
   ['니실드', 'knee shield'],
@@ -245,7 +246,20 @@ async function verifyYouTube(video) {
   return { ...video, title: data.title, channel: data.author_name };
 }
 
-async function selectYouTube(queries, count, excluded, { excludeNoGi = false, maxPerChannel = 2 } = {}) {
+function relevanceScore(title, terms) {
+  const text = String(title || '').toLowerCase();
+  let score = 0;
+  for (const term of terms) {
+    if (term && text.includes(String(term).toLowerCase())) score += 3;
+  }
+  if (/knee (slice|cut)|knee slide/.test(text)) score += 2;
+  if (/pass/.test(text)) score += 1;
+  if (OFF_TOPIC_PATTERN.test(text)) score -= 4;
+  if (/\b(defense|defend|counter)\b/.test(text) && !/pass/.test(text)) score -= 1;
+  return score;
+}
+
+async function selectYouTube(queries, count, excluded, { excludeNoGi = false, maxPerChannel = 2, relevanceTerms = [] } = {}) {
   const selected = [];
   const selectedIds = new Set(excluded);
   const channelCounts = new Map();
@@ -293,6 +307,9 @@ async function selectYouTube(queries, count, excluded, { excludeNoGi = false, ma
     } catch (error) {
       console.error(`YouTube 검색 경고 (${query}): ${error.message}`);
       continue;
+    }
+    if (relevanceTerms.length) {
+      candidates = [...candidates].sort((a, b) => relevanceScore(b.title, relevanceTerms) - relevanceScore(a.title, relevanceTerms));
     }
     for (const candidate of candidates) {
       if (selected.length >= count) break;
@@ -354,6 +371,7 @@ async function searchWeb(query) {
 function sourceHost(url) {
   try {
     const host = new URL(url).hostname.toLowerCase().replace(/^www\./, '');
+    if (host === 'reddit.com' || host.endsWith('.reddit.com')) return 'reddit.com';
     return Object.keys(SOURCE_NAMES).find((domain) => host === domain || host.endsWith(`.${domain}`)) || null;
   } catch {
     return null;
@@ -385,7 +403,7 @@ async function readArticle(url) {
   return { text: stripHTML(direct.text).slice(0, 7000), published: '' };
 }
 
-async function selectSources(queries, count, excluded, { excludeNoGi = false, maxPerDomain = 1 } = {}) {
+async function selectSources(queries, count, excluded, { excludeNoGi = false, maxPerDomain = 1, redditOnly = false } = {}) {
   const selected = [];
   const selectedUrls = new Set(excluded);
   const attempted = new Set();
@@ -416,6 +434,9 @@ async function selectSources(queries, count, excluded, { excludeNoGi = false, ma
       }
       const domain = sourceHost(result.url);
       if (!domain) continue;
+      if (redditOnly && domain !== 'reddit.com') continue;
+      if (!redditOnly && domain === 'reddit.com') continue;
+      if (domain === 'reddit.com' && !/\/r\/bjj\/comments\//i.test(result.url)) continue;
       if (enforceDomainCap && (domainCounts.get(domain) || 0) >= maxPerDomain) continue;
       try {
         const path = new URL(result.url).pathname;
@@ -500,6 +521,7 @@ async function main() {
   const giPreference = String(config?.profile?.gi_preference || 'Gi').trim();
   const isNoGiPref = isNoGi(giPreference) || /노기/i.test(giPreference);
   const giFocused = !isNoGiPref && (/gi/i.test(giPreference) || /도복/i.test(giPreference)) && !/병행|both/i.test(giPreference);
+  const bothModes = !giFocused && !isNoGiPref;
   const giQuery = giFocused ? 'gi' : (isNoGiPref ? 'no gi' : '');
 
   const rawTopic = technique.name_en || technique.name_ko || 'BJJ';
@@ -526,16 +548,23 @@ async function main() {
     `${searchTopic} jiu jitsu tutorial`,
     `${coreTopic} guard passing BJJ`,
     `${subtopic} BJJ`,
-    `${technique.name_ko || coreTopic} BJJ`
+    `${technique.name_ko || coreTopic} BJJ`,
+    bothModes && weekFocusEn ? `${coreTopic} ${weekFocusEn} no gi` : '',
+    bothModes ? `${coreTopic} no gi jiu jitsu` : ''
   ]);
   console.log(`검색 프로필: ${giPreference}${giFocused ? ' (도복 중심)' : ''} · 주제: ${subtopic}${weekFocusEn ? ` [${weekFocusEn}]` : ''}`);
-  const discoveredVideos = await selectYouTube(youtubeQueries, 8, used.videos, { excludeNoGi: giFocused, maxPerChannel: 2 });
+  const relevanceTerms = [coreTopic, ...englishTerms.slice(0, 3)].filter(Boolean);
+  const discoveredVideos = await selectYouTube(youtubeQueries, 8, used.videos, { excludeNoGi: giFocused, maxPerChannel: 2, relevanceTerms });
   // 챕터/타임스탬프가 풍부한 영상을 주간 추천 영상(상위 4개)으로 우선 배치한다.
   const rankedVideos = [...discoveredVideos].sort((a, b) => (b.timestamps?.length || 0) - (a.timestamps?.length || 0));
   const weekly = rankedVideos.slice(0, 4);
   const principle = rankedVideos.slice(4, 8);
 
   const sourceSites = ['grapplearts.com', 'bjjee.com', 'jiujitsutimes.com', 'bjjfanatics.com/blogs/news'];
+  const redditQueries = [
+    `site:reddit.com/r/bjj ${coreTopic} ${weekFocusEn || ''}`.trim(),
+    `site:reddit.com/r/bjj ${coreTopic}`
+  ];
   const sourceQueries = uniqueQueries([
     ...(weekPrimaryEn ? sourceSites.map((site) => `site:${site} ${weekFocusEn || weekPrimaryEn} bjj`) : []),
     ...sourceSites.map((site) => `site:${site} "${coreTopic}" jiu jitsu`),
@@ -543,7 +572,15 @@ async function main() {
     `"${coreTopic}" jiu jitsu guard passing`,
     weekFocusEn ? `${weekFocusEn} passing jiu jitsu` : ''
   ]);
-  const sources = await selectSources(sourceQueries, 3, used.sources, { excludeNoGi: giFocused, maxPerDomain: 1 });
+  // 매주 Reddit r/bjj 스레드를 최소 1개 확보하려고 먼저 찾고, 실패하면 블로그로 채운다.
+  let redditSources = [];
+  try {
+    redditSources = await selectSources(redditQueries, 1, used.sources, { excludeNoGi: giFocused, maxPerDomain: 1, redditOnly: true });
+  } catch (error) {
+    console.error(`Reddit 원문 확보 실패, 블로그로 대체합니다: ${error.message}`);
+  }
+  const blogSources = await selectSources(sourceQueries, 3 - redditSources.length, used.sources, { excludeNoGi: giFocused, maxPerDomain: 1 });
+  const sources = [...redditSources, ...blogSources];
 
   const input = {
     month_id: monthId,
@@ -560,8 +597,8 @@ async function main() {
     })),
     sources: sources.map((source, index) => ({
       id: `src-${monthId}-w${weekNumber}-${index + 1}`,
-      source: SOURCE_NAMES[source.domain],
-      source_type: 'blog',
+      source: source.domain === 'reddit.com' ? 'Reddit · r/bjj' : SOURCE_NAMES[source.domain],
+      source_type: source.domain === 'reddit.com' ? 'reddit' : 'blog',
       author: '작성자 미상',
       title: source.title,
       title_ko: source.title,

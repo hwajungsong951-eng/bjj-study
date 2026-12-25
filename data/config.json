@@ -1,32 +1,41 @@
 {
   "site_title": "BJJ 월간 기술 노트",
-  "site_subtitle": "도복 주짓수 · 주간 학습 노트",
+  "site_subtitle": "도복·노기 주짓수 · 주간 학습 노트",
   "timezone": "Asia/Seoul",
-  "updated_at": "2026-11-29T09:00:00+09:00",
+  "updated_at": "2026-12-26T09:00:00+09:00",
   "profile": {
-    "current_belt": "White",
-    "current_stripes": 4,
+    "current_belt": "Blue",
+    "current_stripes": 0,
     "target_belt": "Blue",
-    "target_stripes": 0,
+    "target_stripes": 1,
     "promotion_target_date": "2026-12-18",
     "diagnostic_interval_months": 3,
-    "last_diagnostic_date": "2026-11-29",
+    "last_diagnostic_date": "2026-12-18",
     "next_diagnostic_date": "2027-03-01",
-    "gi_preference": "Gi",
+    "gi_preference": "병행",
     "focus_area": "가드 패스(오픈·하프가드 돌파)",
     "sparring_style": "밸런스형",
     "latest_diagnostic": {
-      "date": "2026-11-29",
-      "belt": "white",
-      "belt_label": "White",
-      "stripes": 4,
-      "gi_preference": "Gi",
+      "date": "2026-12-18",
+      "belt": "blue",
+      "belt_label": "Blue",
+      "stripes": 0,
+      "gi_preference": "병행",
       "blocked_area": "오픈 가드와 하프가드에서 무릎을 넣는 타이밍을 놓치고, 패스 후 사이드 컨트롤에서 압박이 풀린다.",
       "sparring_style": "밸런스형",
-      "notes": "12월 18일 블루벨트 전환 목표. 12월 월간 기술은 도복 니 슬라이스 패스로 확정.",
+      "notes": "2026-12-18 블루벨트 무그랄 승급. 이후 도복(Gi)·노기(No-Gi) 병행 훈련으로 전환.",
       "next_diagnostic_date": "2027-03-01"
     },
     "diagnostic_history": [
+      {
+        "date": "2026-12-18",
+        "belt": "blue",
+        "stripes": 0,
+        "gi_preference": "병행",
+        "blocked_area": "오픈 가드와 하프가드에서 무릎을 넣는 타이밍을 놓치고, 패스 후 사이드 컨트롤에서 압박이 풀린다.",
+        "sparring_style": "밸런스형",
+        "notes": "2026-12-18 블루벨트 무그랄 승급. 이후 도복(Gi)·노기(No-Gi) 병행 훈련으로 전환."
+      },
       {
         "date": "2026-11-29",
         "belt": "white",
@@ -36,7 +45,8 @@
         "sparring_style": "밸런스형",
         "notes": "3개월 주기 진단의 기준점. 니 슬라이스 패스를 12월 핵심 기술로 선택."
       }
-    ]
+    ],
+    "promoted_to_blue_at": "2026-12-18"
   },
   "belt_options": [
     {

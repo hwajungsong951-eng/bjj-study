@@ -234,15 +234,15 @@ async function main() {
     recent_diagnostics: diagnostics,
     requested_start_month: startMonth,
     constraints: [
-      '도복(Gi) 중심, 필요할 때만 No-Gi 보조',
-      '화이트 4그랄 → 블루벨트 전환 목표',
+      '도복(Gi)과 노기(No-Gi) 병행 — 각 달 기술에 도복 그립과 노기 컨트롤(언더훅·칼라 타이·손목 컨트롤) 적용을 함께 설계',
+      '블루벨트 무그랄(Blue 0) — 다음 목표는 블루벨트 1그랄',
       '가드 패스(오픈·하프가드 돌파)를 최우선 보완',
       '월 1기술, 주 1회 업데이트, 4주 커리큘럼',
       '초보자가 실제 수업과 스파링에서 재현할 수 있는 기술만 선택'
     ]
   };
 
-  const system = `당신은 도복 주짓수(Gi BJJ) 커리큘럼 설계자입니다.
+  const system = `당신은 도복(Gi)과 노기(No-Gi)를 함께 다루는 주짓수 커리큘럼 설계자입니다.
 학습자의 진단 결과와 승급 목표를 읽고, 다음 3개월 동안 월 1기술씩 집중할 로드맵을 설계합니다.
 기술은 유행보다 재현성과 연결성을 우선하고, 각 달의 기술이 다음 달로 자연스럽게 이어지게 하세요.
 반드시 한국어 JSON 객체만 출력하세요. 설명, 마크다운, 코드 펜스는 쓰지 마세요.
@@ -255,10 +255,11 @@ async function main() {
       "technique_ko": "월간 기술명",
       "technique_en": "English technique name",
       "category": "가드 패스 | 가드 | 탑 컨트롤 | 서브미션 | 테이크다운 중 하나",
-      "target_level": "예: White 4 → Blue",
+      "target_level": "예: Blue 0 · Gi/No-Gi",
       "selection_rationale": "왜 이 학습자에게 이 기술인지 2~3문장",
       "monthly_goal": "한 달 후 측정 가능한 목표 1문장",
       "key_concepts": ["핵심 개념 4개"],
+      "nogi_note": "노기에서 그립 대신 쓰는 컨트롤과 적용 포인트 1~2문장",
       "weekly_focus": ["1주차", "2주차", "3주차", "4주차"]
     }
   ],
