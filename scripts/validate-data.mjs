@@ -270,9 +270,33 @@ function validatePublishedWeek(week, where) {
     if (!briefing || typeof briefing !== 'object' || Array.isArray(briefing)) {
       fail(where, 'mat_briefing은 객체여야 합니다.');
     } else {
-      ['entry_gi', 'entry_nogi', 'key_detail', 'sparring_cue'].forEach((key) => {
+      ['goal', 'entry_gi', 'entry_nogi', 'key_detail', 'sparring_cue'].forEach((key) => {
         if (briefing[key] !== undefined && (typeof briefing[key] !== 'string' || !briefing[key].trim())) {
           fail(`${where}.mat_briefing`, `${key}가 비어 있습니다.`);
+        }
+      });
+      if (briefing.flow_steps !== undefined) {
+        if (!Array.isArray(briefing.flow_steps) || !briefing.flow_steps.length) {
+          fail(`${where}.mat_briefing`, 'flow_steps는 비어 있지 않은 배열이어야 합니다.');
+        }
+      }
+    }
+  }
+
+  if (week.conditioning_program !== undefined) {
+    const cond = week.conditioning_program;
+    const at = `${where}.conditioning_program`;
+    if (!cond || typeof cond !== 'object' || Array.isArray(cond)) {
+      fail(at, 'conditioning_program은 객체여야 합니다.');
+    } else {
+      requireString(cond, 'title', at);
+      ['warmup', 'strength'].forEach((section) => {
+        if (requireArray(cond, section, at, 1)) {
+          cond[section].forEach((item, idx) => {
+            requireString(item, 'name', `${at}.${section}[${idx}]`);
+            requireString(item, 'prescription', `${at}.${section}[${idx}]`);
+            requireString(item, 'purpose', `${at}.${section}[${idx}]`);
+          });
         }
       });
     }

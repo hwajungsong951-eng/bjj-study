@@ -231,7 +231,7 @@ node scripts/check-links.mjs
 cp .env.example .env
 # .env 편집
 # OPENCODE_GO_API_KEY=...
-# OPENCODE_GO_MODEL=deepseek-v4.1-flash
+# OPENCODE_GO_MODEL=deepseek-v4-pro
 ```
 
 `.env`는 `.gitignore`에 포함되어 있습니다. `.env.example`만 커밋하세요.

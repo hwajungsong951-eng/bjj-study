@@ -16,11 +16,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readLearningChannels, learningPromptContext, learningPromptRules } from './learning-channels.mjs';
-import { teachingStyleRules, actionGuideSchema } from './teaching-style.mjs';
+import { teachingStyleRules, actionGuideSchema, matBriefingSchema, conditioningProgramSchema, stageForWeek } from './teaching-style.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_BASE_URL = 'https://opencode.ai/zen/go/v1';
-const DEFAULT_MODEL = 'deepseek-v4.1-flash';
+const DEFAULT_MODEL = 'deepseek-v4-pro';
 const SESSION_ID = process.env.OPENCODE_GO_SESSION_ID || `bjj-week-${process.pid}-${Date.now()}`;
 
 function loadEnv() {
@@ -348,10 +348,33 @@ function normalizeNogiAdaptation(value) {
 function normalizeBriefing(value) {
   if (!value || typeof value !== 'object') return null;
   const out = {};
-  ['entry_gi', 'entry_nogi', 'key_detail', 'sparring_cue'].forEach((key) => {
+  ['goal', 'entry_gi', 'entry_nogi', 'key_detail', 'sparring_cue'].forEach((key) => {
     if (typeof value[key] === 'string' && value[key].trim()) out[key] = value[key].trim();
   });
+  const flowSteps = strings(value.flow_steps).slice(0, 4);
+  if (flowSteps.length) out.flow_steps = flowSteps;
   return Object.keys(out).length ? out : null;
+}
+
+function normalizeConditioning(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const clean = (item) => typeof item === 'string' ? item.trim() : '';
+  const mapItems = (arr) => (Array.isArray(arr) ? arr : [])
+    .map((item) => ({
+      name: clean(item?.name),
+      prescription: clean(item?.prescription),
+      purpose: clean(item?.purpose)
+    }))
+    .filter((item) => item.name && item.prescription);
+  const warmup = mapItems(value.warmup).slice(0, 4);
+  const strength = mapItems(value.strength).slice(0, 4);
+  if (!warmup.length && !strength.length) return null;
+  return {
+    title: clean(value.title) || '주차별 몸풀기 & 기술 특화 근력 프로그램',
+    warmup,
+    strength,
+    ...(clean(value.recovery_tip) ? { recovery_tip: clean(value.recovery_tip) } : {})
+  };
 }
 
 function normalizeActionGuide(value) {
@@ -368,6 +391,7 @@ function normalizeActionGuide(value) {
     throw new Error('action_guide의 steps, reactions, most_important가 필요합니다.');
   }
   return {
+    ...(clean(guide.reference_video_title) ? { reference_video_title: clean(guide.reference_video_title) } : {}),
     ...(clean(guide.start) ? { start: clean(guide.start) } : {}),
     steps,
     reactions,
@@ -383,8 +407,15 @@ function mergeWeek(result, input, monthId, weekNumber) {
 
   const videos = input.videos.map((video, index) => {
     const generated = aiVideos.find((item) => item?.video_id === video.video_id) || aiVideos[index] || {};
+    const isMain = index === 0;
+    const refNote = !isMain && typeof generated.reference_note === 'string' && generated.reference_note.trim()
+      ? generated.reference_note.trim()
+      : undefined;
     return {
       id: video.id || `yt-${monthId}-w${weekNumber}-${index + 1}`,
+      role: isMain ? 'main' : 'reference',
+      is_primary: isMain,
+      ...(refNote ? { reference_note: refNote } : {}),
       video_id: video.video_id,
       title: video.title,
       title_ko: typeof generated.title_ko === 'string' && generated.title_ko.trim()
@@ -499,13 +530,16 @@ function mergeWeek(result, input, monthId, weekNumber) {
   const nogiAdaptation = normalizeNogiAdaptation(summary.nogi_adaptation || result.nogi_adaptation);
   const matBriefing = normalizeBriefing(result.mat_briefing);
   const actionGuide = normalizeActionGuide(result.action_guide);
+  const conditioningProgram = normalizeConditioning(result.conditioning_program);
+  const stageMeta = stageForWeek(weekNumber);
   const subtopic = typeof result.subtopic === 'string' && result.subtopic.trim()
     ? result.subtopic.trim()
     : input.subtopic;
 
   return {
     week_number: weekNumber,
-    label: input.label || `${weekNumber}주차`,
+    curriculum_stage: stageMeta.stage,
+    label: input.label || stageMeta.label,
     date_range: input.date_range || '',
     subtopic,
     status: 'published',
@@ -520,6 +554,7 @@ function mergeWeek(result, input, monthId, weekNumber) {
     },
     ...(nogiAdaptation ? { nogi_adaptation: nogiAdaptation } : {}),
     ...(matBriefing ? { mat_briefing: matBriefing } : {}),
+    ...(conditioningProgram ? { conditioning_program: conditioningProgram } : {}),
     practice_program: {
       id: program.id || `${monthId}-w${weekNumber}-program`,
       title: program.title || `${weekNumber}주차 연습 루틴`,
@@ -714,12 +749,8 @@ ${learningPromptRules(learning) ? '- 학습 채널 활용 제안은 videos의 re
       "tips": ["노기 주의점 1~2개"]
     }
   },
-  "mat_briefing": {
-    "entry_gi": "도복 진입·그립 한 줄",
-    "entry_nogi": "노기 진입·컨트롤 한 줄",
-    "key_detail": "핵심 디테일 한 줄",
-    "sparring_cue": "오늘 스파링 미션 한 줄"
-  },
+  "mat_briefing": ${JSON.stringify(matBriefingSchema, null, 2)},
+  "conditioning_program": ${JSON.stringify(conditioningProgramSchema, null, 2)},
   "principle_videos": [
     {
       "principle_index": 1,
@@ -739,7 +770,9 @@ ${learningPromptRules(learning) ? '- 학습 채널 활용 제안은 videos의 re
   },
   "videos": [
     {
-      "video_id": "입력과 동일",
+      "video_id": "입력과 동일 (1번 영상은 메인 기준 영상, 2~4번은 참고 영상)",
+      "role": "main 또는 reference",
+      "reference_note": "참고 영상(2~4번)만 작성: 메인 영상에 어떤 보충 디테일·다른 각도·노기 변형을 더하는지 1줄",
       "title_ko": "자연스러운 한국어 제목",
       "reason": "영상에서 구체적으로 살펴볼 손·발·몸의 동작과 이번 주차 주제와의 연결 1~2문장",
       "timestamps": [{"time": "0:00", "label": "한국어 구간 설명"}],

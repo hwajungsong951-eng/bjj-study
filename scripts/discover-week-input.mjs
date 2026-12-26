@@ -719,7 +719,12 @@ async function main() {
     date_range: target.date_range || '',
     subtopic,
     tags,
-    videos: weekly.map((video, index) => ({ ...videoInput(video, monthId, weekNumber, index, 'yt', learningChannels), tags })),
+    videos: weekly.map((video, index) => ({
+      ...videoInput(video, monthId, weekNumber, index, 'yt', learningChannels),
+      role: index === 0 ? 'main' : 'reference',
+      is_primary: index === 0,
+      tags
+    })),
     principle_videos: principle.map((video, index) => ({
       ...videoInput(video, monthId, weekNumber, index, 'principle', learningChannels),
       start: 0,

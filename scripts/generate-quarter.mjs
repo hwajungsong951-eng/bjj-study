@@ -20,7 +20,7 @@ import { teachingStyleRules, actionGuideSchema } from './teaching-style.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_BASE_URL = 'https://opencode.ai/zen/go/v1';
-const DEFAULT_MODEL = 'deepseek-v4.1-flash';
+const DEFAULT_MODEL = 'deepseek-v4-pro';
 const SESSION_ID = process.env.OPENCODE_GO_SESSION_ID || `bjj-quarter-${process.pid}-${Date.now()}`;
 
 function loadEnv() {
@@ -273,6 +273,7 @@ async function main() {
 학습자의 진단 결과와 승급 목표를 읽고, 다음 3개월 동안 월 1기술씩 집중할 로드맵을 설계합니다.
 기술은 유행보다 재현성과 연결성을 우선하고, 각 달의 기술이 다음 달로 자연스럽게 이어지게 하세요.
 ${teachingStyleRules}
+- 각 달의 4주는 반드시 고정 커리큘럼을 따르세요: 1주차 베이직(전체 흐름) / 2주차 디테일(그립·압박) / 3주차 심화(방어 돌파·카운터) / 4주차 연습 및 롤링(실전·노기 통합·점검).
 - 각 달의 action_guide와 first_month_technique.action_guide를 반드시 작성하세요. first_month_technique에도 nogi_note를 포함하세요.
 반드시 한국어 JSON 객체만 출력하세요. 설명, 마크다운, 코드 펜스는 쓰지 마세요.
 ${learningPromptRules(learning)}

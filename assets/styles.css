@@ -2111,3 +2111,142 @@ body.yt-app-mode .play-btn::after { content: " ↗"; }
 }
 
 .action-guide, .monthly-overview, .lesson-line { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* v2: 이번 주 배지, 브리핑 목표/흐름, 1 메인 + 3 참고 영상, 주차별 몸풀기·근력 프로그램 */
+.week-badges { display: inline-flex; align-items: center; gap: 5px; }
+.week-now-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--hot);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.week-tab.is-current { border-color: var(--accent); }
+
+.briefing-goal {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  border-left: 3px solid var(--accent);
+}
+.briefing-goal b { display: block; font-size: 11.5px; color: var(--accent); margin-bottom: 3px; }
+.briefing-goal p { margin: 0; font-size: 14.5px; font-weight: 700; line-height: 1.55; color: var(--text); }
+
+.briefing-flow {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.briefing-flow > b { display: block; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.briefing-flow-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.briefing-flow-list li { font-size: 13.5px; line-height: 1.65; color: var(--text); }
+
+.action-guide-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.action-ref-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+/* 1 Main Video + 3 Reference Videos layout */
+.video-grid { display: flex; flex-direction: column; gap: 22px; }
+.video-group-head { margin-bottom: 10px; }
+.video-group-head p { margin: 3px 0 0; font-size: 13px; color: var(--muted); }
+.video-card-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  border: 2px solid var(--accent);
+}
+.video-card-main .video-frame { height: 100%; min-height: 240px; }
+.video-ref-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.video-role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.video-role-badge.is-main { background: var(--accent); color: #fff; }
+.video-role-badge.is-ref { background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); }
+.ref-note {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.ref-note strong { color: var(--accent); margin-right: 4px; }
+
+/* Weekly Warm-up & Strength Conditioning Program */
+.conditioning-card {
+  margin-top: 22px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+.conditioning-head h3 { margin: 4px 0 14px; font-size: 18px; line-height: 1.4; }
+.conditioning-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.cond-col {
+  padding: 14px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.cond-col h4 { margin: 0 0 10px; font-size: 14.5px; color: var(--text); }
+.cond-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.cond-item { padding-top: 10px; border-top: 1px dashed var(--line); }
+.cond-item:first-child { padding-top: 0; border-top: none; }
+.cond-item-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.cond-item-head b { font-size: 13.5px; color: var(--text); }
+.cond-rx {
+  display: inline-flex;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.cond-item p { margin: 4px 0 0; font-size: 13px; line-height: 1.6; color: var(--muted); }
+.cond-recovery {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text);
+}
+.cond-recovery b { color: var(--accent); margin-right: 6px; }
+
+@media (max-width: 900px) {
+  .video-card-main { grid-template-columns: minmax(0, 1fr); }
+  .video-ref-grid { grid-template-columns: minmax(0, 1fr); }
+  .conditioning-grid { grid-template-columns: minmax(0, 1fr); }
+}

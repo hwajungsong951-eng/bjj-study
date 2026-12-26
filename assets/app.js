@@ -129,9 +129,13 @@ function init() {
     renderDiagnostic();
     renderDiagnosticMeta();
 
-    const requested = new URLSearchParams(window.location.search).get('month');
+    const params = new URLSearchParams(window.location.search);
+    const requested = params.get('month');
     const known = monthIndex.months.some((month) => month.id === requested);
-    return loadMonth(known ? requested : monthIndex.default_month, false);
+    const seoulYm = getSeoulDateParts().ym;
+    const hasCurrentMonth = monthIndex.months.some((month) => month.id === seoulYm);
+    const initialMonth = known ? requested : (hasCurrentMonth ? seoulYm : monthIndex.default_month);
+    return loadMonth(initialMonth, false);
   }).then(() => {
     renderSparringLogs();
     bindSync();
@@ -357,6 +361,41 @@ function bindEvents() {
   });
 }
 
+function getSeoulDateParts() {
+  const formatted = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Seoul',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(new Date());
+  const [year, month, day] = formatted.split('-').map(Number);
+  return {
+    ym: `${year}-${String(month).padStart(2, '0')}`,
+    year,
+    month,
+    day
+  };
+}
+
+function detectCurrentWeekNumber(month) {
+  if (!month || !Array.isArray(month.weeks) || !month.weeks.length) return null;
+  const seoul = getSeoulDateParts();
+  if (month.month_id !== seoul.ym) return null;
+
+  for (const week of month.weeks) {
+    const range = String(week.date_range || '');
+    const m = range.match(/(\d{1,2})\.(\d{1,2})\s*[–\-~]\s*(?:(\d{1,2})\.)?(\d{1,2})/);
+    if (m) {
+      const startDay = Number(m[2]);
+      const endDay = Number(m[4]);
+      if (seoul.day >= startDay && seoul.day <= endDay) return week.week_number;
+    }
+  }
+  const fallbackWeek = seoul.day <= 7 ? 1 : seoul.day <= 14 ? 2 : seoul.day <= 21 ? 3 : 4;
+  const matched = month.weeks.find((w) => w.week_number === fallbackWeek);
+  return matched ? matched.week_number : month.weeks[month.weeks.length - 1].week_number;
+}
+
 async function loadMonth(monthId, updateUrl) {
   const meta = state.monthIndex.months.find((month) => month.id === monthId) || state.monthIndex.months[0];
   if (!meta) throw new Error('등록된 월간 커리큘럼이 없습니다.');
@@ -366,8 +405,15 @@ async function loadMonth(monthId, updateUrl) {
     const month = await fetchJSON(meta.file);
     state.month = month;
     state.monthId = meta.id;
-    const firstPublished = month.weeks.find((week) => week.status !== 'planned') || month.weeks[0];
-    state.weekNumber = firstPublished ? firstPublished.week_number : 1;
+    const requestedWeek = Number(new URLSearchParams(window.location.search).get('week'));
+    const requestedValid = month.weeks.some((week) => week.week_number === requestedWeek);
+    const currentWeekNum = detectCurrentWeekNumber(month);
+    const currentWeekObj = month.weeks.find((week) => week.week_number === currentWeekNum && week.status !== 'planned');
+    const publishedWeeks = month.weeks.filter((week) => week.status !== 'planned');
+    const fallbackWeek = publishedWeeks[publishedWeeks.length - 1] || month.weeks[0];
+    state.weekNumber = requestedValid
+      ? requestedWeek
+      : (currentWeekObj ? currentWeekObj.week_number : (fallbackWeek ? fallbackWeek.week_number : 1));
     state.type = 'all';
     state.query = '';
     state.tag = null;
@@ -449,11 +495,16 @@ function renderWeekTabs() {
   els.weekCount.textContent = `${published} / ${month.weeks.length}주 공개`;
   els.overviewDate.textContent = `${month.month_id} · ${month.weeks.length}주 커리큘럼`;
 
+  const currentWeekNum = detectCurrentWeekNumber(month);
   els.weekTabs.innerHTML = month.weeks.map((week) => {
     const active = week.week_number === state.weekNumber;
     const planned = week.status === 'planned';
-    return `<button class="week-tab${active ? ' active' : ''}${planned ? ' planned' : ''}" type="button" role="tab" aria-selected="${active}" data-week="${week.week_number}">
-      <span class="week-tab-top"><b>${escapeHTML(week.label)}</b><span class="week-status">${planned ? '예정' : '공개'}</span></span>
+    const isNow = currentWeekNum === week.week_number;
+    return `<button class="week-tab${active ? ' active' : ''}${planned ? ' planned' : ''}${isNow ? ' is-current' : ''}" type="button" role="tab" aria-selected="${active}" data-week="${week.week_number}">
+      <span class="week-tab-top">
+        <b>${escapeHTML(week.label)}</b>
+        <span class="week-badges">${isNow ? '<span class="week-now-badge">이번 주</span>' : ''}<span class="week-status">${planned ? '예정' : '공개'}</span></span>
+      </span>
       <span class="week-tab-sub">${escapeHTML(week.date_range)}</span>
       <span class="week-tab-topic">${escapeHTML(week.subtopic)}</span>
     </button>`;
@@ -641,28 +692,66 @@ function renderActionGuide(week) {
   const reactions = Array.isArray(guide.reactions) ? guide.reactions.filter((x) => x && typeof x.if === 'string' && typeof x.then === 'string') : [];
   const important = Array.isArray(guide.most_important) ? guide.most_important.filter((x) => typeof x === 'string' && x.trim()) : [];
   if (!steps.length && !reactions.length && !important.length) return '';
-  return `<section class="action-guide" aria-label="매트에서 따라 하는 쉬운 설명">
+  return `<section class="action-guide" aria-label="단계별 실행 가이드">
     <div class="action-guide-head">
-      <span class="eyebrow">매트에서 바로 따라 하기</span>
-      <h3>하나씩 천천히 따라 해 보세요</h3>
+      <div class="action-guide-top">
+        <span class="eyebrow">단계별 실행 가이드</span>
+        ${guide.reference_video_title ? `<span class="action-ref-badge">기준 영상: ${escapeHTML(guide.reference_video_title)}</span>` : ''}
+      </div>
+      <h3>동작 순서 · 상대 반응별 대응 · 핵심 포인트</h3>
       ${guide.start ? `<p>${escapeHTML(guide.start)}</p>` : ''}
     </div>
     ${steps.length ? `<div class="action-guide-part">
-      <h4>1. 실제로 내가 해야 할 행동</h4>
+      <h4>1. 실행 순서 (Step-by-Step)</h4>
       <ol class="action-steps">${steps.map((step) => `<li><b>${escapeHTML(step.title || '')}</b><p>${escapeHTML(step.text)}</p></li>`).join('')}</ol>
     </div>` : ''}
     ${reactions.length ? `<div class="action-guide-part">
-      <h4>2. 상대가 이렇게 나오면 → 나는 이렇게</h4>
+      <h4>2. 상대 반응별 대응 (If → Then)</h4>
       <div class="action-reactions">${reactions.map((r) => `<div class="action-reaction">
-        <p class="action-if"><b>만약</b> ${escapeHTML(r.if)}</p>
+        <p class="action-if"><b>상대 반응</b> ${escapeHTML(r.if)}</p>
         <div class="action-then"><b>내 대응</b><div>${lessonText(String(r.then).replace(/\s+(?=[2-9]\.\s)/g, '\n'))}</div></div>
-        ${r.why ? `<p class="action-why"><b>왜 그럴까요?</b> ${escapeHTML(r.why)}</p>` : ''}
+        ${r.why ? `<p class="action-why"><b>핵심 이유</b> ${escapeHTML(r.why)}</p>` : ''}
       </div>`).join('')}</div>
     </div>` : ''}
     ${important.length ? `<div class="action-important">
-      <h4>3. 가장 중요한 것</h4>
+      <h4>3. 반드시 기억할 핵심</h4>
       <ul>${important.map((x) => `<li>${escapeHTML(x)}</li>`).join('')}</ul>
     </div>` : ''}
+  </section>`;
+}
+
+function renderConditioningProgram(week) {
+  const cond = week.conditioning_program;
+  if (!cond || typeof cond !== 'object') return '';
+  const warmup = Array.isArray(cond.warmup) ? cond.warmup : [];
+  const strength = Array.isArray(cond.strength) ? cond.strength : [];
+  if (!warmup.length && !strength.length) return '';
+
+  const renderList = (items) => items.map((item) => `
+    <li class="cond-item">
+      <div class="cond-item-head">
+        <b>${escapeHTML(item.name || '')}</b>
+        <span class="cond-rx">${escapeHTML(item.prescription || '')}</span>
+      </div>
+      ${item.purpose ? `<p>${escapeHTML(item.purpose)}</p>` : ''}
+    </li>`).join('');
+
+  return `<section class="conditioning-card" aria-label="주차별 몸풀기 및 근력운동 프로그램">
+    <div class="conditioning-head">
+      <span class="eyebrow">주차별 피지컬 루틴 · 몸풀기 &amp; 근력운동</span>
+      <h3>${escapeHTML(cond.title || '몸풀기 및 기술 특화 근력 프로그램')}</h3>
+    </div>
+    <div class="conditioning-grid">
+      ${warmup.length ? `<div class="cond-col">
+        <h4>🔥 몸풀기 · 워밍업 (모빌리티 / 솔로 드릴)</h4>
+        <ul class="cond-list">${renderList(warmup)}</ul>
+      </div>` : ''}
+      ${strength.length ? `<div class="cond-col">
+        <h4>💪 기술 특화 근력운동</h4>
+        <ul class="cond-list">${renderList(strength)}</ul>
+      </div>` : ''}
+    </div>
+    ${cond.recovery_tip ? `<p class="cond-recovery"><b>쿨다운 · 회복 팁</b> ${escapeHTML(cond.recovery_tip)}</p>` : ''}
   </section>`;
 }
 
@@ -819,51 +908,87 @@ function renderSummary(week) {
           </div>
         </aside>
       </div>
+      ${renderConditioningProgram(week)}
     </div>
   `;
   paintTimer();
 }
 
+function renderVideoCardHTML(video, isMain) {
+  const id = String(video.video_id || '');
+  const placeholder = !id || id.includes('PLACEHOLDER');
+  const thumbnail = placeholder
+    ? `<span class="thumb-fallback"><b>PLACEHOLDER</b><small>영상 ID 미확정</small></span>`
+    : `<img src="https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.classList.add('is-broken')">`;
+
+  const timestamps = (video.timestamps || []).map((stamp) => {
+    if (placeholder) {
+      return `<span class="ts"><span>${escapeHTML(stamp.time)}</span>${escapeHTML(stamp.label)}</span>`;
+    }
+    return `<button class="ts" type="button" data-start="${parseTimestamp(stamp.time)}" title="${escapeHTML(stamp.label)}부터 재생"><span>${escapeHTML(stamp.time)}</span>${escapeHTML(stamp.label)}</button>`;
+  }).join('');
+
+  const roleBadge = isMain
+    ? '<span class="video-role-badge is-main">메인 기준 영상</span>'
+    : '<span class="video-role-badge is-ref">참고 영상</span>';
+
+  const refNote = !isMain && video.reference_note
+    ? `<p class="ref-note"><strong>보충 포인트</strong> ${escapeHTML(video.reference_note)}</p>`
+    : '';
+
+  return `<article class="video-card${isMain ? ' video-card-main' : ' video-card-ref'}" data-video-id="${escapeHTML(id)}" data-video-title="${escapeHTML(video.title_ko || video.title)}">
+    <button class="video-frame" type="button" data-play aria-label="${escapeHTML(video.title_ko || video.title)} 영상 재생">
+      ${thumbnail}
+      <span class="play-btn" aria-hidden="true">▶</span>
+      <span class="duration-badge">${escapeHTML(video.duration || '–')}</span>
+    </button>
+    <div class="video-body">
+      <div class="video-meta">
+        ${roleBadge}
+        <span class="channel">${escapeHTML(video.channel)}</span>
+        <span class="lang">${escapeHTML(video.language || '영어')}</span>
+        ${modeBadge(contentMode(video))}
+      </div>
+      <h3>${escapeHTML(video.title_ko || video.title)}</h3>
+      <p class="video-original" lang="en">${escapeHTML(video.title)}</p>
+      ${refNote}
+      <div class="timestamps">${timestamps}</div>
+      <p class="why"><strong>${isMain ? '기준 선정 이유' : '선정 이유'}</strong> ${escapeHTML(video.reason)}</p>
+      ${placeholder ? '' : `<a class="video-link" href="${escapeHTML(youtubeWatchURL(id, 0))}" target="_blank" rel="noopener noreferrer">YouTube에서 열기 ↗</a>`}
+    </div>
+  </article>`;
+}
+
 function renderVideos(videos) {
   if (!videos.length) {
-    els.videoGrid.innerHTML = `<div class="empty inline"><strong>조건에 맞는 영상이 없어요</strong><p>검색어나 태그를 바꿔 보세요.</p></div>`;
+    els.videoGrid.innerHTML = `<div class="empty inline"><strong>조건에 맞는 영상이 없습니다</strong><p>검색어나 태그를 바꿔 보세요.</p></div>`;
     return;
   }
 
-  els.videoGrid.innerHTML = videos.map((video) => {
-    const id = String(video.video_id || '');
-    const placeholder = !id || id.includes('PLACEHOLDER');
-    const thumbnail = placeholder
-      ? `<span class="thumb-fallback"><b>PLACEHOLDER</b><small>영상 ID 미확정</small></span>`
-      : `<img src="https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.classList.add('is-broken')">`;
+  const mainVideo = videos.find((v) => v.is_primary || v.role === 'main') || videos[0];
+  const refVideos = videos.filter((v) => v !== mainVideo);
 
-    const timestamps = (video.timestamps || []).map((stamp) => {
-      if (placeholder) {
-        return `<span class="ts"><span>${escapeHTML(stamp.time)}</span>${escapeHTML(stamp.label)}</span>`;
-      }
-      return `<button class="ts" type="button" data-start="${parseTimestamp(stamp.time)}" title="${escapeHTML(stamp.label)}부터 재생"><span>${escapeHTML(stamp.time)}</span>${escapeHTML(stamp.label)}</button>`;
-    }).join('');
-
-    return `<article class="video-card" data-video-id="${escapeHTML(id)}" data-video-title="${escapeHTML(video.title_ko || video.title)}">
-      <button class="video-frame" type="button" data-play aria-label="${escapeHTML(video.title_ko || video.title)} 영상 재생">
-        ${thumbnail}
-        <span class="play-btn" aria-hidden="true">▶</span>
-        <span class="duration-badge">${escapeHTML(video.duration || '–')}</span>
-      </button>
-      <div class="video-body">
-        <div class="video-meta">
-          <span class="channel">${escapeHTML(video.channel)}</span>
-          <span class="lang">${escapeHTML(video.language || '영어')}</span>
-          ${modeBadge(contentMode(video))}
-        </div>
-        <h3>${escapeHTML(video.title_ko || video.title)}</h3>
-        <p class="video-original" lang="en">${escapeHTML(video.title)}</p>
-        <div class="timestamps">${timestamps}</div>
-        <p class="why"><strong>선정 이유</strong> ${escapeHTML(video.reason)}</p>
-        ${placeholder ? '' : `<a class="video-link" href="${escapeHTML(youtubeWatchURL(id, 0))}" target="_blank" rel="noopener noreferrer">YouTube에서 열기 ↗</a>`}
+  const mainBlock = mainVideo ? `
+    <div class="video-main-wrap">
+      <div class="video-group-head">
+        <span class="eyebrow">메인 기준 영상 · 1개 집중</span>
+        <p>위 브리핑과 단계별 실행 가이드는 이 메인 영상 1개에 맞춰 작성되었습니다.</p>
       </div>
-    </article>`;
-  }).join('');
+      ${renderVideoCardHTML(mainVideo, true)}
+    </div>` : '';
+
+  const refBlock = refVideos.length ? `
+    <div class="video-ref-wrap">
+      <div class="video-group-head">
+        <span class="eyebrow">참고 영상 (${refVideos.length}개) · 보충 디테일 · 다른 각도 · 노기 변형</span>
+        <p>메인 영상을 익힌 뒤 막히는 부분만 골라 보충하세요.</p>
+      </div>
+      <div class="video-ref-grid">
+        ${refVideos.map((v) => renderVideoCardHTML(v, false)).join('')}
+      </div>
+    </div>` : '';
+
+  els.videoGrid.innerHTML = mainBlock + refBlock;
 }
 
 function renderSources(sources) {
@@ -1603,6 +1728,11 @@ function renderBriefing(week) {
         <span class="briefing-chev" aria-hidden="true">⌄</span>
       </button>
       <div class="briefing-body" id="briefingBody" ${open ? '' : 'hidden'}>
+        ${briefing.goal ? `<div class="briefing-goal"><b>이번 주 한 줄 목표</b><p>${escapeHTML(briefing.goal)}</p></div>` : ''}
+        ${Array.isArray(briefing.flow_steps) && briefing.flow_steps.length ? `<div class="briefing-flow">
+          <b>동작 흐름 3단계</b>
+          <ol class="briefing-flow-list">${briefing.flow_steps.map((s) => `<li>${escapeHTML(s)}</li>`).join('')}</ol>
+        </div>` : ''}
         <ol class="briefing-list">
           <li>
             <span class="briefing-num">1</span>

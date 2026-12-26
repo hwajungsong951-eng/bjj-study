@@ -1,0 +1,116 @@
+name: Monthly BJJ 4-week update
+
+on:
+  workflow_dispatch:
+    inputs:
+      month:
+        description: "생성/검증할 월 (YYYY-MM, 비우면 다음 달 자동 선택)"
+        required: false
+        default: ""
+        type: string
+      week:
+        description: "단일 주차만 생성할 때 입력 (1-4, 비우면 1~4주차 일괄 생성)"
+        required: false
+        default: ""
+        type: string
+  schedule:
+    # 매달 30일 09:00 KST (00:00 UTC) + 2월은 28일 09:00 KST (00:00 UTC)
+    - cron: "0 0 30 * *"
+    - cron: "0 0 28 2 *"
+  push:
+    paths:
+      - ".github/workflows/weekly-update.yml"
+      - "scripts/discover-week-input.mjs"
+      - "scripts/generate-month.mjs"
+      - "scripts/generate-week.mjs"
+      - "scripts/teaching-style.mjs"
+      - "data/months/index.json"
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: monthly-bjj-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate current data and links
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Validate static data
+        run: node scripts/validate-data.mjs
+
+      - name: Check YouTube and source links
+        run: node scripts/check-links.mjs
+
+  generate:
+    name: Generate next month 4-week curriculum
+    needs: validate
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      OPENCODE_GO_API_KEY: ${{ secrets.OPENCODE_GO_API_KEY }}
+      OPENCODE_GO_BASE_URL: ${{ secrets.OPENCODE_GO_BASE_URL }}
+      OPENCODE_GO_MODEL: ${{ secrets.OPENCODE_GO_MODEL || 'deepseek-v4-pro' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Run monthly batch or single week generation
+        shell: bash
+        env:
+          INPUT_MONTH: ${{ inputs.month }}
+          INPUT_WEEK: ${{ inputs.week }}
+        run: |
+          if [[ -n "$INPUT_WEEK" && -n "$INPUT_MONTH" ]]; then
+            node scripts/discover-week-input.mjs --month "$INPUT_MONTH" --week "$INPUT_WEEK" --output "scripts/inputs/${INPUT_MONTH}-w${INPUT_WEEK}.json"
+            node scripts/generate-week.mjs --month "$INPUT_MONTH" --week "$INPUT_WEEK"
+          elif [[ -n "$INPUT_MONTH" ]]; then
+            node scripts/generate-month.mjs --month "$INPUT_MONTH"
+          else
+            node scripts/generate-month.mjs
+          fi
+
+      - name: Validate generated data and links
+        run: |
+          node scripts/validate-data.mjs
+          node scripts/check-links.mjs
+
+      - name: Commit generated month
+        id: commit
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/months/
+          if git diff --cached --quiet; then
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::생성 결과에 변경이 없습니다."
+          else
+            git commit -m "Auto-generate monthly 4-week BJJ curriculum"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Rebuild GitHub Pages
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api --method POST "repos/${{ github.repository }}/pages/builds"
