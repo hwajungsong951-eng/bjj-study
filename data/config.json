@@ -2,7 +2,7 @@
   "site_title": "BJJ 월간 기술 노트",
   "site_subtitle": "도복·노기 주짓수 · 주간 학습 노트",
   "timezone": "Asia/Seoul",
-  "updated_at": "2026-12-26T09:00:00+09:00",
+  "updated_at": "2026-12-27T07:30:00+09:00",
   "profile": {
     "current_belt": "Blue",
     "current_stripes": 0,
@@ -95,8 +95,16 @@
         "channel_id": "UCm92SdqeAcY4Y2XIyaNM8qw",
         "url": "https://www.youtube.com/@kimparkbjj",
         "playlists_url": "https://www.youtube.com/@kimparkbjj/playlists",
-        "membership_playlist_url": "https://www.youtube.com/playlist?list=PLF-CC8223rzsBGebmd2aPHaI5qXkCyBoU",
+        "membership_playlist_url": "https://www.youtube.com/playlist?list=PLF-CC8223rzsZmOCJFJbilBBnQhkY3-xf",
         "membership_playlists": [
+          {
+            "title": "오픈가드 탑공격(★멤버십 전용)",
+            "url": "https://www.youtube.com/playlist?list=PLF-CC8223rzsZmOCJFJbilBBnQhkY3-xf"
+          },
+          {
+            "title": "하프가드 탑공격(★멤버십 전용)",
+            "url": "https://www.youtube.com/playlist?list=PLF-CC8223rzsE4g9c0-UNhwK5Ks7G7m0e"
+          },
           {
             "title": "노기 가드(★멤버십 전용)",
             "url": "https://www.youtube.com/playlist?list=PLF-CC8223rzsBGebmd2aPHaI5qXkCyBoU"

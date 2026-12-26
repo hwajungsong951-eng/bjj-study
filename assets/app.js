@@ -200,6 +200,11 @@ function bindEvents() {
   });
 
   els.briefingMount.addEventListener('click', (event) => {
+    const shortBtn = event.target.closest('[data-short-play]');
+    if (shortBtn) {
+      playShortVideo(shortBtn);
+      return;
+    }
     const toggle = event.target.closest('[data-briefing-toggle]');
     if (!toggle) return;
     const body = $('#briefingBody');
@@ -669,6 +674,42 @@ function lessonText(value) {
   }).join('');
 }
 
+function renderMonthlyMembershipCore(compact = false) {
+  const mv = state.month?.technique?.membership_core_video;
+  if (!mv || typeof mv !== 'object') return '';
+  const id = String(mv.video_id || '');
+  const href = mv.url || (id ? youtubeWatchURL(id, 0) : '');
+  if (!href) return '';
+  const title = mv.title_ko || mv.title || '멤버십 핵심 원리 강의';
+  const thumb = id && !id.includes('PLACEHOLDER')
+    ? `<img class="member-core-thumb" src="https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.classList.add('is-broken')">`
+    : '';
+  const playlists = Array.isArray(mv.related_playlists) ? mv.related_playlists.filter((p) => p?.url && p?.title) : [];
+  const exactTag = mv.exact_match === false
+    ? '<span class="member-match-note">인접 연관 강의</span>'
+    : '<span class="member-match-note is-exact">이번 달 기술 직결</span>';
+
+  return `<div class="monthly-member-core${compact ? ' is-compact' : ''}">
+    <div class="member-core-head">
+      <span class="member-badge">회원 전용</span>
+      <strong>이번 달 멤버십 핵심 원리 영상 · ${escapeHTML(mv.channel || '김관장박사장')}</strong>
+      ${exactTag}
+    </div>
+    <a class="member-core-link" href="${escapeHTML(href)}" target="_blank" rel="noopener noreferrer">
+      ${thumb}
+      <span class="member-core-copy">
+        <b>${escapeHTML(title)}</b>
+        ${mv.why ? `<small>${escapeHTML(mv.why)}</small>` : ''}
+        <span class="member-core-cta">YouTube 앱에서 회원 전용 열기 ↗</span>
+      </span>
+    </a>
+    ${playlists.length ? `<div class="member-core-playlists">
+      <span>이번 달 멤버십 재생목록:</span>
+      ${playlists.map((p) => `<a href="${escapeHTML(p.url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(p.title.replace(/\(★멤버십 전용\)/, '').trim())} ↗</a>`).join('')}
+    </div>` : ''}
+  </div>`;
+}
+
 function renderMonthlyOverview() {
   const t = state.month?.technique;
   if (!t) return '';
@@ -681,6 +722,7 @@ function renderMonthlyOverview() {
       ${t.monthly_goal ? `<p><b>이번 달 목표</b> ${lessonText(t.monthly_goal)}</p>` : ''}
       ${concepts.length ? `<ol>${concepts.map((x) => `<li>${lessonText(x)}</li>`).join('')}</ol>` : ''}
       ${t.nogi_note ? `<p><b>노기에서는</b> ${lessonText(t.nogi_note)}</p>` : ''}
+      ${renderMonthlyMembershipCore(true)}
     </div>
   </details>`;
 }
@@ -776,9 +818,25 @@ function renderSummary(week) {
     const placeholder = id.includes('PLACEHOLDER');
     const start = Math.max(0, Number(video.start) || 0);
     const title = video.title_ko || video.title || 'YouTube 영상';
+    const isMember = Boolean(video.is_membership);
     const thumbnail = placeholder
       ? '<span class="principle-thumb principle-thumb-fallback"><b>ID 미확정</b></span>'
       : `<img class="principle-thumb" src="https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.classList.add('is-broken')">`;
+
+    if (isMember && !placeholder) {
+      return `<li>
+        <span class="principle-text">${lessonText(item)}
+          <a class="principle-video principle-video-member" href="${escapeHTML(youtubeWatchURL(id, start))}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(title)} 회원 전용 영상 YouTube에서 열기">
+            ${thumbnail}
+            <span class="principle-video-copy">
+              <b><span class="member-badge">회원 전용</span> 원리 영상${start ? ` · ${formatPlaybackTime(start)}` : ''} · YouTube 앱 열기 ↗</b>
+              <small>${escapeHTML(video.channel || '김관장박사장')} · ${escapeHTML(title)}</small>
+            </span>
+            <span class="principle-play is-member" aria-hidden="true">↗</span>
+          </a>
+        </span>
+      </li>`;
+    }
 
     return `<li>
       <span class="principle-text">${lessonText(item)}
@@ -859,6 +917,7 @@ function renderSummary(week) {
         <div class="summary-main">
           <div class="summary-block">
             <h3>핵심 원리</h3>
+            ${renderMonthlyMembershipCore(false)}
             <ol class="principle-list">${principles}</ol>
           </div>
           ${gripGuide}
@@ -1184,6 +1243,21 @@ function playVideo(card, start = 0, { seek = false } = {}) {
   iframe.loading = 'lazy';
   wrapper.appendChild(iframe);
   frame.replaceWith(wrapper);
+}
+
+function playShortVideo(button) {
+  const id = button.dataset.videoId || '';
+  if (!id || id.includes('PLACEHOLDER')) return;
+  const wrapper = document.createElement('div');
+  wrapper.className = 'short-player is-playing';
+  const iframe = document.createElement('iframe');
+  iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0`;
+  iframe.title = button.dataset.videoTitle || 'YouTube 쇼츠';
+  iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+  iframe.allowFullscreen = true;
+  iframe.loading = 'lazy';
+  wrapper.appendChild(iframe);
+  button.replaceWith(wrapper);
 }
 
 function playPrincipleVideo(button) {
@@ -1729,6 +1803,7 @@ function renderBriefing(week) {
       </button>
       <div class="briefing-body" id="briefingBody" ${open ? '' : 'hidden'}>
         ${briefing.goal ? `<div class="briefing-goal"><b>이번 주 한 줄 목표</b><p>${escapeHTML(briefing.goal)}</p></div>` : ''}
+        ${briefing.mental_picture ? `<div class="briefing-mental"><b>머릿속 그림 (시작 → 이동 → 끝)</b><p>${escapeHTML(briefing.mental_picture)}</p></div>` : ''}
         ${Array.isArray(briefing.flow_steps) && briefing.flow_steps.length ? `<div class="briefing-flow">
           <b>동작 흐름 3단계</b>
           <ol class="briefing-flow-list">${briefing.flow_steps.map((s) => `<li>${escapeHTML(s)}</li>`).join('')}</ol>
@@ -1744,6 +1819,53 @@ function renderBriefing(week) {
           <li><span class="briefing-num">2</span><div><b>핵심 디테일</b><p>${escapeHTML(detail)}</p></div></li>
           <li><span class="briefing-num">3</span><div><b>오늘 스파링 미션</b><p>${escapeHTML(mission)}</p></div></li>
         </ol>
+        ${Array.isArray(briefing.shorts) && briefing.shorts.length ? `<div class="briefing-shorts">
+          <div class="briefing-shorts-head">
+            <b>브리핑 쇼츠 · 동작 그림 바로 보기</b>
+            <span>짧은 영상으로 자세와 각도를 먼저 눈에 익히세요.</span>
+          </div>
+          <div class="briefing-shorts-grid">
+            ${briefing.shorts.map((s) => {
+              const sid = String(s.video_id || '');
+              const stitle = s.title_ko || s.title || 'YouTube 쇼츠';
+              const surl = s.url || (sid ? `https://www.youtube.com/shorts/${encodeURIComponent(sid)}` : '');
+              const sthumb = sid ? `<img class="short-thumb" src="https://i.ytimg.com/vi/${encodeURIComponent(sid)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.classList.add('is-broken')">` : '';
+              const sMember = Boolean(s.is_membership);
+              return `<div class="short-card">
+                ${sMember
+                  ? `<a class="short-player is-member" href="${escapeHTML(surl)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(stitle)} 회원 전용 쇼츠 YouTube에서 열기">
+                      ${sthumb}
+                      <span class="short-play-badge">회원 전용 ↗</span>
+                      ${s.duration ? `<span class="short-dur">${escapeHTML(s.duration)}</span>` : ''}
+                    </a>`
+                  : `<button class="short-player" type="button" data-short-play data-video-id="${escapeHTML(sid)}" data-video-title="${escapeHTML(stitle)}" data-start="0" aria-label="${escapeHTML(stitle)} 쇼츠 재생">
+                      ${sthumb}
+                      <span class="short-play-badge">▶ 쇼츠 재생</span>
+                      ${s.duration ? `<span class="short-dur">${escapeHTML(s.duration)}</span>` : ''}
+                    </button>`}
+                <div class="short-body">
+                  <div class="short-meta">
+                    ${sMember ? '<span class="member-badge">회원 전용</span>' : '<span class="short-tag">Shorts</span>'}
+                    <span>${escapeHTML(s.channel || 'YouTube')}</span>
+                  </div>
+                  <strong>${escapeHTML(stitle)}</strong>
+                  ${s.cue ? `<p>${escapeHTML(s.cue)}</p>` : ''}
+                  ${surl ? `<a class="short-yt-link" href="${escapeHTML(surl)}" target="_blank" rel="noopener noreferrer">YouTube 쇼츠로 열기 ↗</a>` : ''}
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>` : ''}
+        ${briefing.membership_assignment && briefing.membership_assignment.url ? `<div class="briefing-member-task">
+          <div class="briefing-member-head">
+            <span class="member-badge">회원 전용</span>
+            <b>이번 주 멤버십 시청 과제 · ${escapeHTML(briefing.membership_assignment.channel || '김관장박사장')}</b>
+            ${briefing.membership_assignment.exact_match === false ? '<span class="member-match-note">인접 연관 강의</span>' : ''}
+          </div>
+          <p class="briefing-member-title">${escapeHTML(briefing.membership_assignment.title || '')}</p>
+          ${briefing.membership_assignment.watch_focus ? `<p class="briefing-member-focus"><b>볼 포인트</b> ${escapeHTML(briefing.membership_assignment.watch_focus)}</p>` : ''}
+          <a class="briefing-member-btn" href="${escapeHTML(briefing.membership_assignment.url)}" target="_blank" rel="noopener noreferrer">YouTube 앱에서 회원 전용 강의 열기 ↗</a>
+        </div>` : ''}
       </div>
     </div>`;
   els.briefingSection.hidden = false;

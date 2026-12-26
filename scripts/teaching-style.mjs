@@ -20,6 +20,13 @@ export const teachingStyleRules = `코칭 설명 및 영상 구성 규칙 (모�
 - 영상은 반드시 '메인 기준 영상 1개 + 참고 영상 3개' 구조로 구성하고, 4개 모두 동일한 대상 기술 영상이어야 합니다.
   1) videos[0]은 role: "main", is_primary: true로 지정하고, 이번 주 mat_briefing과 action_guide는 이 메인 기준 영상 1개의 흐름에 100% 맞춰 작성하세요.
   2) videos[1..3]은 role: "reference", is_primary: false로 지정하고, 메인 영상에 어떤 보충 디테일·다른 각도·노기 변형을 더하는지 reference_note 한 줄로 명시하세요.
+- 유료 멤버십(김관장박사장 @kimparkbjj) 활용 극대화 규칙:
+  1) 해당 월 기술과 정확히 일치하는 김관장박사장 회원 전용 강의가 검증되면, 월간 핵심 원리 영상(technique.membership_core_video)과 주차별 principle_videos, 그리고 mat_briefing.membership_assignment에 우선 배치하세요.
+  2) 회원 전용 영상은 반드시 is_membership: true로 표시해 iframe 임베드 대신 YouTube 앱·웹으로 직접 열리도록 합니다.
+  3) 주제와 무관한 멤버십 영상을 억지로 끼워 넣지 마세요. 정확히 일치하는 강의가 없으면 가장 가까운 검증된 멤버십 재생목록/강의를 연결하되 exact_match: false로 솔직히 표시하세요.
+- 브리핑 쇼츠 및 '머릿속 그림' 규칙:
+  1) 매주 mat_briefing.mental_picture에 '시작 자세 → 이동 형태 → 끝나는 자세'를 구체적인 신체 위치로 한 줄 요약해 동작 그림이 바로 떠오르게 하세요.
+  2) 이번 주 브리핑 동작과 일치하는 검증된 YouTube Shorts(김관장박사장, Jordan Teaches Jiujitsu, JonThomasBJJ 등 우선)가 있으면 mat_briefing.shorts에 1~2개 추가하고 mental_picture와 연결하세요. 맞는 쇼츠가 없으면 지어내지 말고 비워 두세요.
 - 실제로 해야 할 행동(단계별) / 상대 반응별 대응(If→Then + 핵심 이유) / 반드시 기억할 핵심을 명확히 구분하세요.
 - 매 주차마다 해당 기술과 주차 단계에 맞는 몸풀기(모빌리티·솔로 드릴) + 기술 특화 근력운동(conditioning_program)을 세트·횟수·목적과 함께 제시하세요.
 - 영상에서 확인할 수 없는 장면이나 타임스탬프를 지어내지 말고, 번역문(translation_ko)에는 원문에 없는 주장을 덧붙이지 마세요.`;
@@ -34,6 +41,7 @@ export const actionGuideSchema = {
 
 export const matBriefingSchema = {
   goal: "시작 자세 → 통과 경로 → 마무리 포지션이 드러나는 이번 주 한 줄 목표",
+  mental_picture: "시작 자세 → 이동 형태 → 끝나는 자세를 구체적인 신체 위치로 그린 '머릿속 그림' 한 줄(쇼츠가 있으면 해당 장면 연결)",
   flow_steps: [
     "① 시작 자세·진입 한 줄",
     "② 상체 컨트롤·핵심 디테일 한 줄",
@@ -42,7 +50,28 @@ export const matBriefingSchema = {
   entry_gi: "도복 진입·그립 한 줄",
   entry_nogi: "노기 진입·컨트롤 한 줄",
   key_detail: "가장 중요한 역학 디테일 한 줄",
-  sparring_cue: "오늘 스파링에서 측정 가능한 횟수 목표 한 줄"
+  sparring_cue: "오늘 스파링에서 측정 가능한 횟수 목표 한 줄",
+  shorts: [
+    {
+      video_id: "검증된 실제 YouTube Shorts 11자리 ID (없으면 빈 배열)",
+      title: "원본 쇼츠 제목",
+      title_ko: "한국어 한 줄 제목",
+      channel: "채널명",
+      url: "https://www.youtube.com/shorts/VIDEO_ID",
+      duration: "0:45",
+      is_membership: false,
+      cue: "이 쇼츠에서 머릿속에 새길 구체적인 자세·장면 한 줄"
+    }
+  ],
+  membership_assignment: {
+    video_id: "검증된 김관장박사장 회원 전용 영상 ID (재생목록 연결 시 생략 가능)",
+    title: "김관장박사장 회원 전용 강의 제목",
+    channel: "김관장박사장",
+    url: "https://www.youtube.com/watch?v=VIDEO_ID",
+    is_membership: true,
+    exact_match: true,
+    watch_focus: "어느 무릎·어느 발·가슴 위치·끝나는 포지션을 집중해서 볼지 한 줄"
+  }
 };
 
 export const conditioningProgramSchema = {

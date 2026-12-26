@@ -609,6 +609,63 @@ function videoInput(video, monthId, weekNumber, index, prefix, learningChannels 
   };
 }
 
+
+async function discoverBriefingShorts(coreTopic, koreanTopic, learningChannels) {
+  const shortQueries = uniqueQueries([
+    koreanTopic ? `김관장박사장 ${koreanTopic} shorts` : '',
+    `JonThomasBJJ ${coreTopic} shorts`,
+    `Jordan Teaches Jiujitsu ${coreTopic} shorts`,
+    `${coreTopic} bjj pass shorts`
+  ]);
+  const found = [];
+  const seen = new Set();
+  for (const q of shortQueries) {
+    if (found.length >= 4) break;
+    try {
+      const results = await searchYouTube(q);
+      for (const v of results) {
+        if (!v?.video_id || seen.has(v.video_id)) continue;
+        const sec = parseDurationSeconds(v.duration || '');
+        if (sec <= 0 || sec > 120) continue;
+        if (!topicMatches(v, coreTopic, koreanTopic)) continue;
+        const ok = await verifyYouTube(v);
+        if (!ok) continue;
+        seen.add(v.video_id);
+        found.push({
+          video_id: v.video_id,
+          title: v.title,
+          channel: v.channel,
+          url: `https://www.youtube.com/shorts/${v.video_id}`,
+          duration: v.duration || '',
+          is_membership: false
+        });
+        if (found.length >= 4) break;
+      }
+    } catch { /* skip failed short search */ }
+  }
+  return found;
+}
+
+function buildMembershipCandidates(learningChannels, coreTopic, koreanTopic) {
+  const paid = (learningChannels || []).filter((c) => c.paid || c.subscribed);
+  const out = [];
+  for (const ch of paid) {
+    for (const pl of (ch.membership_playlists || [])) {
+      if (!pl?.url || !pl?.title) continue;
+      const relevant = /패스|탑|하프|오픈|니슬|니컷|pass|top|half|open/i.test(pl.title) ||
+        (koreanTopic && pl.title.includes(koreanTopic));
+      out.push({
+        title: pl.title,
+        channel: ch.name || '김관장박사장',
+        url: pl.url,
+        is_membership: true,
+        exact_match: Boolean(relevant)
+      });
+    }
+  }
+  return out;
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const monthId = String(args.month || '');
@@ -711,6 +768,8 @@ async function main() {
   }
   const blogSources = await selectSources(sourceQueries, 3 - redditSources.length, used.sources, { excludeNoGi: giFocused, maxPerDomain: 1 });
   const sources = [...redditSources, ...blogSources];
+  const briefingShorts = await discoverBriefingShorts(coreTopic, koreanTopic, learningChannels);
+  const membershipCandidates = buildMembershipCandidates(learningChannels, coreTopic, koreanTopic);
 
   const input = {
     month_id: monthId,
@@ -719,6 +778,8 @@ async function main() {
     date_range: target.date_range || '',
     subtopic,
     tags,
+    briefing_shorts: briefingShorts,
+    membership_candidates: membershipCandidates,
     videos: weekly.map((video, index) => ({
       ...videoInput(video, monthId, weekNumber, index, 'yt', learningChannels),
       role: index === 0 ? 'main' : 'reference',

@@ -77,7 +77,7 @@ async function main() {
     process.exit(0);
   }
 
-  console.log(`=== ${targetMonth} 월간 4주 일괄 생성 시작 (모델: ${process.env.OPENCODE_GO_MODEL || DEFAULT_MODEL} · 대상: ${targetWeeks.map((w) => w.week_number + '주차').join(', ')}) ===`);
+  console.log(`=== ${targetMonth} 월간 4주 일괄 생성 시작 (멤버십 핵심 원리 · 브리핑 쇼츠 · 머릿속 그림 포함) — (모델: ${process.env.OPENCODE_GO_MODEL || DEFAULT_MODEL} · 대상: ${targetWeeks.map((w) => w.week_number + '주차').join(', ')}) ===`);
 
   for (const week of targetWeeks) {
     const wNum = String(week.week_number);

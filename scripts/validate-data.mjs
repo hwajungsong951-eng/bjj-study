@@ -270,7 +270,7 @@ function validatePublishedWeek(week, where) {
     if (!briefing || typeof briefing !== 'object' || Array.isArray(briefing)) {
       fail(where, 'mat_briefing은 객체여야 합니다.');
     } else {
-      ['goal', 'entry_gi', 'entry_nogi', 'key_detail', 'sparring_cue'].forEach((key) => {
+      ['goal', 'mental_picture', 'entry_gi', 'entry_nogi', 'key_detail', 'sparring_cue'].forEach((key) => {
         if (briefing[key] !== undefined && (typeof briefing[key] !== 'string' || !briefing[key].trim())) {
           fail(`${where}.mat_briefing`, `${key}가 비어 있습니다.`);
         }
@@ -278,6 +278,37 @@ function validatePublishedWeek(week, where) {
       if (briefing.flow_steps !== undefined) {
         if (!Array.isArray(briefing.flow_steps) || !briefing.flow_steps.length) {
           fail(`${where}.mat_briefing`, 'flow_steps는 비어 있지 않은 배열이어야 합니다.');
+        }
+      }
+      if (briefing.shorts !== undefined) {
+        if (!Array.isArray(briefing.shorts)) {
+          fail(`${where}.mat_briefing`, 'shorts는 배열이어야 합니다.');
+        } else {
+          briefing.shorts.forEach((short, idx) => {
+            const at = `${where}.mat_briefing.shorts[${idx}]`;
+            requireString(short, 'video_id', at);
+            requireString(short, 'title', at);
+            requireString(short, 'channel', at);
+            validateURL(short?.url, at, 'YouTube Shorts');
+            if (typeof short?.video_id === 'string' && !/^[A-Za-z0-9_-]{11}$/.test(short.video_id)) {
+              fail(at, `video_id가 YouTube 11자리 ID 형식이 아닙니다: ${short.video_id}`);
+            }
+          });
+        }
+      }
+      if (briefing.membership_assignment !== undefined) {
+        const ma = briefing.membership_assignment;
+        const at = `${where}.mat_briefing.membership_assignment`;
+        if (!ma || typeof ma !== 'object' || Array.isArray(ma)) {
+          fail(at, 'membership_assignment는 객체여야 합니다.');
+        } else {
+          requireString(ma, 'title', at);
+          requireString(ma, 'channel', at);
+          requireString(ma, 'watch_focus', at);
+          validateURL(ma?.url, at, '멤버십 영상');
+          if (ma.video_id !== undefined && (typeof ma.video_id !== 'string' || !/^[A-Za-z0-9_-]{11}$/.test(ma.video_id))) {
+            fail(at, `video_id가 YouTube 11자리 ID 형식이 아닙니다: ${ma.video_id}`);
+          }
         }
       }
     }

@@ -345,14 +345,53 @@ function normalizeNogiAdaptation(value) {
   return { summary, grip_swaps: swaps, tips: strings(value.tips).slice(0, 3) };
 }
 
-function normalizeBriefing(value) {
+function normalizeBriefing(value, inputShorts = [], inputMembership = []) {
   if (!value || typeof value !== 'object') return null;
   const out = {};
-  ['goal', 'entry_gi', 'entry_nogi', 'key_detail', 'sparring_cue'].forEach((key) => {
+  ['goal', 'mental_picture', 'entry_gi', 'entry_nogi', 'key_detail', 'sparring_cue'].forEach((key) => {
     if (typeof value[key] === 'string' && value[key].trim()) out[key] = value[key].trim();
   });
   const flowSteps = strings(value.flow_steps).slice(0, 4);
   if (flowSteps.length) out.flow_steps = flowSteps;
+
+  // Only allow verified shorts from inputShorts (prevent hallucinated IDs)
+  const verifiedShortMap = new Map((Array.isArray(inputShorts) ? inputShorts : []).filter((s) => s?.video_id).map((s) => [s.video_id, s]));
+  if (Array.isArray(value.shorts) && verifiedShortMap.size) {
+    const cleanShorts = value.shorts
+      .filter((s) => s?.video_id && verifiedShortMap.has(s.video_id))
+      .map((s) => {
+        const base = verifiedShortMap.get(s.video_id);
+        return {
+          video_id: base.video_id,
+          title: base.title,
+          title_ko: typeof s.title_ko === 'string' && s.title_ko.trim() ? s.title_ko.trim() : base.title,
+          channel: base.channel,
+          url: base.url || `https://www.youtube.com/shorts/${base.video_id}`,
+          duration: base.duration || s.duration || '',
+          is_membership: Boolean(base.is_membership),
+          ...(typeof s.cue === 'string' && s.cue.trim() ? { cue: s.cue.trim() } : {})
+        };
+      })
+      .slice(0, 2);
+    if (cleanShorts.length) out.shorts = cleanShorts;
+  }
+
+  // Only allow verified membership video/playlist URL from inputMembership
+  const verifiedMemMap = new Map((Array.isArray(inputMembership) ? inputMembership : []).filter((m) => m?.url).map((m) => [m.url, m]));
+  if (value.membership_assignment && typeof value.membership_assignment === 'object' && verifiedMemMap.has(value.membership_assignment.url)) {
+    const base = verifiedMemMap.get(value.membership_assignment.url);
+    out.membership_assignment = {
+      ...(base.video_id ? { video_id: base.video_id } : {}),
+      title: base.title,
+      channel: base.channel || '김관장박사장',
+      url: base.url,
+      is_membership: true,
+      exact_match: Boolean(value.membership_assignment.exact_match ?? base.exact_match ?? false),
+      watch_focus: typeof value.membership_assignment.watch_focus === 'string' && value.membership_assignment.watch_focus.trim()
+        ? value.membership_assignment.watch_focus.trim()
+        : '이번 주 동작의 시작 자세, 상체 고정, 끝나는 포지션 순서를 집중해서 확인하세요.'
+    };
+  }
   return Object.keys(out).length ? out : null;
 }
 
@@ -491,6 +530,7 @@ function mergeWeek(result, input, monthId, weekNumber) {
       channel: video.channel,
       url: video.url,
       start,
+      ...(video.is_membership ? { is_membership: true } : {}),
       tags: strings(generated.tags).length
         ? strings(generated.tags)
         : (Array.isArray(video.tags) && video.tags.length ? video.tags : (input.tags || []))
@@ -528,7 +568,7 @@ function mergeWeek(result, input, monthId, weekNumber) {
   const tags = strings(result.tags).length ? strings(result.tags) : (input.tags || []);
   const keyGrips = strings(summary.key_grips).slice(0, 4);
   const nogiAdaptation = normalizeNogiAdaptation(summary.nogi_adaptation || result.nogi_adaptation);
-  const matBriefing = normalizeBriefing(result.mat_briefing);
+  const matBriefing = normalizeBriefing(result.mat_briefing, input.briefing_shorts, input.membership_candidates);
   const actionGuide = normalizeActionGuide(result.action_guide);
   const conditioningProgram = normalizeConditioning(result.conditioning_program);
   const stageMeta = stageForWeek(weekNumber);
@@ -690,6 +730,8 @@ async function main() {
       ...(video.description_snippet ? { description_snippet: video.description_snippet } : {}),
       tags: video.tags
     })),
+    briefing_shorts: Array.isArray(input.briefing_shorts) ? input.briefing_shorts : [],
+    membership_candidates: Array.isArray(input.membership_candidates) ? input.membership_candidates : [],
     principle_videos: input.principle_videos.map((video, index) => ({
       principle_index: index + 1,
       video_id: video.video_id,
