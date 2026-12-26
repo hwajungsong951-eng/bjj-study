@@ -16,6 +16,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizeLearningChannels, learningPromptContext, learningPromptRules } from './learning-channels.mjs';
+import { teachingStyleRules, actionGuideSchema } from './teaching-style.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_BASE_URL = 'https://opencode.ai/zen/go/v1';
@@ -162,6 +163,27 @@ function assertString(value, label) {
   }
 }
 
+function validateActionGuide(guide, label) {
+  if (!guide || typeof guide !== 'object' || Array.isArray(guide)) {
+    throw new Error('모델 응답에 ' + label + ' 객체가 없습니다.');
+  }
+  for (const key of ['steps', 'reactions', 'most_important']) {
+    if (!Array.isArray(guide[key]) || !guide[key].length) {
+      throw new Error(label + '.' + key + ' 배열이 필요합니다.');
+    }
+  }
+  guide.steps.forEach((step, i) => {
+    assertString(step?.title, label + '.steps[' + i + '].title');
+    assertString(step?.text, label + '.steps[' + i + '].text');
+  });
+  guide.reactions.forEach((reaction, i) => {
+    for (const key of ['if', 'then', 'why']) {
+      assertString(reaction?.[key], label + '.reactions[' + i + '].' + key);
+    }
+  });
+  guide.most_important.forEach((item, i) => assertString(item, label + '.most_important[' + i + ']'));
+}
+
 function validateResult(result) {
   if (!result || typeof result !== 'object') throw new Error('모델 응답이 객체가 아닙니다.');
   if (!Array.isArray(result.roadmap) || result.roadmap.length !== 3) {
@@ -177,6 +199,7 @@ function validateResult(result) {
     if (!Array.isArray(month.key_concepts) || month.key_concepts.length < 3) {
       throw new Error(`roadmap[${index}].key_concepts는 3개 이상이어야 합니다.`);
     }
+    validateActionGuide(month.action_guide, 'roadmap[' + index + '].action_guide');
     if (!Array.isArray(month.weekly_focus) || month.weekly_focus.length !== 4) {
       throw new Error(`roadmap[${index}].weekly_focus는 4개여야 합니다.`);
     }
@@ -186,6 +209,7 @@ function validateResult(result) {
   ['name_ko', 'name_en', 'category', 'target_level', 'selection_rationale', 'monthly_goal'].forEach((key) => {
     assertString(first[key], `first_month_technique.${key}`);
   });
+  validateActionGuide(first.action_guide, 'first_month_technique.action_guide');
   if (!Array.isArray(first.key_concepts) || first.key_concepts.length < 3) {
     throw new Error('first_month_technique.key_concepts는 3개 이상이어야 합니다.');
   }
@@ -248,6 +272,8 @@ async function main() {
   const system = `당신은 도복(Gi)과 노기(No-Gi)를 함께 다루는 주짓수 커리큘럼 설계자입니다.
 학습자의 진단 결과와 승급 목표를 읽고, 다음 3개월 동안 월 1기술씩 집중할 로드맵을 설계합니다.
 기술은 유행보다 재현성과 연결성을 우선하고, 각 달의 기술이 다음 달로 자연스럽게 이어지게 하세요.
+${teachingStyleRules}
+- 각 달의 action_guide와 first_month_technique.action_guide를 반드시 작성하세요. first_month_technique에도 nogi_note를 포함하세요.
 반드시 한국어 JSON 객체만 출력하세요. 설명, 마크다운, 코드 펜스는 쓰지 마세요.
 ${learningPromptRules(learning)}
 ${learningPromptRules(learning) ? '- 각 달의 selection_rationale 또는 weekly_focus에 학습 채널 활용 방법을 반영하세요.' : ''}
@@ -265,7 +291,8 @@ ${learningPromptRules(learning) ? '- 각 달의 selection_rationale 또는 weekl
       "monthly_goal": "한 달 후 측정 가능한 목표 1문장",
       "key_concepts": ["핵심 개념 4개"],
       "nogi_note": "노기에서 그립 대신 쓰는 컨트롤과 적용 포인트 1~2문장",
-      "weekly_focus": ["1주차", "2주차", "3주차", "4주차"]
+      "weekly_focus": ["1주차", "2주차", "3주차", "4주차"],
+      "action_guide": ${JSON.stringify(actionGuideSchema, null, 2)}
     }
   ],
   "first_month_technique": {
@@ -275,7 +302,9 @@ ${learningPromptRules(learning) ? '- 각 달의 selection_rationale 또는 weekl
     "target_level": "레벨",
     "selection_rationale": "선정 이유",
     "monthly_goal": "월간 목표",
-    "key_concepts": ["핵심 개념 4개"]
+    "key_concepts": ["핵심 개념 4개"],
+    "nogi_note": "노기에서 잡을 신체 부위와 몸의 위치",
+    "action_guide": ${JSON.stringify(actionGuideSchema, null, 2)}
   }
 }
 
@@ -290,7 +319,8 @@ ${JSON.stringify(context, null, 2)}
 - roadmap의 month는 ${startMonth}부터 3개월 연속이어야 합니다.
 - 각 달은 서로 다른 기술이되, 이전 달의 기술을 다음 달에 연결할 수 있어야 합니다.
 - 첫 달은 가드 패스 보완 목표를 직접 다뤄 주세요.
-- weekly_focus는 각 주차에 실제로 연습할 초점을 한 문장으로 씁니다.
+- weekly_focus는 각 주차에 실제로 연습할 구체적인 신체 동작과 확인할 점을 쉬운 말로 씁니다.
+- 각 달 key_concepts에는 내 행동, 상대 반응에 따른 대응, 가장 중요한 이유를 서로 구분하여 담으세요.
 - 존재하지 않는 유튜브 ID나 URL은 만들지 마세요. 로드맵에는 URL을 넣지 않습니다.`;
 
   const { content, model } = await chat([

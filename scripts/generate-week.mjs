@@ -16,6 +16,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readLearningChannels, learningPromptContext, learningPromptRules } from './learning-channels.mjs';
+import { teachingStyleRules, actionGuideSchema } from './teaching-style.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_BASE_URL = 'https://opencode.ai/zen/go/v1';
@@ -353,6 +354,27 @@ function normalizeBriefing(value) {
   return Object.keys(out).length ? out : null;
 }
 
+function normalizeActionGuide(value) {
+  const clean = (item) => typeof item === 'string' ? item.trim() : '';
+  const guide = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  const steps = (Array.isArray(guide.steps) ? guide.steps : [])
+    .map((item) => ({ title: clean(item?.title), text: clean(item?.text) }))
+    .filter((item) => item.title && item.text);
+  const reactions = (Array.isArray(guide.reactions) ? guide.reactions : [])
+    .map((item) => ({ if: clean(item?.if), then: clean(item?.then), why: clean(item?.why) }))
+    .filter((item) => item.if && item.then && item.why);
+  const important = strings(guide.most_important);
+  if (!steps.length || !reactions.length || !important.length) {
+    throw new Error('action_guide의 steps, reactions, most_important가 필요합니다.');
+  }
+  return {
+    ...(clean(guide.start) ? { start: clean(guide.start) } : {}),
+    steps,
+    reactions,
+    most_important: important
+  };
+}
+
 function mergeWeek(result, input, monthId, weekNumber) {
   const aiVideos = Array.isArray(result.videos) ? result.videos : [];
   const aiSources = Array.isArray(result.translated_sources) ? result.translated_sources : [];
@@ -476,6 +498,7 @@ function mergeWeek(result, input, monthId, weekNumber) {
   const keyGrips = strings(summary.key_grips).slice(0, 4);
   const nogiAdaptation = normalizeNogiAdaptation(summary.nogi_adaptation || result.nogi_adaptation);
   const matBriefing = normalizeBriefing(result.mat_briefing);
+  const actionGuide = normalizeActionGuide(result.action_guide);
   const subtopic = typeof result.subtopic === 'string' && result.subtopic.trim()
     ? result.subtopic.trim()
     : input.subtopic;
@@ -487,6 +510,7 @@ function mergeWeek(result, input, monthId, weekNumber) {
     subtopic,
     status: 'published',
     tags,
+    action_guide: actionGuide,
     ai_summary: {
       core_principles: corePrinciples,
       ...(keyGrips.length ? { key_grips: keyGrips } : {}),
@@ -663,6 +687,8 @@ async function main() {
 - 반드시 JSON 객체만 출력합니다. 설명, 마크다운, 코드 펜스는 쓰지 않습니다.
 - 원문에 없는 내용을 사실처럼 추가하지 않습니다. 번역은 주어진 original_text 범위 안에서 유료 강의 홍보·쿠폰·작성자 광고 문구를 걷어내고 순수 기술·전략 내용만 충실히 번역합니다.
 - BJJ 기술 용어는 자연스러운 한국어로 풀고 필요하면 영어 원어를 괄호로 병기합니다.
+${teachingStyleRules}
+- action_guide는 필수입니다. 시작 자세, 5~7개의 동작 단계, 상대 반응 3~4개, 가장 중요한 이유 1~2개를 작성하세요.
 - 학습자 프로필 — ${profileNotes}. 이 수준·복장·성향에 맞춰 난이도, 그립 용어, 예시, 스파링 미션을 조정합니다.${isGiOnly ? ' 도복(Gi) 기준이므로 노기 전용 표현(예: 카라 타이) 대신 깃(칼라)·소매·바지·라펠 그립을 중심으로 설명합니다.' : (!isNoGiPref ? ' 학습자는 도복(Gi)과 노기(No-Gi)를 병행합니다. 도복 그립(깃·소매·바지·라펠)을 기본으로 설명하되, 같은 원리를 노기에서 언더훅·칼라 타이·손목 컨트롤·헤드 포지션으로 옮기는 방법을 nogi_adaptation에 반드시 작성합니다.' : '')}
 - previous_weeks에 이미 다룬 기본 원리와 드릴을 반복하지 말고, 이번 주차 subtopic에 특화된 심화·대응·적용 관점으로 진전시킵니다.
 - 유튜브 video_id나 URL을 새로 만들지 않습니다. 입력에 있는 값만 사용합니다.
@@ -674,12 +700,13 @@ ${learningPromptRules(learning) ? '- 학습 채널 활용 제안은 videos의 re
 {
   "subtopic": "주차 부제목",
   "tags": ["태그 3~6개"],
+  "action_guide": ${JSON.stringify(actionGuideSchema, null, 2)},
   "ai_summary": {
-    "core_principles": ["핵심 원리 4개 — 각 2문장, '~가 아니라 ~다' 식의 메커니즘 통찰 + 신체 역학(힙·무릎·팔꿈치·그립·압박)"],
+    "core_principles": ["핵심 원리 4개 — 쉬운 말로 구체적인 신체 동작과 그 동작이 중요한 이유를 설명"],
     "key_grips": ["주요 그립 3~4개 — '그립명 — 잡는 위치와 역할' 형식"],
     "common_mistakes": ["흔한 실수 4개 — 구체적 실수 동작과 그로 인해 당하는 결과"],
     "transition_links": [
-      {"from": "상대 반응/상황 (IF)", "to": "내 대응 기술/포지션 (THEN)", "note": "전환 트리거와 연결 동작 설명"}
+      {"from": "상대 반응/상황 (IF)", "to": "내 대응 기술/포지션 (THEN)", "note": "1. 내 첫 동작\n2. 다음 동작\n3. 마무리\n이유: 왜 통하는지 쉬운 설명"}
     ],
     "nogi_adaptation": {
       "summary": "노기에서 같은 원리를 어떻게 구현하는지 1~2문장",
@@ -706,7 +733,7 @@ ${learningPromptRules(learning) ? '- 학습 채널 활용 제안은 videos의 re
     "title": "연습 프로그램 제목 (예: 니 실드 붕괴 12분 루틴)",
     "duration_min": 12,
     "drills": [
-      {"id": "drill-id", "title": "드릴명 · N분", "detail": "구체적인 수행 방법, 세트·횟수, 역할 교대, 핵심 체크 포인트"}
+      {"id": "drill-id", "title": "드릴명 · N분", "detail": "1. 시작 자세\n2. 손과 발의 움직임\n3. 마무리\n세트·횟수와 역할 교대\n확인: 몸으로 느껴야 할 점과 성공 기준"}
     ],
     "sparring_mission": "측정 가능한 횟수 목표(예: 5라운드 중 3회 이상)와 기록 기준을 포함한 1~2문장"
   },
@@ -714,7 +741,7 @@ ${learningPromptRules(learning) ? '- 학습 채널 활용 제안은 videos의 re
     {
       "video_id": "입력과 동일",
       "title_ko": "자연스러운 한국어 제목",
-      "reason": "시청 목적·영상 길이·이번 주차 주제와의 구체적 연결 1~2문장",
+      "reason": "영상에서 구체적으로 살펴볼 손·발·몸의 동작과 이번 주차 주제와의 연결 1~2문장",
       "timestamps": [{"time": "0:00", "label": "한국어 구간 설명"}],
       "tags": ["이 영상만의 고유 태그 2~4개 (주차 태그 단순 복붙 금지)"]
     }
@@ -725,7 +752,7 @@ ${learningPromptRules(learning) ? '- 학습 채널 활용 제안은 videos의 re
       "title_ko": "자연스러운 한국어 제목",
       "original_excerpt": "원문 핵심 영어 1~2문장 발췌",
       "translation_ko": ["문단 1", "문단 2", "문단 3"],
-      "key_comments": [{"label": "짧은 라벨(핵심/그립/각도/대응/주의 등)", "text": "실전 적용 포인트"}],
+      "key_comments": [{"label": "짧은 라벨(핵심/그립/각도/대응/주의 등)", "text": "쉬운 말로 쓴 구체적인 연습 동작 또는 상대 반응별 대응"}],
       "tags": ["이 원문만의 고유 태그 2~4개"]
     }
   ]

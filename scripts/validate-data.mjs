@@ -218,6 +218,34 @@ function validatePublishedWeek(week, where) {
     });
   }
 
+  if (week.action_guide !== undefined) {
+    const guide = week.action_guide;
+    const at = where + '.action_guide';
+    const nonEmpty = (value) => typeof value === 'string' && value.trim().length > 0;
+    if (!guide || typeof guide !== 'object' || Array.isArray(guide)) {
+      fail(at, 'action_guide는 객체여야 합니다.');
+    } else {
+      if (guide.start !== undefined && !nonEmpty(guide.start)) fail(at, 'start는 비어 있지 않은 문자열이어야 합니다.');
+      if (requireArray(guide, 'steps', at, 1)) {
+        guide.steps.forEach((step, index) => {
+          if (!nonEmpty(step?.title) || !nonEmpty(step?.text)) fail(at + '.steps[' + index + ']', 'title과 text 문자열이 필요합니다.');
+        });
+      }
+      if (requireArray(guide, 'reactions', at, 1)) {
+        guide.reactions.forEach((reaction, index) => {
+          ['if', 'then', 'why'].forEach((key) => {
+            if (!nonEmpty(reaction?.[key])) fail(at + '.reactions[' + index + ']', key + ' 문자열이 필요합니다.');
+          });
+        });
+      }
+      if (requireArray(guide, 'most_important', at, 1)) {
+        guide.most_important.forEach((item, index) => {
+          if (!nonEmpty(item)) fail(at + '.most_important[' + index + ']', '비어 있지 않은 문자열이 필요합니다.');
+        });
+      }
+    }
+  }
+
   if (week.nogi_adaptation !== undefined) {
     const adaptation = week.nogi_adaptation;
     if (!adaptation || typeof adaptation !== 'object' || Array.isArray(adaptation)) {

@@ -609,6 +609,63 @@ function renderPlanned(week) {
   els.plannedSection.hidden = false;
 }
 
+function lessonText(value) {
+  const lines = String(value ?? '').split('\n').filter((line) => line.trim());
+  if (lines.length < 2) return escapeHTML(value ?? '');
+  return lines.map((line) => {
+    const cls = /^이유\s*:/.test(line) ? ' lesson-reason' : /^확인\s*:/.test(line) ? ' lesson-check' : '';
+    return `<span class="lesson-line${cls}">${escapeHTML(line)}</span>`;
+  }).join('');
+}
+
+function renderMonthlyOverview() {
+  const t = state.month?.technique;
+  if (!t) return '';
+  const concepts = Array.isArray(t.key_concepts) ? t.key_concepts.filter((x) => typeof x === 'string' && x.trim()) : [];
+  if (!t.selection_rationale && !t.monthly_goal && !concepts.length) return '';
+  return `<details class="monthly-overview">
+    <summary>이번 달 기술 한눈에 보기 · ${escapeHTML(t.name_ko || '')}</summary>
+    <div class="monthly-overview-body">
+      ${t.selection_rationale ? `<p>${lessonText(t.selection_rationale)}</p>` : ''}
+      ${t.monthly_goal ? `<p><b>이번 달 목표</b> ${lessonText(t.monthly_goal)}</p>` : ''}
+      ${concepts.length ? `<ol>${concepts.map((x) => `<li>${lessonText(x)}</li>`).join('')}</ol>` : ''}
+      ${t.nogi_note ? `<p><b>노기에서는</b> ${lessonText(t.nogi_note)}</p>` : ''}
+    </div>
+  </details>`;
+}
+
+function renderActionGuide(week) {
+  const guide = week.action_guide;
+  if (!guide || typeof guide !== 'object' || Array.isArray(guide)) return '';
+  const steps = Array.isArray(guide.steps) ? guide.steps.filter((x) => x && typeof x.text === 'string') : [];
+  const reactions = Array.isArray(guide.reactions) ? guide.reactions.filter((x) => x && typeof x.if === 'string' && typeof x.then === 'string') : [];
+  const important = Array.isArray(guide.most_important) ? guide.most_important.filter((x) => typeof x === 'string' && x.trim()) : [];
+  if (!steps.length && !reactions.length && !important.length) return '';
+  return `<section class="action-guide" aria-label="매트에서 따라 하는 쉬운 설명">
+    <div class="action-guide-head">
+      <span class="eyebrow">매트에서 바로 따라 하기</span>
+      <h3>하나씩 천천히 따라 해 보세요</h3>
+      ${guide.start ? `<p>${escapeHTML(guide.start)}</p>` : ''}
+    </div>
+    ${steps.length ? `<div class="action-guide-part">
+      <h4>1. 실제로 내가 해야 할 행동</h4>
+      <ol class="action-steps">${steps.map((step) => `<li><b>${escapeHTML(step.title || '')}</b><p>${escapeHTML(step.text)}</p></li>`).join('')}</ol>
+    </div>` : ''}
+    ${reactions.length ? `<div class="action-guide-part">
+      <h4>2. 상대가 이렇게 나오면 → 나는 이렇게</h4>
+      <div class="action-reactions">${reactions.map((r) => `<div class="action-reaction">
+        <p class="action-if"><b>만약</b> ${escapeHTML(r.if)}</p>
+        <div class="action-then"><b>내 대응</b><div>${lessonText(String(r.then).replace(/\s+(?=[2-9]\.\s)/g, '\n'))}</div></div>
+        ${r.why ? `<p class="action-why"><b>왜 그럴까요?</b> ${escapeHTML(r.why)}</p>` : ''}
+      </div>`).join('')}</div>
+    </div>` : ''}
+    ${important.length ? `<div class="action-important">
+      <h4>3. 가장 중요한 것</h4>
+      <ul>${important.map((x) => `<li>${escapeHTML(x)}</li>`).join('')}</ul>
+    </div>` : ''}
+  </section>`;
+}
+
 function renderSummary(week) {
   const summary = week.ai_summary || {};
   const program = week.practice_program || { title: '연습 프로그램 준비 중', duration_min: 0, drills: [], sparring_mission: '' };
@@ -624,7 +681,7 @@ function renderSummary(week) {
   const principleVideos = Array.isArray(summary.principle_videos) ? summary.principle_videos : [];
   const principles = (summary.core_principles || []).map((item, index) => {
     const video = principleVideos[index];
-    if (!video?.video_id) return `<li><span class="principle-text">${escapeHTML(item)}</span></li>`;
+    if (!video?.video_id) return `<li><span class="principle-text">${lessonText(item)}</span></li>`;
 
     const id = String(video.video_id);
     const placeholder = id.includes('PLACEHOLDER');
@@ -635,7 +692,7 @@ function renderSummary(week) {
       : `<img class="principle-thumb" src="https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.classList.add('is-broken')">`;
 
     return `<li>
-      <span class="principle-text">${escapeHTML(item)}
+      <span class="principle-text">${lessonText(item)}
         <button class="principle-video" type="button" data-principle-play data-video-id="${escapeHTML(id)}" data-video-title="${escapeHTML(title)}" data-start="${start}" aria-label="${escapeHTML(title)} 영상 재생">
           ${thumbnail}
           <span class="principle-video-copy">
@@ -662,7 +719,7 @@ function renderSummary(week) {
           <span class="to"><small>내 대응</small>${escapeHTML(link.to)}</span>
         </span>
       </div>
-      <span class="note">${escapeHTML(link.note)}</span>
+      <span class="note">${lessonText(link.note)}</span>
     </div>
   `).join('');
 
@@ -673,7 +730,7 @@ function renderSummary(week) {
     return `<li class="drill${checked ? ' done' : ''}${dimmed ? ' mode-dim' : ''}">
       <label>
         <input type="checkbox" data-drill="${escapeHTML(drill.id)}" ${checked ? 'checked' : ''}>
-        <span><b>${escapeHTML(drill.title)} ${modeBadge(drillMode)}</b><small>${escapeHTML(drill.detail)}</small></span>
+        <span><b>${escapeHTML(drill.title)} ${modeBadge(drillMode)}</b><small>${lessonText(drill.detail)}</small></span>
       </label>
     </li>`;
   }).join('');
@@ -706,6 +763,9 @@ function renderSummary(week) {
         </div>
       </div>
 
+      ${renderMonthlyOverview()}
+      ${renderActionGuide(week)}
+
       <div class="summary-grid">
         <div class="summary-main">
           <div class="summary-block">
@@ -719,7 +779,7 @@ function renderSummary(week) {
             <ul class="mistake-list">${mistakes}</ul>
           </div>
           <div class="summary-block">
-            <h3>상대 반응 → 내 대응 <span class="h3-sub">If-Then</span></h3>
+            <h3>${week.action_guide ? '상황에 따라 다음 동작으로 연결하기' : '상대 반응 → 내 대응'} <span class="h3-sub">If-Then</span></h3>
             <div class="transition-list">${transitions}</div>
           </div>
         </div>
@@ -740,7 +800,7 @@ function renderSummary(week) {
           ${timerHTML()}
           <div class="mission">
             <span class="mission-label">스파링 미션</span>
-            <p>${escapeHTML(program.sparring_mission)}</p>
+            <p>${lessonText(program.sparring_mission)}</p>
             <div class="sparring-log" data-sparring-log data-sparring-key="${escapeHTML(sparringKey(week))}">
               <div class="sparring-count-row">
                 <span class="sparring-count-label">이번 주 시도 횟수</span>
@@ -922,7 +982,11 @@ function matchesSummary(week, query, tag) {
     ...(summary.key_grips || []),
     ...(summary.transition_links || []).flatMap((link) => [link.from, link.to, link.note]),
     week.practice_program?.title,
-    week.practice_program?.sparring_mission
+    week.practice_program?.sparring_mission,
+    week.action_guide?.start,
+    ...(Array.isArray(week.action_guide?.steps) ? week.action_guide.steps.flatMap((x) => [x?.title, x?.text]) : []),
+    ...(Array.isArray(week.action_guide?.reactions) ? week.action_guide.reactions.flatMap((x) => [x?.if, x?.then, x?.why]) : []),
+    ...(Array.isArray(week.action_guide?.most_important) ? week.action_guide.most_important : [])
   ].join(' ').toLowerCase();
   return haystack.includes(query);
 }
@@ -1867,7 +1931,7 @@ function renderSelfTest() {
     return `<li class="drill${checked ? ' done' : ''}">
       <label>
         <input type="checkbox" data-selftest="${escapeHTML(item.id)}" ${checked ? 'checked' : ''}>
-        <span><b>${modeBadge(mode)} ${escapeHTML(item.text)}</b></span>
+        <span><b class="selftest-text">${modeBadge(mode)} ${escapeHTML(item.text)}</b></span>
       </label>
     </li>`;
   }).join('');
