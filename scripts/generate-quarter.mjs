@@ -15,6 +15,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { normalizeLearningChannels, learningPromptContext, learningPromptRules } from './learning-channels.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_BASE_URL = 'https://opencode.ai/zen/go/v1';
@@ -202,6 +203,7 @@ async function main() {
   if (!existsSync(configPath)) throw new Error(`설정 파일이 없습니다: ${configPath}`);
   const config = JSON.parse(await readFile(configPath, 'utf8'));
   const profile = config.profile || {};
+  const learning = normalizeLearningChannels(config.learning_channels);
   const history = Array.isArray(profile.diagnostic_history) ? profile.diagnostic_history : [];
   const diagnostics = [];
   const seen = new Set();
@@ -232,6 +234,7 @@ async function main() {
       diagnostic_interval_months: profile.diagnostic_interval_months || 3
     },
     recent_diagnostics: diagnostics,
+    learning_channels: learningPromptContext(learning),
     requested_start_month: startMonth,
     constraints: [
       '도복(Gi)과 노기(No-Gi) 병행 — 각 달 기술에 도복 그립과 노기 컨트롤(언더훅·칼라 타이·손목 컨트롤) 적용을 함께 설계',
@@ -246,6 +249,8 @@ async function main() {
 학습자의 진단 결과와 승급 목표를 읽고, 다음 3개월 동안 월 1기술씩 집중할 로드맵을 설계합니다.
 기술은 유행보다 재현성과 연결성을 우선하고, 각 달의 기술이 다음 달로 자연스럽게 이어지게 하세요.
 반드시 한국어 JSON 객체만 출력하세요. 설명, 마크다운, 코드 펜스는 쓰지 마세요.
+${learningPromptRules(learning)}
+${learningPromptRules(learning) ? '- 각 달의 selection_rationale 또는 weekly_focus에 학습 채널 활용 방법을 반영하세요.' : ''}
 
 출력 스키마:
 {

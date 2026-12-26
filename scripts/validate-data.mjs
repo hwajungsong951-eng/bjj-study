@@ -265,6 +265,82 @@ function validatePublishedWeek(week, where) {
   }
 }
 
+function validateLearningChannels(config) {
+  if (config.learning_channels === undefined) return; // 이전 설정 파일과 호환
+  const root = 'data/config.json.learning_channels';
+  const learning = config.learning_channels;
+  if (!learning || typeof learning !== 'object' || Array.isArray(learning)) {
+    fail(root, 'learning_channels는 객체여야 합니다.');
+    return;
+  }
+  const isObject = (value) => value && typeof value === 'object' && !Array.isArray(value);
+  const youtubeURL = (value, where, label, kind) => {
+    validateURL(value, where, label);
+    try {
+      const url = new URL(value);
+      if (url.protocol !== 'https:' || !['www.youtube.com', 'youtube.com', 'm.youtube.com'].includes(url.hostname)) {
+        fail(where, label + '은 https YouTube URL이어야 합니다.');
+      }
+      if (kind === 'playlist' && (url.pathname !== '/playlist' || !url.searchParams.get('list'))) {
+        fail(where, label + '은 YouTube 재생목록 URL이어야 합니다.');
+      }
+      if (kind === 'channel' && !/^\/(@[^/]+|channel\/UC[^/]+|c\/[^/]+|user\/[^/]+)(\/playlists)?\/?$/.test(url.pathname)) {
+        fail(where, label + '은 YouTube 채널 URL이어야 합니다.');
+      }
+    } catch {
+      /* validateURL이 이미 오류를 기록했습니다. */
+    }
+  };
+  const ids = new Set();
+  for (const group of ['paid_memberships', 'priority_free_channels']) {
+    if (!requireArray(learning, group, root, 0)) continue;
+    learning[group].forEach((channel, index) => {
+      const where = root + '.' + group + '[' + index + ']';
+      if (!isObject(channel)) {
+        fail(where, '채널은 객체여야 합니다.');
+        return;
+      }
+      ['id', 'name', 'handle', 'url', 'language', 'attire_focus'].forEach((key) => requireString(channel, key, where));
+      if (ids.has(channel.id)) fail(where, '중복된 채널 id입니다: ' + channel.id);
+      ids.add(channel.id);
+      if (typeof channel.handle === 'string' && !/^@[^\s/?#]+$/.test(channel.handle)) {
+        fail(where, 'handle은 @로 시작하는 YouTube 핸들이어야 합니다.');
+      }
+      if (!['ko', 'en'].includes(channel.language)) fail(where, 'language는 ko 또는 en이어야 합니다.');
+      if (channel.channel_id !== undefined && !/^UC[A-Za-z0-9_-]{22}$/.test(channel.channel_id)) {
+        fail(where, 'channel_id 형식이 잘못됐습니다.');
+      }
+      youtubeURL(channel.url, where, '채널', 'channel');
+      if (channel.playlists_url !== undefined) youtubeURL(channel.playlists_url, where, '재생목록 모음', 'channel');
+      if (channel.membership_playlist_url !== undefined) {
+        youtubeURL(channel.membership_playlist_url, where, '멤버십 재생목록', 'playlist');
+      }
+      for (const key of ['aliases']) {
+        if (channel[key] !== undefined && (!Array.isArray(channel[key]) || channel[key].some((item) => typeof item !== 'string' || !item.trim()))) {
+          fail(where, key + '는 비어 있지 않은 문자열 배열이어야 합니다.');
+        }
+      }
+      for (const key of ['description', 'note', 'search_hint', 'channel_title']) {
+        if (channel[key] !== undefined) requireString(channel, key, where);
+      }
+      if (group === 'paid_memberships') {
+        requireString(channel, 'note', where);
+        if (typeof channel.subscribed !== 'boolean') fail(where, 'subscribed는 boolean이어야 합니다.');
+      }
+      for (const key of ['playlists', 'membership_playlists']) {
+        if (channel[key] === undefined) continue;
+        if (!requireArray(channel, key, where, 0)) continue;
+        channel[key].forEach((playlist, playlistIndex) => {
+          const location = where + '.' + key + '[' + playlistIndex + ']';
+          requireString(playlist, 'title', location);
+          youtubeURL(playlist?.url, location, '재생목록', 'playlist');
+        });
+      }
+    });
+  }
+  pass('config.json learning_channels 확인');
+}
+
 async function main() {
   const config = await readJSON('data/config.json', 'data/config.json');
   if (config) {
@@ -294,6 +370,7 @@ async function main() {
     if (!Array.isArray(config.belt_options) || config.belt_options.length === 0) {
       fail('data/config.json', 'belt_options 배열이 필요합니다.');
     }
+    validateLearningChannels(config);
     pass('config.json 기본 구조 확인');
   }
 

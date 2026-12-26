@@ -15,6 +15,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readLearningChannels, learningPromptContext, learningPromptRules } from './learning-channels.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_BASE_URL = 'https://opencode.ai/zen/go/v1';
@@ -590,6 +591,7 @@ async function main() {
     sparring_style: sparringStyle
   };
   const profileNotes = describeProfile(profile);
+  const learning = await readLearningChannels();
 
   const previousWeeks = (month.weeks || [])
     .filter((item) => item.status === 'published' && Number(item.week_number) < weekNumber)
@@ -609,6 +611,7 @@ async function main() {
     month_id: monthId,
     technique,
     profile: profileSummary,
+    learning_channels: learningPromptContext(learning),
     previous_weeks: previousWeeks,
     week: {
       week_number: weekNumber,
@@ -664,6 +667,8 @@ async function main() {
 - previous_weeks에 이미 다룬 기본 원리와 드릴을 반복하지 말고, 이번 주차 subtopic에 특화된 심화·대응·적용 관점으로 진전시킵니다.
 - 유튜브 video_id나 URL을 새로 만들지 않습니다. 입력에 있는 값만 사용합니다.
 - core_principles는 정확히 4개로 작성하고, principle_videos 입력 1~4번과 같은 개념 순서로 맞춥니다.
+${learningPromptRules(learning)}
+${learningPromptRules(learning) ? '- 학습 채널 활용 제안은 videos의 reason 또는 practice_program의 drills detail에 포함하세요.' : ''}
 
 출력 스키마:
 {

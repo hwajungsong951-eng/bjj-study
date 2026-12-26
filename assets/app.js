@@ -11,7 +11,8 @@ const STORAGE = {
   selftest: 'bjj-selftest',
   syncClock: 'bjj-sync-clock',
   gist: 'bjj-sync-gist',
-  briefing: 'bjj-briefing-open'
+  briefing: 'bjj-briefing-open',
+  membershipNotes: 'bjj-membership-notes'
 };
 
 const state = {
@@ -528,6 +529,7 @@ function renderContent() {
   const week = getWeek();
   if (!week) return;
 
+  renderLearningChannels();
   renderBriefing(week);
   renderTags(week);
   updateTypeCounts(week);
@@ -1950,6 +1952,237 @@ function bindHelperEvents() {
 
 const syncState = { pushTimer: null, busy: false, applying: false };
 
+/* ---------- 내 학습 채널 ---------- */
+
+function learningURL(value) {
+  try {
+    const url = new URL(String(value || '').trim());
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
+  } catch (error) {
+    return '';
+  }
+}
+
+function learningLink(url, label, primary = false, extra = '') {
+  const safe = learningURL(url);
+  if (!safe) return '';
+  return `<a class="btn${primary ? ' primary' : ''}" href="${escapeHTML(safe)}" target="_blank" rel="noopener noreferrer" ${extra}>${escapeHTML(label)} ↗</a>`;
+}
+
+function learningChannelList(value) {
+  return Array.isArray(value) ? value.filter((item) => item && typeof item === 'object') : [];
+}
+
+function learningSearchQuery(channel) {
+  const technique = state.month?.technique || {};
+  const meta = state.monthIndex?.months?.find((month) => month.id === state.monthId) || {};
+  const ko = String(technique.name_ko || meta.technique_ko || '');
+  const en = String(technique.name_en || meta.technique_en || '');
+  const clean = (value) => value.split(/\s*[&|]\s*/)[0].replace(/\([^)]*\)/g, '').trim();
+  if (channel.language === 'ko') {
+    const query = clean(ko).replace(/^(도복|노기|no[\s-]?gi|gi)\s+/i, '').replace(/\s+패스$/, '').trim();
+    return query || ko || technique.category || '주짓수';
+  }
+  return clean(en).replace(/^(no[\s-]?gi|gi)\s+/i, '').trim() || en || ko || 'BJJ';
+}
+
+function cleanMembershipNotes(value) {
+  const entries = [];
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  Object.entries(value).forEach(([key, item]) => {
+    if (!item || typeof item !== 'object' || !/^[\w-]+$/.test(key) || ['__proto__', 'constructor', 'prototype'].includes(key)) return;
+    if (item.deleted) {
+      entries.push([key, { id: key, deleted: true }]);
+      return;
+    }
+    const memo = typeof item.memo === 'string' ? item.memo.slice(0, 2000) : '';
+    const url = learningURL(item.url);
+    if (!memo.trim() && !url) return;
+    entries.push([key, {
+      id: key,
+      channel_id: String(item.channel_id || ''),
+      month_id: String(item.month_id || ''),
+      technique: String(item.technique || ''),
+      memo,
+      url,
+      created: Number(item.created) || 0
+    }]);
+  });
+  return Object.fromEntries(entries);
+}
+
+function readMembershipNotes() {
+  return cleanMembershipNotes(readJSONStore(STORAGE.membershipNotes, {}));
+}
+
+function writeMembershipNote(id, item) {
+  const notes = readMembershipNotes();
+  notes[id] = item;
+  try {
+    localStorage.setItem(STORAGE.membershipNotes, JSON.stringify(notes));
+  } catch (error) {
+    toast('브라우저 저장 공간을 사용할 수 없어 메모를 저장하지 못했습니다.');
+    return false;
+  }
+  touchClock('membershipNotes', id);
+  renderMembershipNotes();
+  return true;
+}
+
+function renderMembershipNotes() {
+  const mount = $('#membershipNotesList');
+  if (!mount) return;
+  const paid = learningChannelList(state.config?.learning_channels?.paid_memberships);
+  const notes = Object.values(readMembershipNotes()).filter((item) => !item.deleted)
+    .sort((a, b) => (Number(b.month_id === state.monthId) - Number(a.month_id === state.monthId)) || b.created - a.created);
+  if (!notes.length) {
+    mount.innerHTML = '<p class="learning-muted">아직 저장한 강의 메모가 없습니다. 본 강의의 핵심이나 링크를 남겨 보세요.</p>';
+    return;
+  }
+  mount.innerHTML = `<ul class="membership-notes-list">${notes.map((item) => {
+    const channel = paid.find((entry) => entry.id === item.channel_id);
+    const meta = [item.month_id, item.technique, paid.length > 1 ? channel?.name : ''].filter(Boolean).join(' · ');
+    return `<li>
+      <div class="membership-note-top">
+        <span>${escapeHTML(meta || '멤버십 강의')}</span>
+        <button class="link-btn" type="button" data-membership-delete="${escapeHTML(item.id)}" aria-label="이 멤버십 메모 삭제">삭제</button>
+      </div>
+      ${item.memo ? `<p>${escapeHTML(item.memo)}</p>` : ''}
+      ${item.url ? `<a class="membership-note-link" href="${escapeHTML(learningURL(item.url))}" target="_blank" rel="noopener noreferrer">저장한 강의 열기 ↗</a>` : ''}
+    </li>`;
+  }).join('')}</ul>`;
+}
+
+function renderLearningChannels() {
+  const section = $('#learningChannelsSection');
+  const mount = $('#learningChannelsMount');
+  if (!section || !mount || !state.month) return;
+  const learning = state.config?.learning_channels;
+  const paid = learningChannelList(learning?.paid_memberships);
+  const free = learningChannelList(learning?.priority_free_channels);
+  if (!paid.length && !free.length) {
+    section.hidden = true;
+    return;
+  }
+  section.hidden = false;
+
+  if (!mount.dataset.ready) {
+    const languageLabel = (channel) => channel.language === 'ko' ? '한국어' : '영어';
+    const searchButton = (channel) => `<a class="btn learning-search" data-channel-search="${escapeHTML(channel.id)}" href="#" target="_blank" rel="noopener noreferrer"></a>`;
+    const paidHTML = paid.map((channel) => {
+      const playlists = learningChannelList(channel.membership_playlists);
+      const first = playlists.find((playlist) => playlist.url === channel.membership_playlist_url);
+      const rest = playlists.filter((playlist) => playlist !== first);
+      return `<article class="learning-card learning-paid">
+        <div class="learning-card-head">
+          <h4>${escapeHTML(channel.name)}</h4>
+          <span class="pill accent">${escapeHTML(channel.handle || '')}</span>
+          <span class="pill">${escapeHTML(languageLabel(channel))} · ${escapeHTML(channel.attire_focus || '')}</span>
+        </div>
+        ${channel.description ? `<p class="learning-muted">${escapeHTML(channel.description)}</p>` : ''}
+        <div class="learning-actions">
+          ${learningLink(channel.url, 'YouTube 채널 열기', true)}
+          ${channel.membership_playlist_url ? learningLink(channel.membership_playlist_url, first ? '멤버십: ' + first.title.replace(/\(★멤버십 전용\)/, '') : '멤버십 재생목록') : ''}
+          ${channel.playlists_url ? learningLink(channel.playlists_url, '전체 재생목록') : ''}
+          ${searchButton(channel)}
+        </div>
+        ${rest.length ? `<details class="learning-more"><summary>다른 멤버십 전용 재생목록 ${rest.length}개</summary><div class="learning-actions">${rest.map((playlist) => learningLink(playlist.url, playlist.title.replace(/\(★멤버십 전용\)/, ''))).join('')}</div></details>` : ''}
+        ${channel.note ? `<p class="learning-note">${escapeHTML(channel.note)}</p>` : ''}
+      </article>`;
+    }).join('');
+
+    const freeHTML = free.map((channel) => `<article class="learning-card">
+      <div class="learning-card-head"><h4>${escapeHTML(channel.name)}</h4></div>
+      ${channel.description ? `<p class="learning-muted">${escapeHTML(channel.description)}</p>` : ''}
+      <div class="learning-actions learning-free-actions">
+        ${learningChannelList(channel.playlists).map((playlist, index) => learningLink(playlist.url, playlist.title + ' 재생목록', index === 0)).join('')}
+        ${learningLink(channel.url, '채널 바로가기')}
+        ${searchButton(channel)}
+      </div>
+    </article>`).join('');
+
+    mount.innerHTML = `
+      <p class="learning-playback">아래 링크는 YouTube 앱 또는 웹에서 직접 열립니다. 멤버십에 가입한 YouTube 계정으로 시청하면 멤버십 강의를 볼 수 있고, YouTube Premium 계정이면 광고 없이 재생됩니다.</p>
+      ${paid.length ? `<h3 class="learning-subhead">유료 멤버십 (가입됨)</h3>${paidHTML}
+        <div class="learning-card membership-notes">
+          <h4>내 멤버십 강의 메모 / 링크</h4>
+          <form id="membershipNotesForm">
+            ${paid.length > 1 ? `<label class="field"><span>채널</span><select name="channel">${paid.map((channel) => `<option value="${escapeHTML(channel.id)}">${escapeHTML(channel.name)}</option>`).join('')}</select></label>` : ''}
+            <div class="membership-fields">
+              <label class="field"><span>강의 메모</span><textarea name="memo" rows="2" maxlength="2000" placeholder="예: 니 슬라이스 전에 상대 힙부터 고정하기"></textarea></label>
+              <label class="field"><span>YouTube 강의 링크 (선택)</span><input type="url" name="url" maxlength="1000" inputmode="url" placeholder="https://www.youtube.com/watch?v=..."></label>
+            </div>
+            <div class="membership-save">
+              <span class="learning-muted" id="membershipMonthHint"></span>
+              <button class="btn primary" type="submit">메모 저장</button>
+            </div>
+          </form>
+          <div id="membershipNotesList" aria-live="polite"></div>
+        </div>` : ''}
+      ${free.length ? `<h3 class="learning-subhead">핵심 무료 해외 채널 · 재생목록</h3><div class="learning-free-grid">${freeHTML}</div>` : ''}`;
+
+    const form = $('#membershipNotesForm', mount);
+    if (form) {
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const data = new FormData(form);
+        const memo = String(data.get('memo') || '').trim();
+        const rawURL = String(data.get('url') || '').trim();
+        const url = rawURL ? learningURL(rawURL) : '';
+        if (!memo && !rawURL) {
+          toast('강의 메모나 링크를 입력해 주세요.');
+          return;
+        }
+        if (rawURL && !url) {
+          toast('http 또는 https로 시작하는 올바른 링크를 입력해 주세요.');
+          return;
+        }
+        const id = 'member-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+        const saved = writeMembershipNote(id, {
+          id,
+          channel_id: String(data.get('channel') || paid[0]?.id || ''),
+          month_id: state.monthId || '',
+          technique: state.month?.technique?.name_ko || '',
+          memo,
+          url,
+          created: Date.now()
+        });
+        if (saved) {
+          form.reset();
+          toast('멤버십 강의 메모를 저장했습니다.');
+        }
+      });
+    }
+    mount.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-membership-delete]');
+      if (!button) return;
+      const id = button.dataset.membershipDelete;
+      if (writeMembershipNote(id, { id, deleted: true })) toast('멤버십 강의 메모를 삭제했습니다.');
+    });
+    mount.dataset.ready = 'true';
+  }
+
+  const channels = [...paid, ...free];
+  $$('[data-channel-search]', mount).forEach((link) => {
+    const channel = channels.find((item) => item.id === link.dataset.channelSearch);
+    if (!channel) return;
+    const query = learningSearchQuery(channel);
+    const base = learningURL(channel.url);
+    if (!base) {
+      link.hidden = true;
+      return;
+    }
+    link.href = base.replace(/\/+$/, '') + '/search?query=' + encodeURIComponent(query);
+    const label = paid.includes(channel) ? '이번 달 기술 채널 내 검색' : '채널 내 검색';
+    link.textContent = label + ': ' + query + ' ↗';
+    link.title = channel.name + ' 채널에서 "' + query + '" 검색';
+  });
+  const meta = state.monthIndex?.months?.find((month) => month.id === state.monthId);
+  const hint = $('#membershipMonthHint', mount);
+  if (hint) hint.textContent = (meta?.label || state.monthId || '') + ' · 동기화와 JSON 백업에 함께 저장됩니다.';
+  renderMembershipNotes();
+}
+
 function readClock() {
   try {
     const value = JSON.parse(localStorage.getItem(STORAGE.syncClock) || '{}');
@@ -1990,7 +2223,8 @@ function exportSyncState() {
     sparring: readJSONStore(STORAGE.sparring, {}),
     logs: readLogs(),
     selftest: readJSONStore(STORAGE.selftest, {}),
-    diagnostic: readJSONStore(STORAGE.diagnostic, null)
+    diagnostic: readJSONStore(STORAGE.diagnostic, null),
+    membershipNotes: readMembershipNotes()
   };
 }
 
@@ -2037,6 +2271,16 @@ function mergeSyncState(remote) {
     }
   });
 
+  const remoteMembershipClock = {};
+  if (remoteClock.membershipNotes && typeof remoteClock.membershipNotes === 'object') {
+    Object.entries(remoteClock.membershipNotes).forEach(([key, value]) => {
+      if (/^[\w-]+$/.test(key) && !['__proto__', 'constructor', 'prototype'].includes(key)) {
+        Object.defineProperty(remoteMembershipClock, key, { value: Number(value) || 0, enumerable: true, writable: true, configurable: true });
+      }
+    });
+  }
+  const membershipNotes = mergeMap(readMembershipNotes(), cleanMembershipNotes(remote.membershipNotes), clock.membershipNotes, remoteMembershipClock);
+
   let diagnostic = readJSONStore(STORAGE.diagnostic, null);
   const localDiagT = Number(clock.diagnostic?.latest) || 0;
   const remoteDiagT = Number(remoteClock.diagnostic?.latest) || 0;
@@ -2049,6 +2293,7 @@ function mergeSyncState(remote) {
     localStorage.setItem(STORAGE.drills, JSON.stringify(drills.data));
     localStorage.setItem(STORAGE.sparring, JSON.stringify(sparring.data));
     localStorage.setItem(STORAGE.selftest, JSON.stringify(selftest.data));
+    localStorage.setItem(STORAGE.membershipNotes, JSON.stringify(cleanMembershipNotes(membershipNotes.data)));
     localStorage.setItem(STORAGE.sparringLogs, JSON.stringify(Array.from(logMap.values())));
     if (diagnostic) localStorage.setItem(STORAGE.diagnostic, JSON.stringify(diagnostic));
   } catch (error) {
@@ -2060,7 +2305,8 @@ function mergeSyncState(remote) {
     drills: drills.clock,
     sparring: sparring.clock,
     selftest: selftest.clock,
-    logs: logClock
+    logs: logClock,
+    membershipNotes: membershipNotes.clock
   });
   syncState.applying = false;
   return true;
