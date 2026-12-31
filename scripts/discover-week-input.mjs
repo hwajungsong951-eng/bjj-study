@@ -646,9 +646,58 @@ async function discoverBriefingShorts(coreTopic, koreanTopic, learningChannels) 
   return found;
 }
 
-function buildMembershipCandidates(learningChannels, coreTopic, koreanTopic) {
+function decodePlaylistTitle(value) {
+  return String(value || '').normalize('NFC').trim();
+}
+
+async function listMembershipPlaylistVideos(playlist, channelName) {
+  const response = await fetch(playlist.url, {
+    headers: { ...HEADERS, 'Accept-Language': 'ko-KR,ko;q=0.9' },
+    signal: AbortSignal.timeout(30000)
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const html = await response.text();
+  const match = html.match(/var ytInitialData = (\{.*?\});<\/script>/s);
+  if (!match) return [];
+  const data = JSON.parse(match[1]);
+  const out = [];
+  const seen = new Set();
+  (function walk(node) {
+    if (!node || typeof node !== 'object') return;
+    const push = (id, title) => {
+      const clean = decodePlaylistTitle(title);
+      if (!id || !clean || seen.has(id) || /내용없음/.test(clean)) return;
+      seen.add(id);
+      out.push({
+        video_id: id,
+        title: clean,
+        channel: channelName,
+        url: `https://www.youtube.com/watch?v=${id}`,
+        playlist_title: playlist.title,
+        playlist_url: playlist.url,
+        is_membership: true
+      });
+    };
+    if (node.playlistVideoRenderer?.videoId) {
+      const v = node.playlistVideoRenderer;
+      push(v.videoId, v.title?.runs?.map((r) => r.text).join('') || v.title?.simpleText);
+    }
+    if (node.lockupViewModel?.contentId) {
+      const l = node.lockupViewModel;
+      push(l.contentId, l.metadata?.lockupMetadataViewModel?.title?.content);
+    }
+    for (const key of Object.keys(node)) walk(node[key]);
+  })(data);
+  return out;
+}
+
+async function buildMembershipCandidates(learningChannels, coreTopic, koreanTopic) {
   const paid = (learningChannels || []).filter((c) => c.paid || c.subscribed);
   const out = [];
+  const terms = [coreTopic, koreanTopic]
+    .flatMap((value) => String(value || '').split(/\s+/))
+    .map((value) => value.replace(/[()]/g, '').trim())
+    .filter((value) => value.length >= 2);
   for (const ch of paid) {
     for (const pl of (ch.membership_playlists || [])) {
       if (!pl?.url || !pl?.title) continue;
@@ -661,6 +710,22 @@ function buildMembershipCandidates(learningChannels, coreTopic, koreanTopic) {
         is_membership: true,
         exact_match: Boolean(relevant)
       });
+      try {
+        const videos = await listMembershipPlaylistVideos(pl, ch.name || '김관장박사장');
+        const ranked = videos
+          .map((video) => {
+            const hay = `${video.title} ${video.playlist_title}`.toLowerCase();
+            const hits = terms.filter((term) => hay.includes(String(term).toLowerCase())).length;
+            return { video, hits };
+          })
+          .sort((a, b) => b.hits - a.hits);
+        const picked = (ranked.some((item) => item.hits > 0) ? ranked.filter((item) => item.hits > 0) : ranked).slice(0, 8);
+        for (const item of picked) {
+          out.push({ ...item.video, exact_match: item.hits > 0 });
+        }
+      } catch (error) {
+        console.error(`멤버십 재생목록 영상 조회 경고 (${pl.title}): ${error.message}`);
+      }
     }
   }
   return out;
@@ -769,7 +834,7 @@ async function main() {
   const blogSources = await selectSources(sourceQueries, 3 - redditSources.length, used.sources, { excludeNoGi: giFocused, maxPerDomain: 1 });
   const sources = [...redditSources, ...blogSources];
   const briefingShorts = await discoverBriefingShorts(coreTopic, koreanTopic, learningChannels);
-  const membershipCandidates = buildMembershipCandidates(learningChannels, coreTopic, koreanTopic);
+  const membershipCandidates = await buildMembershipCandidates(learningChannels, coreTopic, koreanTopic);
 
   const input = {
     month_id: monthId,
