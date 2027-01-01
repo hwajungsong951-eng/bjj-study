@@ -18,8 +18,13 @@ on:
         required: false
         default: false
         type: boolean
+      phase:
+        description: "select = Phase A 뼈대·영상 선정만, draft = Phase B 저장된 선정과 커밋된 자막으로 초안, 비우면 기존처럼 한 번에 생성"
+        required: false
+        default: ""
+        type: string
   schedule:
-    # 매달 30일 09:00 KST (00:00 UTC) + 2월은 28일 09:00 KST (00:00 UTC)
+    # Phase A만 실행: 매달 30일 09:00 KST (00:00 UTC) + 2월은 28일 09:00 KST (00:00 UTC)
     - cron: "0 0 30 * *"
     - cron: "0 0 28 2 *"
   push:
@@ -98,12 +103,21 @@ jobs:
           INPUT_MONTH: ${{ inputs.month }}
           INPUT_WEEK: ${{ inputs.week }}
           INPUT_FORCE: ${{ inputs.force }}
+          INPUT_PHASE: ${{ inputs.phase }}
+          EVENT_NAME: ${{ github.event_name }}
           BJJ_COMMIT_EACH_WEEK: "1"
           YT_COOKIES: ${{ secrets.YT_COOKIES }}
         run: |
           FORCE_ARGS=()
           if [[ "$INPUT_FORCE" == "true" ]]; then FORCE_ARGS=(--force); fi
-          if [[ -n "$INPUT_WEEK" && -n "$INPUT_MONTH" ]]; then
+          PHASE="$INPUT_PHASE"
+          if [[ "$EVENT_NAME" == "schedule" ]]; then PHASE="select"; fi
+          if [[ "$PHASE" == "select" || "$PHASE" == "draft" ]]; then
+            ARGS=(--phase "$PHASE")
+            if [[ -n "$INPUT_MONTH" ]]; then ARGS+=(--month "$INPUT_MONTH"); fi
+            if [[ -n "$INPUT_WEEK" ]]; then ARGS+=(--week "$INPUT_WEEK"); fi
+            node scripts/generate-month.mjs "${ARGS[@]}" "${FORCE_ARGS[@]}"
+          elif [[ -n "$INPUT_WEEK" && -n "$INPUT_MONTH" ]]; then
             if [[ ! -f "data/months/${INPUT_MONTH}.json" ]]; then
               echo "${INPUT_MONTH} 월 파일이 없어 월간 뼈대(기술 선정·개요·목표·셀프 테스트·멤버십 핵심)만 먼저 만듭니다."
               node scripts/generate-month.mjs --month "$INPUT_MONTH" --skeleton-only
@@ -127,7 +141,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/months/
+          git add data/months/ data/inputs/ data/transcripts/
           if git diff --cached --quiet; then
             echo "pushed=false" >> "$GITHUB_OUTPUT"
             echo "::notice::생성 결과에 변경이 없습니다."

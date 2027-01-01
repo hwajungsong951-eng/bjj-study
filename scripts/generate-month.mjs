@@ -29,6 +29,7 @@ import { normalizeLearningChannels } from './learning-channels.mjs';
 import { requestCurriculum } from './opencode-chat.mjs';
 import { curriculumStages, MONTH_SKELETON_SYSTEM } from './prompts.mjs';
 import { teachingStyleRules } from './teaching-style.mjs';
+import { earlierMembershipUses, membershipTitleScore, techniqueTerms } from './membership-history.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_MODEL = 'deepseek-v4.1-flash';
@@ -52,7 +53,7 @@ function loadEnv() {
 }
 
 function parseArgs(argv) {
-  const args = { month: null, force: false, dryRun: false, skeletonOnly: false, promptPreview: false };
+  const args = { month: null, force: false, dryRun: false, skeletonOnly: false, promptPreview: false, phase: 'all', week: null };
   for (let i = 2; i < argv.length; i += 1) {
     const token = argv[i];
     if (token === '--month') args.month = argv[++i];
@@ -60,6 +61,8 @@ function parseArgs(argv) {
     else if (token === '--dry-run') args.dryRun = true;
     else if (token === '--skeleton-only') args.skeletonOnly = true;
     else if (token === '--prompt-preview') args.promptPreview = true;
+    else if (token === '--phase') args.phase = argv[++i];
+    else if (token === '--week') args.week = argv[++i];
   }
   return args;
 }
@@ -369,9 +372,32 @@ ${teachingStyleRules}
     } : {})
   };
 
-  const chosenId = nonEmpty(result.membership_core_video_id) ? result.membership_core_video_id.trim() : null;
-  const chosen = chosenId ? membershipVideos.find((v) => v.video_id === chosenId) : null;
-  if (chosenId && !chosen) console.error(`멤버십 핵심 영상 후보에 없는 ID라 제외합니다: ${chosenId}`);
+  let chosenId = nonEmpty(result.membership_core_video_id) ? result.membership_core_video_id.trim() : null;
+  let chosen = chosenId ? membershipVideos.find((v) => v.video_id === chosenId) : null;
+  if (chosenId && !chosen) console.error('멤버십 핵심 영상 후보에 없는 ID라 제외합니다: ' + chosenId);
+  const earlierMembers = earlierMembershipUses(targetMonth);
+  const memberTerms = techniqueTerms(technique, roadmap?.weeks || []);
+  const unusedMembers = membershipVideos.filter((v) => !earlierMembers.has(v.video_id));
+  const bestUnusedMember = (terms, exclude = new Set()) => unusedMembers
+    .filter((v) => !exclude.has(v.video_id))
+    .map((v) => ({ v, score: membershipTitleScore(v.title, terms) }))
+    .sort((a, b) => b.score - a.score)[0] || null;
+  if (chosen && earlierMembers.has(chosen.video_id)) {
+    const alt = bestUnusedMember(memberTerms);
+    console.error('멤버십 핵심 영상 ' + chosen.video_id + ' 은 이전 달(' + earlierMembers.get(chosen.video_id).join(', ') + ')에 사용되어 제외합니다.');
+    if (alt && alt.score > 0) {
+      chosen = alt.v;
+      chosenId = alt.v.video_id;
+      result.membership_exact_match = true;
+      result.membership_why = '이전 달에 쓰지 않은 회원 전용 강의 중 제목이 이번 달 기술과 가장 잘 맞는 영상입니다: ' + alt.v.title;
+      console.error('대체 멤버십 핵심 영상: ' + alt.v.video_id + ' ' + alt.v.title);
+    } else {
+      chosen = null;
+      chosenId = null;
+      console.error('이전 달에 쓰지 않았고 제목이 맞는 멤버십 영상이 없어 월 핵심 멤버십 영상을 비웁니다.');
+    }
+  }
+
   if (chosen) {
     const verified = await verifyVideo(chosen.video_id);
     if (verified) {
@@ -406,7 +432,24 @@ ${teachingStyleRules}
     const tags = (Array.isArray(w.tags) ? w.tags : []).filter(nonEmpty).map((s) => s.trim());
     const focus = (Array.isArray(w.planned_focus) ? w.planned_focus : []).filter(nonEmpty).map((s) => s.trim());
     const weekMembership = [];
-    for (const id of (Array.isArray(w.membership_video_ids) ? w.membership_video_ids : []).slice(0, 2)) {
+    const wantedIds = (Array.isArray(w.membership_video_ids) ? w.membership_video_ids : []).slice(0, 2);
+    const keptIds = [];
+    for (const id of wantedIds) {
+      if (earlierMembers.has(id)) {
+        console.error(stage.week + '주차 멤버십 후보 ' + id + ' 은 이전 달(' + earlierMembers.get(id).join(', ') + ')에 사용되어 제외합니다.');
+        continue;
+      }
+      keptIds.push(id);
+    }
+    if (!keptIds.length && wantedIds.length) {
+      const taken = new Set([chosenId].filter(Boolean));
+      const alt = bestUnusedMember([...memberTerms, ...(nonEmpty(w.subtopic) ? [w.subtopic] : []), roadmapSubtopic(roadmap, stage.week)].filter(Boolean), taken);
+      if (alt && alt.score > 0) {
+        keptIds.push(alt.v.video_id);
+        console.error(stage.week + '주차 대체 멤버십 후보: ' + alt.v.video_id + ' ' + alt.v.title);
+      }
+    }
+    for (const id of keptIds) {
       const candidate = membershipVideos.find((v) => v.video_id === id);
       if (!candidate || weekMembership.some((v) => v.video_id === id)) continue;
       const verified = await verifyVideo(id);
@@ -564,7 +607,37 @@ async function main() {
     return;
   }
 
-  const targetWeeks = (monthData.weeks || []).filter((w) => args.force || w.status === 'planned');
+  const phase = String(args.phase || 'all');
+  if (!['all', 'select', 'draft'].includes(phase)) throw new Error('--phase는 select, draft, all 중 하나여야 합니다: ' + phase);
+  const onlyWeek = args.week ? Number(args.week) : null;
+  const targetWeeks = (monthData.weeks || []).filter((w) => (args.force || w.status === 'planned') && (!onlyWeek || Number(w.week_number) === onlyWeek));
+  const committedInput = (wNum) => path.join(ROOT, 'data', 'inputs', targetMonth, 'week-' + wNum + '.json');
+
+  if (phase === 'select') {
+    console.log('=== ' + targetMonth + ' Phase A: 월간 뼈대와 주차별 영상 선정만 저장합니다 (초안 생성 없음) ===');
+    for (const week of targetWeeks) {
+      const wNum = String(week.week_number);
+      const dest = committedInput(wNum);
+      if (existsSync(dest) && !args.force) {
+        console.log(wNum + '주차 선정 파일이 이미 있어 유지합니다: data/inputs/' + targetMonth + '/week-' + wNum + '.json');
+        continue;
+      }
+      const inputRel = 'scripts/inputs/' + targetMonth + '-w' + wNum + '.json';
+      console.log('\n--- [' + targetMonth + ' ' + wNum + '주차] 영상·원문 탐색 ---');
+      if (args.dryRun) continue;
+      runNode('scripts/discover-week-input.mjs', ['--month', targetMonth, '--week', wNum, '--output', inputRel, ...(args.force ? ['--force'] : [])]);
+      await fs.mkdir(path.dirname(dest), { recursive: true });
+      await fs.copyFile(path.join(ROOT, inputRel), dest);
+      console.log(wNum + '주차 선정 저장: data/inputs/' + targetMonth + '/week-' + wNum + '.json');
+    }
+    if (!args.dryRun) await syncIndex(targetMonth);
+    console.log('Phase A 완료: ' + targetMonth + ' · 기술 ' + monthData.technique?.name_ko + ' · 다음 단계는 박스에서 자막을 받은 뒤 Phase B(초안)입니다.');
+    return;
+  }
+
+  if (phase === 'draft') {
+    console.log('=== ' + targetMonth + ' Phase B: 저장된 선정과 커밋된 자막으로 초안을 만듭니다 ===');
+  }
   if (!targetWeeks.length) {
     console.log(`${targetMonth}은 생성할 예정 주차가 없습니다. (--force로 재생성 가능)`);
   } else {
@@ -578,9 +651,17 @@ async function main() {
         console.log(`[dry-run] generate-week.mjs --month ${targetMonth} --week ${wNum}`);
         continue;
       }
-      runNode('scripts/discover-week-input.mjs', ['--month', targetMonth, '--week', wNum, '--output', inputRel, ...(args.force ? ['--force'] : [])]);
-      console.log(`--- [${targetMonth} ${wNum}주차] 학습 노트·브리핑·근력 루틴 생성 ---`);
-      runNode('scripts/generate-week.mjs', ['--month', targetMonth, '--week', wNum]);
+      const saved = committedInput(wNum);
+      if (phase === 'draft' && existsSync(saved)) {
+        await fs.mkdir(path.dirname(path.join(ROOT, inputRel)), { recursive: true });
+        await fs.copyFile(saved, path.join(ROOT, inputRel));
+        console.log(wNum + '주차 Phase A 선정 파일을 사용합니다: data/inputs/' + targetMonth + '/week-' + wNum + '.json');
+      } else {
+        if (phase === 'draft') console.log(wNum + '주차 선정 파일이 없어 지금 탐색합니다.');
+        runNode('scripts/discover-week-input.mjs', ['--month', targetMonth, '--week', wNum, '--output', inputRel, ...(args.force ? ['--force'] : [])]);
+      }
+      console.log('--- [' + targetMonth + ' ' + wNum + '주차] 학습 노트·브리핑·근력 루틴 생성 ---');
+      runNode('scripts/generate-week.mjs', ['--month', targetMonth, '--week', wNum, '--input', inputRel]);
       commitWeek(targetMonth, wNum);
     }
   }

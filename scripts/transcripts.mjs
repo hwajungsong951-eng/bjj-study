@@ -299,3 +299,68 @@ export async function collectWeekTranscripts({ mainId, referenceIds = [], member
     main_missing: !main.ok
   };
 }
+
+const COMMITTED_DIR = path.join(ROOT, 'data', 'transcripts');
+
+export function renderTranscript(groups) {
+  return render(groups);
+}
+
+/** 저장소에 커밋된 자막 data/transcripts/<id>.txt 를 읽습니다. 없으면 null. */
+export function readCommittedTranscript(videoId) {
+  if (!videoId) return null;
+  const file = path.join(COMMITTED_DIR, videoId + '.txt');
+  if (!fs.existsSync(file)) return null;
+  const raw = fs.readFileSync(file, 'utf8');
+  const groups = [];
+  let method = 'committed';
+  for (const line of raw.split(/\r?\n/)) {
+    const meta = line.match(/^#\s*method:\s*(.+)$/);
+    if (meta) { method = meta[1].trim(); continue; }
+    if (line.startsWith('#')) continue;
+    const m = line.match(/^\[(?:(\d+):)?(\d{1,2}):(\d{2})\]\s*(.*)$/);
+    if (!m || !m[4].trim()) continue;
+    const t = (m[1] ? Number(m[1]) * 3600 : 0) + Number(m[2]) * 60 + Number(m[3]);
+    groups.push({ t, text: m[4].trim() });
+  }
+  if (!groups.length) return null;
+  return { video_id: videoId, ok: true, method: 'committed:' + method, groups, chars: render(groups).length };
+}
+
+export function committedTranscriptPath(videoId) {
+  return path.join(COMMITTED_DIR, videoId + '.txt');
+}
+
+/**
+ * 커밋된 자막을 먼저 쓰고, 없을 때만 기존 방식(yt-dlp → whisper)으로 가져옵니다.
+ */
+export async function collectWeekTranscriptsPreferCommitted({ mainId, referenceIds = [], membershipId = null }) {
+  const load = async (id, membership = false) => {
+    if (!id) return { video_id: id, ok: false, method: 'none', reason: 'video_id 없음' };
+    if (membership) return { video_id: id, ok: false, method: 'skipped', reason: '회원 전용 영상은 자막을 쓰지 않습니다.' };
+    const committed = readCommittedTranscript(id);
+    if (committed) {
+      log(id + ' 커밋된 자막 사용 (' + committed.method + ', ' + committed.groups.length + '문단)');
+      return committed;
+    }
+    return getTranscript(id);
+  };
+  const main = await load(mainId);
+  const refs = [];
+  for (const id of referenceIds) {
+    if (!id || id === mainId || refs.some((r) => r.video_id === id)) continue;
+    refs.push(await load(id));
+  }
+  const membership = membershipId ? await load(membershipId, true) : null;
+  const fmt = (t, cap) => {
+    if (!t?.ok) return { video_id: t?.video_id || null, available: false, method: t?.method || 'none', note: t?.reason || '자막 없음' };
+    const capped = capTranscript(t.groups, cap);
+    return { video_id: t.video_id, available: true, method: t.method, trimmed: capped.trimmed, transcript: capped.text };
+  };
+  return {
+    main: fmt(main, MAIN_TOKEN_CAP),
+    references: refs.map((r) => fmt(r, REF_TOKEN_CAP)),
+    membership: membership ? fmt(membership, MEMBERSHIP_TOKEN_CAP) : null,
+    main_missing: !main.ok
+  };
+}

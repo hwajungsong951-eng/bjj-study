@@ -16,6 +16,7 @@ import { normalizeLearningChannels, activeLearningChannels, matchLearningChannel
 import { selectDirectSources, coreEnglishPhrase } from './direct-sources.mjs';
 import { fetchVideoEvidence, isRealShort } from './youtube-evidence.mjs';
 import { requestCurriculum } from './opencode-chat.mjs';
+import { earlierMembershipUses, membershipTitleScore, techniqueTerms } from './membership-history.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const HEADERS = {
@@ -1188,8 +1189,46 @@ async function main() {
   }
   // 실제 Shorts만, 이전 주차와 겹치지 않게. 맞는 쇼츠가 없으면 비워 둔다.
   const briefingShorts = await discoverBriefingShorts(coreTopic, koreanTopic, learningChannels, weekNumber, previousShorts);
-  const selectedMembership = Array.isArray(target.membership_candidates) ? [...target.membership_candidates] : [];
-  const coreMembership = technique.membership_core_video;
+  const earlierMembers = earlierMembershipUses(monthId);
+  const memberTerms = techniqueTerms(technique, []);
+  const weekMemberTerms = [...memberTerms, subtopic, ...(Array.isArray(target.planned_focus) ? target.planned_focus : [])].filter(Boolean);
+  let selectedMembership = (Array.isArray(target.membership_candidates) ? [...target.membership_candidates] : [])
+    .filter((v) => {
+      if (v?.video_id && earlierMembers.has(v.video_id)) {
+        console.log('멤버십 후보 제외 (이전 달 사용: ' + earlierMembers.get(v.video_id).join(', ') + '): ' + v.video_id + ' ' + (v.title || ''));
+        return false;
+      }
+      return true;
+    });
+  const coreMembership = technique.membership_core_video && !earlierMembers.has(technique.membership_core_video.video_id)
+    ? technique.membership_core_video
+    : null;
+  if (technique.membership_core_video?.video_id && !coreMembership) {
+    console.log('월 핵심 멤버십 영상 제외 (이전 달 사용): ' + technique.membership_core_video.video_id);
+  }
+  if (!selectedMembership.length) {
+    const pool = await buildMembershipCandidates(learningChannels, coreTopic, koreanTopic);
+    const ranked = pool
+      .filter((v) => v.video_id && !earlierMembers.has(v.video_id))
+      .map((v) => ({ v, score: membershipTitleScore(v.title, weekMemberTerms) }))
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score);
+    if (ranked.length) {
+      selectedMembership = ranked.slice(0, 2).map((x) => ({
+        video_id: x.v.video_id,
+        title: x.v.title,
+        channel: x.v.channel,
+        url: x.v.url || ('https://www.youtube.com/watch?v=' + x.v.video_id),
+        playlist_title: x.v.playlist_title,
+        playlist_url: x.v.playlist_url,
+        is_membership: true,
+        exact_match: true
+      }));
+      console.log('이전 달에 쓰지 않은 멤버십 영상으로 교체: ' + selectedMembership.map((v) => v.video_id + ' ' + v.title).join(' | '));
+    } else {
+      console.log('이전 달에 쓰지 않았고 제목이 맞는 멤버십 영상이 없어 이번 주 멤버십 과제를 비웁니다.');
+    }
+  }
   if (coreMembership?.video_id && !selectedMembership.some((v) => v.video_id === coreMembership.video_id)) {
     selectedMembership.push({
       video_id: coreMembership.video_id,

@@ -465,6 +465,7 @@ async function loadMonth(monthId, updateUrl) {
     renderStatus();
     renderContent();
     renderSelfTest();
+    ensurePreviousMonthLoaded();
 
     document.title = `${meta.label} · ${state.config.site_title}`;
     if (updateUrl) {
@@ -1035,6 +1036,7 @@ function renderSummary(week) {
             <div class="progress" aria-hidden="true"><span style="width:${progress}%"></span></div>
             <b>${done}/${drills.length}</b>
           </div>
+          ${renderWeakPointBlock(week)}
           <ul class="drill-list">${drillItems}</ul>
           ${timerHTML()}
           <div class="mission">
@@ -2259,6 +2261,96 @@ function selfTestKey(id) {
   return `${state.monthId}:${id}`;
 }
 
+const previousMonthCache = new Map();
+
+function weakKey(monthId, id) {
+  return monthId + ':' + id + '#weak';
+}
+
+function previousMonthMeta(monthId) {
+  const months = (state.monthIndex?.months || []).map((m) => m.id).filter(Boolean).sort();
+  const earlier = months.filter((id) => id < monthId);
+  return earlier.length ? earlier[earlier.length - 1] : null;
+}
+
+async function ensurePreviousMonthLoaded() {
+  const prevId = previousMonthMeta(state.monthId);
+  if (!prevId || previousMonthCache.has(prevId)) return;
+  const meta = (state.monthIndex?.months || []).find((m) => m.id === prevId);
+  if (!meta?.file) return;
+  try {
+    previousMonthCache.set(prevId, await fetchJSON(meta.file));
+    renderContent();
+  } catch (error) {
+    previousMonthCache.set(prevId, null);
+  }
+}
+
+function tokensOf(text) {
+  return String(text || '').toLowerCase().replace(/[^0-9a-z가-힣]+/g, ' ').split(' ').filter((w) => w.length >= 2);
+}
+
+function overlapScore(a, b) {
+  const left = new Set(tokensOf(a));
+  let score = 0;
+  for (const word of new Set(tokensOf(b))) if (left.has(word)) score += 1;
+  return score;
+}
+
+function bestMatch(criterion, items, textOf) {
+  let best = null;
+  let bestScore = 0;
+  for (const item of items || []) {
+    const score = overlapScore(criterion, textOf(item));
+    if (score > bestScore) { best = item; bestScore = score; }
+  }
+  return bestScore > 0 ? best : null;
+}
+
+function previousWeakItems() {
+  const prevId = previousMonthMeta(state.monthId);
+  const prev = prevId ? previousMonthCache.get(prevId) : null;
+  if (!prevId || !prev?.self_test?.criteria) return { prevId, prev, items: [] };
+  const store = readSelfTest();
+  const items = prev.self_test.criteria.filter((c) => store[weakKey(prevId, c.id)] === true && store[prevId + ':' + c.id] !== true);
+  return { prevId, prev, items };
+}
+
+function clipText(text, max) {
+  const value = String(text || '').replace(/\s+/g, ' ').trim();
+  return value.length > max ? value.slice(0, max - 1) + '…' : value;
+}
+
+function renderWeakPointBlock(week) {
+  const { prevId, prev, items } = previousWeakItems();
+  if (!prevId || !items.length) return '';
+  const prevLabel = (state.monthIndex?.months || []).find((m) => m.id === prevId)?.label || prevId;
+  const technique = prev.technique?.name_ko || '';
+  const weeks = (prev.weeks || []).filter((w) => w.status !== 'planned');
+  const drills = weeks.flatMap((w) => (w.practice_program?.drills || []).map((d) => ({ ...d, week_number: w.week_number })));
+  const steps = weeks.flatMap((w) => (w.action_guide?.steps || []).map((st) => ({ ...st, week_number: w.week_number })));
+  const weekNo = Number(week?.week_number) || 1;
+  const rows = items.map((item, index) => {
+    const drill = bestMatch(item.text, drills, (d) => (d.title || '') + ' ' + (d.detail || ''));
+    const step = bestMatch(item.text, steps, (st) => (st.title || '') + ' ' + (st.text || ''));
+    const source = drill
+      ? prevLabel + ' ' + drill.week_number + '주차 드릴 · ' + drill.title
+      : (step ? prevLabel + ' ' + step.week_number + '주차 단계 · ' + (step.title || '동작') : '');
+    const detail = drill ? drill.detail : (step ? step.text : '');
+    const minutes = 5 + (index % 2) * 5;
+    if (weekNo !== 4) {
+      return '<li><b>' + escapeHTML(item.text) + '</b>' + (source ? '<small>보충: ' + escapeHTML(source) + ' · ' + minutes + '분</small>' : '<small>지난달 동작 순서를 천천히 ' + minutes + '분 복습</small>') + '</li>';
+    }
+    return '<li class="weak-item"><b>' + escapeHTML(item.text) + '</b>'
+      + (source ? '<p><span>지난달 연습</span> ' + escapeHTML(source) + (detail ? ' — ' + escapeHTML(clipText(detail, 180)) : '') + '</p>' : '')
+      + '<p><span>추가 ' + minutes + '분</span> 파트너와 저항 없이 이 기준의 동작을 5회 반복하고, 마지막 2회는 가벼운 저항에서 같은 순서가 유지되는지 확인하세요.</p></li>';
+  }).join('');
+  if (weekNo !== 4) {
+    return '<details class="weak-note"><summary>지난달 약점 보충 · ' + items.length + '개</summary><ul>' + rows + '</ul></details>';
+  }
+  return '<section class="weak-block" aria-label="지난달 약점 보충"><div class="weak-head"><span class="eyebrow">지난달 약점 보충</span><b>' + escapeHTML(prevLabel + (technique ? ' · ' + technique : '')) + '에서 약함·실패로 표시한 기준</b></div><ol>' + rows + '</ol></section>';
+}
+
 function renderSelfTest() {
   const test = state.month?.self_test;
   if (!test || !Array.isArray(test.criteria) || !test.criteria.length) {
@@ -2266,15 +2358,18 @@ function renderSelfTest() {
     return;
   }
   const store = readSelfTest();
-  const done = test.criteria.filter((item) => store[selfTestKey(item.id)]).length;
+  const done = test.criteria.filter((item) => store[selfTestKey(item.id)] === true).length;
+  const weakCount = test.criteria.filter((item) => store[weakKey(state.monthId, item.id)] === true && store[selfTestKey(item.id)] !== true).length;
   const items = test.criteria.map((item) => {
-    const checked = Boolean(store[selfTestKey(item.id)]);
+    const checked = store[selfTestKey(item.id)] === true;
+    const weak = !checked && store[weakKey(state.monthId, item.id)] === true;
     const mode = item.mode === 'gi' ? 'gi' : item.mode === 'nogi' ? 'nogi' : 'both';
-    return `<li class="drill${checked ? ' done' : ''}">
+    return `<li class="drill${checked ? ' done' : ''}${weak ? ' weak' : ''}">
       <label>
         <input type="checkbox" data-selftest="${escapeHTML(item.id)}" ${checked ? 'checked' : ''}>
         <span><b class="selftest-text">${modeBadge(mode)} ${escapeHTML(item.text)}</b></span>
       </label>
+      <button class="selftest-weak${weak ? ' active' : ''}" type="button" data-selftest-weak="${escapeHTML(item.id)}" aria-pressed="${weak ? 'true' : 'false'}">${weak ? '약함·실패 표시됨' : '약함·실패'}</button>
     </li>`;
   }).join('');
   els.selfTestMount.innerHTML = `
@@ -2284,11 +2379,11 @@ function renderSelfTest() {
           <span class="eyebrow">월말 셀프 테스트</span>
           <h2 id="selfTestHeading">${escapeHTML(test.title || '블루벨트 통과 기준')}</h2>
         </div>
-        <span class="right" data-selftest-count>${done} / ${test.criteria.length}</span>
+        <span class="right" data-selftest-count>${done} / ${test.criteria.length}${weakCount ? ' · 약함 ' + weakCount : ''}</span>
       </div>
       <div class="mini-progress" aria-hidden="true"><span style="width:${Math.round((done / test.criteria.length) * 100)}%"></span></div>
       <ul class="drill-list">${items}</ul>
-      <p class="selftest-note">${done === test.criteria.length ? '모든 기준을 통과했습니다. 다음 달 기술로 넘어갈 준비가 됐습니다.' : '4주차 마지막에 체크해 보세요. 통과하지 못한 기준은 다음 주에 한 번 더 복습합니다.'}</p>
+      <p class="selftest-note">체크는 통과입니다. 아직 안 되는 기준은 <b>약함·실패</b>를 눌러 표시하세요. 다음 달 연습 드릴에 보충으로 이어집니다.</p>
     </div>`;
   els.selfTestSection.hidden = false;
 }
@@ -2346,9 +2441,36 @@ function bindHelperEvents() {
     const store = readSelfTest();
     const key = selfTestKey(input.dataset.selftest);
     store[key] = input.checked;
+    const weak = weakKey(state.monthId, input.dataset.selftest);
+    if (input.checked && store[weak]) {
+      delete store[weak];
+      touchClock('selftest', weak);
+    }
     try { localStorage.setItem(STORAGE.selftest, JSON.stringify(store)); } catch (error) { toast('저장하지 못했습니다.'); }
     touchClock('selftest', key);
     renderSelfTest();
+    renderContent();
+  });
+
+  els.selfTestMount.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-selftest-weak]');
+    if (!button) return;
+    const store = readSelfTest();
+    const id = button.dataset.selftestWeak;
+    const key = selfTestKey(id);
+    const weak = weakKey(state.monthId, id);
+    const next = !(store[weak] === true && store[key] !== true);
+    if (next) {
+      store[weak] = true;
+      store[key] = false;
+      touchClock('selftest', key);
+    } else {
+      delete store[weak];
+    }
+    try { localStorage.setItem(STORAGE.selftest, JSON.stringify(store)); } catch (error) { toast('저장하지 못했습니다.'); }
+    touchClock('selftest', weak);
+    renderSelfTest();
+    renderContent();
   });
 
   els.fillBlockedFromLogs?.addEventListener('click', fillBlockedFromLogs);

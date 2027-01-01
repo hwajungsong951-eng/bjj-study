@@ -1,0 +1,133 @@
+#!/usr/bin/env node
+/**
+ * 박스에서 실행: Phase A가 고른 공개 영상의 자막을 받아 data/transcripts/<videoId>.txt 에 저장합니다.
+ *   node scripts/fetch-transcripts-local.mjs --month 2027-02
+ *   node scripts/fetch-transcripts-local.mjs --month 2027-02 --commit --push
+ * 회원 전용 영상은 자막이 없어 건너뜁니다.
+ * 이미 저장된 자막은 다시 받지 않습니다 (--force 로 다시 받기).
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { getTranscript, renderTranscript } from './transcripts.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+function parseArgs(argv) {
+  const args = { month: null, commit: false, push: false, force: false };
+  for (let i = 2; i < argv.length; i += 1) {
+    const t = argv[i];
+    if (t === '--month') args.month = argv[++i];
+    else if (t === '--commit') args.commit = true;
+    else if (t === '--push') { args.push = true; args.commit = true; }
+    else if (t === '--force') args.force = true;
+  }
+  return args;
+}
+
+function readJSON(file) {
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
+}
+
+function git(args) {
+  return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' });
+}
+
+function collectSelected(monthId) {
+  const monthPath = path.join(ROOT, 'data', 'months', monthId + '.json');
+  if (!fs.existsSync(monthPath)) throw new Error('월간 JSON이 없습니다: ' + monthPath);
+  const month = readJSON(monthPath);
+  const inputDir = path.join(ROOT, 'data', 'inputs', monthId);
+  const videos = new Map();
+  const add = (video, week, role) => {
+    const id = video?.video_id;
+    if (!id || String(id).includes('PLACEHOLDER')) return;
+    if (video.is_membership) return;
+    if (!videos.has(id)) videos.set(id, { video_id: id, title: video.title || '', weeks: [], roles: [] });
+    const item = videos.get(id);
+    if (!item.weeks.includes(week)) item.weeks.push(week);
+    if (!item.roles.includes(role)) item.roles.push(role);
+  };
+  const weeks = [];
+  for (const week of month.weeks || []) {
+    const n = Number(week.week_number);
+    const inputFile = path.join(inputDir, 'week-' + n + '.json');
+    if (fs.existsSync(inputFile)) {
+      const input = readJSON(inputFile);
+      weeks.push(n);
+      for (const v of input.videos || []) add(v, n, v.role === 'main' || v.is_primary ? 'main' : 'reference');
+      for (const v of input.principle_videos || []) add(v, n, 'principle');
+      for (const v of input.briefing_shorts || []) add(v, n, 'short');
+    } else if (week.status === 'published') {
+      for (const v of week.videos || []) add(v, n, v.role === 'main' || v.is_primary ? 'main' : 'reference');
+    }
+  }
+  return { month, weeks, videos: [...videos.values()] };
+}
+
+async function main() {
+  const args = parseArgs(process.argv);
+  if (!/^\d{4}-\d{2}$/.test(String(args.month || ''))) throw new Error('--month YYYY-MM 형식이 필요합니다.');
+  const { weeks, videos } = collectSelected(args.month);
+  if (!weeks.length) throw new Error(args.month + ' 의 Phase A 선정 파일(data/inputs/' + args.month + '/week-N.json)이 없습니다. 먼저 Phase A를 실행하세요.');
+  console.error(args.month + ' 선정 주차: ' + weeks.join(', ') + ' · 공개 영상 ' + videos.length + '개');
+  const outDir = path.join(ROOT, 'data', 'transcripts');
+  fs.mkdirSync(outDir, { recursive: true });
+  const summary = [];
+  for (const video of videos) {
+    const file = path.join(outDir, video.video_id + '.txt');
+    if (fs.existsSync(file) && !args.force) {
+      summary.push({ ...video, status: 'exists' });
+      console.error(video.video_id + ' 이미 저장됨');
+      continue;
+    }
+    const t = await getTranscript(video.video_id);
+    if (!t.ok) {
+      summary.push({ ...video, status: 'missing', reason: t.reason });
+      continue;
+    }
+    const body = [
+      '# video_id: ' + video.video_id,
+      '# title: ' + String(video.title || '').replace(/\s+/g, ' '),
+      '# method: ' + t.method,
+      '# weeks: ' + video.weeks.join(','),
+      renderTranscript(t.groups),
+      ''
+    ].join('\n');
+    fs.writeFileSync(file, body);
+    summary.push({ ...video, status: 'saved', method: t.method, paragraphs: t.groups.length });
+  }
+  const saved = summary.filter((s) => s.status === 'saved').length;
+  const exists = summary.filter((s) => s.status === 'exists').length;
+  const missing = summary.filter((s) => s.status === 'missing');
+  console.error('자막 저장 ' + saved + '개 · 기존 ' + exists + '개 · 실패 ' + missing.length + '개');
+  for (const m of missing) console.error('  실패 ' + m.video_id + ' ' + m.title + ' — ' + m.reason);
+  fs.writeFileSync(path.join(ROOT, 'data', 'inputs', args.month, 'transcripts-status.json'), JSON.stringify({
+    month: args.month,
+    fetched_at: new Date().toISOString(),
+    weeks,
+    videos: summary.map((s) => ({ video_id: s.video_id, title: s.title, weeks: s.weeks, roles: s.roles, status: s.status, method: s.method || null, reason: s.reason || null }))
+  }, null, 2) + '\n');
+
+  if (args.commit) {
+    git(['add', 'data/transcripts', 'data/inputs/' + args.month]);
+    if (!git(['diff', '--cached', '--name-only']).trim()) {
+      console.error('커밋할 자막 변경이 없습니다.');
+    } else {
+      git(['-c', 'user.name=hwajungsong951-eng', '-c', 'user.email=hwajungsong951-eng@users.noreply.github.com', 'commit', '-m', 'Add ' + args.month + ' video transcripts for draft generation']);
+      console.error('자막 커밋 완료');
+    }
+  }
+  if (args.push) {
+    const active = git(['status', '-sb']);
+    git(['pull', '--rebase', 'origin', 'main']);
+    git(['push', 'origin', 'HEAD:main']);
+    console.error('자막 푸시 완료\n' + active);
+  }
+}
+
+main().catch((error) => {
+  console.error('자막 수집 실패: ' + error.message);
+  process.exit(1);
+});

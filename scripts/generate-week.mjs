@@ -18,7 +18,8 @@ import { fileURLToPath } from 'node:url';
 import { requestCurriculum } from './opencode-chat.mjs';
 import { readLearningChannels, learningPromptContext, learningPromptRules } from './learning-channels.mjs';
 import { fetchVideoEvidence, isRealShort } from './youtube-evidence.mjs';
-import { collectWeekTranscripts } from './transcripts.mjs';
+import { collectWeekTranscripts, collectWeekTranscriptsPreferCommitted } from './transcripts.mjs';
+import { earlierMembershipUses } from './membership-history.mjs';
 import { stageForWeek, buildDraftMessages, buildJudgeReviseMessages, goldExample } from './prompts.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -781,8 +782,12 @@ function pickMembership(input, month) {
     const id = w.mat_briefing?.membership_assignment?.video_id;
     if (id) used.add(id);
   }
-  const preferred = list.filter((m) => m.selected_for_week);
-  const pool = preferred.length ? preferred : list;
+  const earlier = earlierMembershipUses(String(month.month_id || input.month_id || '9999-99'));
+  const fresh = list.filter((m) => !(m.video_id && earlier.has(m.video_id)));
+  if (fresh.length < list.length) console.error('이전 달에 쓴 멤버십 영상 ' + (list.length - fresh.length) + '개를 이번 주 과제에서 제외합니다.');
+  if (!fresh.length) return null;
+  const preferred = fresh.filter((m) => m.selected_for_week);
+  const pool = preferred.length ? preferred : fresh;
   return pool.find((m) => !used.has(m.video_id)) || pool[0];
 }
 
@@ -1221,7 +1226,7 @@ async function main() {
   const membershipId = chosenMembership?.video_id || (String(chosenMembership?.url || '').match(/[?&]v=([\w-]{11})/) || [])[1] || null;
   let transcripts;
   try {
-    transcripts = await collectWeekTranscripts({ mainId: input.videos?.[0]?.video_id, referenceIds, membershipId });
+    transcripts = await collectWeekTranscriptsPreferCommitted({ mainId: input.videos?.[0]?.video_id, referenceIds, membershipId });
   } catch (error) {
     console.error('[자막] 수집 중 오류, 자막 없이 계속합니다: ' + error.message);
     transcripts = { main: { available: false, note: error.message }, references: [], membership: null, main_missing: true };

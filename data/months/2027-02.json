@@ -16,17 +16,17 @@
     ],
     "nogi_note": "이번 주 메인 영상은 노기 스매쉬 패스입니다. 노기에서는 바지 그립이 없으므로 손목을 꺾어 감싸는 구스넥 그립으로 다리를 잡고, 가슴을 허벅지 바깥에 붙인 뒤 체중으로 누릅니다. 골반은 손으로 움켜쥐기보다 팔과 가슴으로 붙여 잡고, 땀 때문에 미끄러져도 가슴과 다리 위치가 풀리지 않게 가까이 붙습니다. 도복에서는 같은 순서로 바지와 허리를 잡아 다리를 접고 골반을 고정합니다.",
     "membership_core_video": {
-      "video_id": "qHyTGvrnN5Y",
-      "title": "[기초반수업#241] 헤드쿼터스 자세 및 스매쉬패스",
-      "title_ko": "헤드쿼터스 자세 및 스매쉬패스 (김관장박사장 회원 전용)",
+      "video_id": "jkEzWq32TTQ",
+      "title": "[고급반수업#77] 황명세 세미나 내용 스매쉬패스 1",
+      "title_ko": "황명세 세미나 내용 스매쉬패스 1 (김관장박사장 회원 전용)",
       "channel": "김관장박사장",
-      "url": "https://www.youtube.com/watch?v=qHyTGvrnN5Y",
+      "url": "https://www.youtube.com/watch?v=jkEzWq32TTQ",
       "playlist_title": "오픈가드 탑공격(★멤버십 전용)",
       "playlist_url": "https://www.youtube.com/playlist?list=PLF-CC8223rzsZmOCJFJbilBBnQhkY3-xf",
       "is_membership": true,
       "exact_match": true,
       "membership_note": "가입한 김관장박사장 유료 멤버십 전용 핵심 원리 강의입니다. 멤버십 계정이 로그인된 YouTube 앱·웹에서 열어 시청하세요.",
-      "why": "기초반 #241은 헤드쿼터(HQ) 자세에서 무릎 라인을 만들고 스매쉬 패스로 상대를 눕혀 사이드 컨트롤까지 가는 이번 달 기술의 출발 자세와 전체 경로를 그대로 다룹니다. Blue 0 수준에서 HQ 진입과 눕히는 순서를 먼저 익히기에 가장 정확히 맞는 회원 전용 강의입니다.",
+      "why": "고급반 #77은 제목에 스매쉬 패스가 명시된 김관장박사장 회원 전용 강의입니다. 12월 1주차에 이미 쓴 기초반 #241 대신, 이전에 쓰지 않은 스매쉬 패스 강의로 이번 달 핵심 원리를 봅니다.",
       "related_playlists": [
         {
           "title": "오픈가드 탑공격(★멤버십 전용)",
@@ -144,11 +144,11 @@
         "principle_videos": [
           {
             "id": "principle-2027-02-w1-1",
-            "video_id": "qHyTGvrnN5Y",
-            "title": "[기초반수업#241] 헤드쿼터스 자세 및 스매쉬패스",
-            "title_ko": "기초반 수업 241 — 헤드쿼터 자세와 스매쉬 패스",
+            "video_id": "jkEzWq32TTQ",
+            "title": "[고급반수업#77] 황명세 세미나 내용 스매쉬패스 1",
+            "title_ko": "고급반 수업 77 — 황명세 세미나 스매쉬 패스 1",
             "channel": "김관장박사장",
-            "url": "https://www.youtube.com/watch?v=qHyTGvrnN5Y",
+            "url": "https://www.youtube.com/watch?v=jkEzWq32TTQ",
             "start": 0,
             "is_membership": true,
             "tags": [
@@ -258,13 +258,13 @@
           }
         ],
         "membership_assignment": {
-          "video_id": "qHyTGvrnN5Y",
-          "title": "[기초반수업#241] 헤드쿼터스 자세 및 스매쉬패스",
+          "video_id": "jkEzWq32TTQ",
+          "title": "[고급반수업#77] 황명세 세미나 내용 스매쉬패스 1",
           "channel": "김관장박사장",
-          "url": "https://www.youtube.com/watch?v=qHyTGvrnN5Y",
+          "url": "https://www.youtube.com/watch?v=jkEzWq32TTQ",
           "is_membership": true,
           "exact_match": true,
-          "watch_focus": "헤드쿼터에서 스매쉬 패스로 들어갈 때 가슴과 머리를 어디에 두는지, 상대 다리를 접은 뒤 골반을 어떻게 고정하고 사이드 컨트롤로 가는지를 메인 영상의 순서와 비교하며 보세요."
+          "watch_focus": "스매쉬 패스에서 가슴을 상대 다리 쪽에 붙이는 위치, 다리를 접은 뒤 고정하는 방법, 사이드 컨트롤로 끝나는 순서를 메인 영상과 비교하며 보세요."
         }
       },
       "conditioning_program": {
