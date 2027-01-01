@@ -150,3 +150,32 @@
 
 .td-nav-holder .td-nav { margin-top: 12px; margin-bottom: 12px; }
 .td-section { word-break: keep-all; overflow-wrap: anywhere; }
+
+.td-year { margin-top: 12px; }
+.td-milestones { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 10px 0 0; }
+.td-milestone { padding: 9px 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); text-align: center; min-width: 0; }
+.td-milestone.active { border-color: var(--accent); background: var(--accent-soft); }
+.td-milestone b, .td-milestone span { display: block; }
+.td-milestone b { font-size: 12px; }
+.td-milestone span { font-size: 12px; margin-top: 2px; }
+.td-milestone small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+.td-year-progress h4 { margin-bottom: 10px; }
+.td-progress-expected span { background: var(--hot); }
+.td-chart { display: block; width: 100%; height: auto; margin-top: 16px; }
+.td-chart text { fill: var(--muted); font-size: 11px; }
+.td-chart-grid { stroke: var(--line); stroke-width: 1; }
+.td-chart-expected { stroke: var(--hot); stroke-width: 2; stroke-dasharray: 6 4; }
+.td-chart-actual { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.td-chart-dot { fill: var(--accent); }
+.td-chart-month { fill: var(--green); stroke: var(--surface); stroke-width: 1.5; }
+.td-chart-today { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.td-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; color: var(--muted); font-size: 11.5px; margin: 2px 0 10px; }
+.td-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.td-legend i { display: inline-block; width: 16px; height: 0; border-top: 2px solid; }
+.td-key-expected { border-color: var(--hot); border-top-style: dashed !important; }
+.td-key-actual { border-color: var(--accent); }
+.td-legend .td-key-month { width: 8px; height: 8px; border: 0; border-radius: 50%; background: var(--green); }
+.td-key-today { border-color: var(--muted); border-top-style: dotted !important; }
+@media (max-width: 600px) {
+  .td-milestones { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

@@ -346,6 +346,54 @@
     renderDay();
   }
 
+  /* ---------- 2027년 연간 목표 ---------- */
+  const YEAR_START = '2027-01-01';
+  const YEAR_END = '2027-12-31';
+
+  function daysInMonth(month) {
+    return new Date(Date.UTC(2027, month, 0)).getUTCDate();
+  }
+  function yearFraction(date) {
+    if (date <= YEAR_START) return 0;
+    if (date >= YEAR_END) return 1;
+    const m = Number(date.slice(5, 7));
+    const d = Number(date.slice(8, 10));
+    // 각 달의 마지막 날을 해당 월의 목표점으로 맞춥니다.
+    return (m - 1 + (d - 1) / (daysInMonth(m) - 1)) / 12;
+  }
+  function expectedWeight(date) {
+    return START - (START - TARGET) * yearFraction(date);
+  }
+  function monthEnd(m) {
+    return '2027-' + String(m).padStart(2, '0') + '-' + String(daysInMonth(m)).padStart(2, '0');
+  }
+  function monthlyAverages(weights) {
+    const groupsByMonth = {};
+    Object.keys(weights).sort().forEach((date) => {
+      const key = date.slice(0, 7);
+      if (!groupsByMonth[key]) groupsByMonth[key] = [];
+      groupsByMonth[key].push(weights[date]);
+    });
+    const out = {};
+    Object.entries(groupsByMonth).forEach(([key, values]) => {
+      out[key] = { avg: values.reduce((a, b) => a + b, 0) / values.length, count: values.length };
+    });
+    return out;
+  }
+  function milestoneHTML(weights, withActual) {
+    const monthly = monthlyAverages(weights || {});
+    const current = today().slice(0, 7);
+    return '<div class="td-milestones">' + Array.from({ length: 12 }, (_, i) => {
+      const m = i + 1;
+      const key = monthEnd(m).slice(0, 7);
+      const actual = monthly[key];
+      return '<div class="td-milestone' + (key === current ? ' active' : '') + '"><b>' + m + '월 말</b>' +
+        '<span>' + (withActual ? '예상 ' : '약 ') + fmt(expectedWeight(monthEnd(m))) + ' kg</span>' +
+        (withActual ? '<small>실제 평균 ' + (actual ? fmt(actual.avg) + ' kg' : '–') + '</small>' : '') +
+        '</div>';
+    }).join('') + '</div>';
+  }
+
   /* ---------- 식단 ---------- */
   function renderDiet() {
     const mount = $('#tdDiet');
@@ -353,22 +401,27 @@
     mount.innerHTML =
       '<div class="td-card">' +
       '<div class="td-stats">' +
-      '<div><span>감량 속도</span><b>주 약 0.5 kg</b><small>80 → 75 kg, 약 10주</small></div>' +
+      '<div><span>감량 속도</span><b>월 약 0.4 kg</b><small>주 약 0.1 kg</small></div>' +
       '<div><span>하루 단백질</span><b>130–160 g</b><small>약 1.6–2.2 g/kg</small></div>' +
-      '<div><span>하루 열량 (kcal)</span><b>1,800–2,400</b><small>추정치</small></div>' +
+      '<div><span>하루 열량 (kcal)</span><b>2,100–2,600</b><small>추정치</small></div>' +
       '</div>' +
-      '<p>체지방을 천천히 줄이면서 근육과 스파링 체력을 지키는 계획입니다. 대회 직전의 수분 감량이 아니므로 굶거나 땀으로 급하게 몸무게를 빼지 마세요.</p>' +
-      '<p class="td-note">키, 나이, 성별 등을 반영하지 않은 추정치입니다. 하루 유지 열량을 약 2,500–2,600 kcal 정도로 가정하고, 하루 약 400–550 kcal를 줄이는 것에서 시작합니다. 아래 예시의 주간 평균은 하루 약 2,080 kcal입니다. 실제 필요한 열량은 아래 주간 체중 추이를 보고 조절하세요.</p></div>' +
+      '<p>2027년 1월 80 kg에서 시작해 2027년 12월~2028년 1월에 약 75 kg을 목표로 하는 1년 계획입니다. 가장 중요한 것은 훈련 수행 능력과 회복입니다. 천천히 줄여야 스파링에 필요한 힘과 근육을 지킬 수 있으니, 굶거나 땀으로 급하게 빼지 마세요.</p>' +
+      '<p class="td-note">키, 나이, 성별 등을 반영하지 않은 추정치입니다. 하루 유지 열량을 약 2,500–2,600 kcal로 가정하고, 하루 약 200–300 kcal만 줄여 유지 열량에 가깝게 시작합니다. 아래 예시의 주간 평균은 하루 약 2,310 kcal입니다. 실제 필요한 열량은 월간 평균 체중 추이를 보고 조절하세요.</p></div>' +
 
       '<div class="td-grid td-two">' +
       '<article class="td-card' + (isClass ? ' td-current' : '') + '"><div class="td-day-head"><h3>수업일 · 월·수·금</h3>' + (isClass ? '<span class="td-rx">오늘</span>' : '') + '</div>' +
-      '<p class="td-big">약 2,100–2,400 kcal</p><p>탄수화물을 더 먹고, 수업 전후에 나눠 드세요.</p>' +
-      ul(['하루 예시 약 2,250 kcal', '단백질 145 g · 탄수화물 약 275 g · 지방 약 63 g', '밥은 평소 한 공기로 먹고, 수업 전 바나나나 떡을 추가하세요.']) + '</article>' +
+      '<p class="td-big">약 2,300–2,600 kcal</p><p>탄수화물을 더 먹고, 수업 전후에 나눠 드세요.</p>' +
+      ul(['하루 예시 약 2,450 kcal (추정)', '단백질 145 g · 탄수화물 약 315 g · 지방 약 68 g', '밥은 평소 한 공기로 먹고, 수업 전 바나나나 떡을 추가하세요.']) + '</article>' +
       '<article class="td-card' + (!isClass ? ' td-current' : '') + '"><div class="td-day-head"><h3>수업 없는 날 · 화·목·토·일</h3>' + (!isClass ? '<span class="td-rx">오늘</span>' : '') + '</div>' +
-      '<p class="td-big">약 1,800–2,100 kcal</p><p>밥과 간식의 탄수화물을 줄이고, 단백질은 그대로 유지하세요.</p>' +
-      ul(['하루 예시 약 1,950 kcal', '단백질 145 g · 탄수화물 약 205 g · 지방 약 61 g', '화·목 근력운동 전에는 완전히 굶지 말고 필요하면 밥을 나눠 드세요.']) + '</article>' +
+      '<p class="td-big">약 2,100–2,400 kcal</p><p>밥과 간식의 탄수화물을 줄이고, 단백질은 그대로 유지하세요.</p>' +
+      ul(['하루 예시 약 2,200 kcal (추정)', '단백질 145 g · 탄수화물 약 250 g · 지방 약 69 g', '화·목 근력운동 전에는 완전히 굶지 말고 필요하면 밥을 나눠 드세요.']) + '</article>' +
       '</div>' +
       '<p class="td-note td-indent">단백질은 한 끼에 몰아 먹지 말고 3~4회로 나눠 30~40 g씩 드세요. 예를 들어 계란 1개 약 6 g, 익힌 닭가슴살 100 g 약 30 g, 두부 반 모(150 g) 약 12~15 g, 우유 200 ml 약 6 g입니다. 제품과 조리법에 따라 차이가 있습니다.</p>' +
+
+      '<div class="td-card td-year">' +
+      '<h3>2027년 월별 목표</h3>' +
+      '<p class="td-note">2027년 1월 1일 80 kg에서 12월 말 약 75 kg까지 이어지는 예상치입니다. 한 달 정도 차이가 나더라도 훈련과 회복이 잘되면 서두르지 마세요.</p>' +
+      milestoneHTML({}, false) + '</div>' +
 
       details('하루 식사 예시 · 아침부터 저녁까지', 
         '<div class="td-meals">' +
@@ -405,7 +458,7 @@
           '우유 또는 무가당 두유 1개 + 그릭요거트 + 고구마.',
           '도시락은 고기가 있는 메뉴를 고르고, 단백질이 적으면 계란이나 닭가슴살을 추가하세요. 영양성분표에서 단백질과 열량을 먼저 확인하세요.'
         ]) +
-        '</div><p class="td-note">위 항목을 모두 더해 먹는 식단이 아닙니다. 하루 식사 시간에 맞춰 한 끼에 하나씩 골라 조합하세요. 정확한 식품 열량을 계산하기 어렵다면 매일 세 끼에 손바닥 크기의 단백질 식품을 넣고, 주간 체중으로 조절하세요.</p>') +
+        '</div><p class="td-note">위 항목을 모두 더해 먹는 식단이 아닙니다. 하루 식사 시간에 맞춰 한 끼에 하나씩 골라 조합하세요. 하루에 먹은 양이 위 목표보다 적거나 훈련 중 힘이 부족하면 밥, 고구마, 바나나 같은 탄수화물을 조금 더해 훈련에 필요한 에너지를 채우세요. 정확한 식품 열량을 계산하기 어렵다면 매일 세 끼에 손바닥 크기의 단백질 식품을 넣고, 월간 평균 체중으로 조절하세요.</p>') +
 
       details('수분 섭취', ul([
         '평소 하루 약 2.5~3 L의 음료를 기준으로 삼으세요. 추정치이며, 땀이 많거나 날씨가 더우면 더 마시고 음식에 들어 있는 수분도 고려하세요.',
@@ -414,15 +467,15 @@
         '소변이 연한 노란색이면 대체로 충분합니다. 한 번에 많은 물을 억지로 마시지는 말고, 수분 감량을 위해 물을 끊지 마세요.',
         '단 음료와 술은 줄이세요. 물병을 책상에 두고 조금씩 자주 마시는 방법이 편합니다.'
       ])) +
-      details('매주 체중 확인하는 방법', 
+      details('체중 확인하는 방법 · 월간 평균', 
         '<ol><li>가능한 매일, 어렵더라도 매주 같은 요일(예: 월요일) 아침에 일어나 화장실에 다녀온 뒤, 식사 전에 같은 체중계로 재세요.</li>' +
-        '<li>매일 기록할 수 있으면 월요일부터 일요일까지의 평균을 계산하세요. 하루의 오르내림보다 주간 평균을 비교하세요.</li>' +
+        '<li>매일 기록할 수 있으면 한 달 동안 잰 체중의 평균을 계산하세요. 하루나 한 주의 오르내림보다 이번 달과 지난달의 평균을 비교하세요.</li>' +
         '<li>일주일에 한 번만 잰다면 항상 같은 요일과 같은 조건에서 재세요.</li></ol>' +
         ul([
-          '주 0.3~0.7 kg 정도 줄고 훈련 상태가 괜찮으면 그대로 유지하세요.',
-          '2주 연속 주간 평균이 거의 변하지 않으면 먼저 간식, 음료, 외식, 주말 식사를 3일 정도 기록하세요. 그래도 변화가 없으면 하루 약 100~150 kcal, 예를 들어 수업 없는 날의 밥 반 공기 정도를 줄이거나 하루 20분 걷기를 추가하세요.',
-          '주 1 kg 이상 빠지거나 스파링 중 힘이 크게 떨어지고 어지러우면 하루 100~200 kcal를 늘리세요. 주로 수업 전후 탄수화물을 추가하세요.',
-          '짠 음식, 탄수화물 증가, 크레아틴 시작 후에는 수분 때문에 체중이 일시적으로 늘 수 있습니다. 한 번 조정하면 다시 2주를 지켜보세요.',
+          '월간 평균이 한 달에 약 0.4 kg(주 약 0.1 kg)씩 줄고 훈련 상태가 괜찮으면 그대로 유지하세요.',
+          '약 4~6주 동안 평균 체중이 거의 변하지 않으면 먼저 간식, 음료, 외식, 주말 식사를 확인하세요. 그래도 변화가 없으면 하루 약 100~200 kcal를 줄이세요. 수업 전후 식사보다 수업 없는 날의 간식부터 줄이는 것이 좋습니다.',
+          '한 달에 1 kg 이상 빠지거나 스파링 중 힘이 크게 떨어지고 어지러우면 하루 100~200 kcal를 늘리세요. 주로 수업 전후 탄수화물을 추가하세요.',
+          '짠 음식, 탄수화물 증가, 크레아틴 시작 후에는 수분 때문에 체중이 일시적으로 늘 수 있습니다. 한 번 조정하면 다시 4~6주 동안 지켜보세요.',
           '75 kg에 도달하면 하루 100~200 kcal씩 서서히 늘리며 유지 열량을 찾으세요.'
         ])) +
       details('선택 가능한 기본 보충제', ul([
@@ -454,23 +507,81 @@
   }
 
   function trend(weights) {
+    const dates = Object.keys(weights).sort();
+    const monthly = monthlyAverages(weights);
+    const months = Object.keys(monthly);
     const now = today();
-    const current = monday(now);
-    const g = groups(weights);
-    // 아직 진행 중인 주는 제외하고 끝난 주끼리 비교합니다.
-    const a = addDays(current, -7);
-    const b = addDays(current, -21);
-    const mid = addDays(current, -14);
-    if (!g[a] || !g[b] || !g[mid]) return '완료된 주의 기록이 3주 연속 쌓이면 2주간 변화도 여기에 표시됩니다.';
-    const change = g[a].avg - g[b].avg;
-    const diff = (g[a].avg - g[mid].avg);
+    const completed = months.filter((m) => m < now.slice(0, 7));
+    let prefix = '';
+    if (completed.length >= 2) {
+      const a = completed[completed.length - 2];
+      const b = completed[completed.length - 1];
+      const change = monthly[b].avg - monthly[a].avg;
+      prefix = '완료된 월 평균: ' + a.slice(0, 4) + '년 ' + Number(a.slice(5)) + '월 ' + fmt(monthly[a].avg) +
+        ' kg → ' + b.slice(0, 4) + '년 ' + Number(b.slice(5)) + '월 ' + fmt(monthly[b].avg) +
+        ' kg (' + (change > 0 ? '+' : '') + fmt(change) + ' kg). ';
+    }
+
+    const last = dates[dates.length - 1];
+    const average = (from, to) => {
+      const values = dates.filter((d) => d >= from && d <= to).map((d) => weights[d]);
+      return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+    };
+    // 최근 2주와 4~6주 전 2주의 평균을 비교합니다.
+    const recent = average(addDays(last, -13), last);
+    const earlierStart = addDays(last, -41);
+    const earlier = average(earlierStart, addDays(last, -28));
+    const span = (Date.parse(last) - Date.parse(dates[0])) / 86400000;
+    if (span < 28 || recent === null || earlier === null) {
+      return prefix + '4~6주 동안 기록을 쌓으면 월간 평균 추이에 맞춘 조절 방법을 여기에 표시합니다.';
+    }
+    const change = recent - earlier;
     let advice;
-    if (g[a].avg <= TARGET) advice = '목표 체중에 도달했습니다. 유지 열량을 찾아가세요.';
-    else if (Math.abs(change) < 0.2) advice = '2주 동안 변화가 작습니다. 식사와 음료 기록을 확인하고, 필요하면 하루 100~150 kcal를 줄여 보세요.';
-    else if (diff <= -1) advice = '지난주 감소폭이 큽니다. 훈련 중 피로가 심하면 수업 전후 식사를 조금 늘리세요.';
-    else if (change > 0) advice = '체중이 늘었습니다. 수분 변화인지 확인하고 간식과 외식을 점검하세요.';
-    else advice = '체중이 줄고 있습니다. 훈련 상태가 괜찮으면 현재 식단을 유지하세요.';
-    return '완료된 주 비교: ' + shortDate(b) + ' 주 → ' + shortDate(a) + ' 주, ' + (change > 0 ? '+' : '') + fmt(change) + ' kg. ' + advice;
+    if (recent <= TARGET) advice = '목표 체중에 도달했습니다. 유지 열량을 찾아가세요.';
+    else if (Math.abs(change) < 0.2) advice = '약 4~6주 동안 변화가 작습니다. 식사와 음료를 확인하고, 필요하면 하루 100~200 kcal를 줄여 보세요.';
+    else if (change <= -1) advice = '계획보다 빠르게 줄고 있습니다. 힘과 회복을 위해 하루 100~200 kcal를 늘리고, 수업 전후 탄수화물을 추가하세요.';
+    else if (change > 0) advice = '평균 체중이 늘었습니다. 수분 변화인지 확인하고 간식과 외식을 점검하세요. 계속 늘거나 변화가 없으면 하루 100~200 kcal를 줄여 보세요.';
+    else advice = '체중이 천천히 줄고 있습니다. 훈련 상태가 괜찮으면 현재 식단을 유지하세요.';
+    return prefix + '약 4~6주 전 기록과 비교: ' + fmt(earlier) + ' kg → ' + fmt(recent) + ' kg (' +
+      (change > 0 ? '+' : '') + fmt(change) + ' kg). ' + advice;
+  }
+
+  function yearChart(weights) {
+    const now = today();
+    const dates = Object.keys(weights).sort().filter((d) => d >= YEAR_START && d <= YEAR_END);
+    const values = dates.map((d) => weights[d]);
+    const low = Math.min(74, ...values.map((v) => Math.floor(v)));
+    const high = Math.max(81, ...values.map((v) => Math.ceil(v)));
+    const left = 34, right = 348, top = 14, bottom = 184;
+    const x = (date) => left + yearFraction(date) * (right - left);
+    const y = (kg) => top + (high - kg) / (high - low) * (bottom - top);
+    const step = Math.max(1, Math.ceil((high - low) / 7));
+    let grid = '';
+    for (let v = Math.ceil(low); v <= high; v += step) {
+      grid += '<line class="td-chart-grid" x1="' + left + '" x2="' + right + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>' +
+        '<text x="' + (left - 6) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + v + '</text>';
+    }
+    const labels = [[1, '1월'], [4, '4월'], [7, '7월'], [10, '10월']].map(([m, label]) =>
+      '<text x="' + x('2027-' + String(m).padStart(2, '0') + '-01').toFixed(1) + '" y="204" text-anchor="' + (m === 1 ? 'start' : 'middle') + '">' + label + '</text>'
+    ).join('') + '<text x="' + right + '" y="204" text-anchor="end">12월 말</text>';
+    const points = dates.map((d) => x(d).toFixed(1) + ',' + y(weights[d]).toFixed(1)).join(' ');
+    const monthly = monthlyAverages(weights);
+    const monthPoints = Object.keys(monthly).filter((k) => k.startsWith('2027-')).map((k) => {
+      const md = dates.filter((d) => d.startsWith(k));
+      const mid = md.reduce((sum, d) => sum + x(d), 0) / md.length;
+      return '<circle class="td-chart-month" cx="' + mid.toFixed(1) + '" cy="' + y(monthly[k].avg).toFixed(1) + '" r="4"><title>' +
+        Number(k.slice(5)) + '월 평균 ' + fmt(monthly[k].avg) + ' kg</title></circle>';
+    }).join('');
+    const todayLine = now >= YEAR_START && now <= YEAR_END
+      ? '<line class="td-chart-today" x1="' + x(now).toFixed(1) + '" x2="' + x(now).toFixed(1) + '" y1="' + top + '" y2="' + bottom + '"/>'
+      : '';
+    return '<svg class="td-chart" viewBox="0 0 360 214" role="img" aria-label="2027년 예상 체중과 실제 체중 그래프. 예상 체중은 1월 1일 80 kg에서 12월 31일 75 kg으로 줄어듭니다.">' +
+      grid + todayLine + labels +
+      '<line class="td-chart-expected" x1="' + left + '" y1="' + y(START).toFixed(1) + '" x2="' + right + '" y2="' + y(TARGET).toFixed(1) + '"/>' +
+      (dates.length ? '<polyline class="td-chart-actual" points="' + points + '"/>' : '') +
+      dates.map((d) => '<circle class="td-chart-dot" cx="' + x(d).toFixed(1) + '" cy="' + y(weights[d]).toFixed(1) + '" r="2"><title>' + esc(d) + ' ' + fmt(weights[d]) + ' kg</title></circle>').join('') +
+      monthPoints + '</svg>' +
+      '<div class="td-legend"><span><i class="td-key-expected"></i>예상 체중</span><span><i class="td-key-actual"></i>실제 체중</span><span><i class="td-key-month"></i>월간 평균</span><span><i class="td-key-today"></i>오늘</span></div>';
   }
 
   function renderWeight() {
@@ -480,6 +591,15 @@
     const dates = Object.keys(weights).sort().reverse();
     const latest = dates.length ? weights[dates[0]] : START;
     const progress = Math.max(0, Math.min(100, (START - latest) / (START - TARGET) * 100));
+    const now = today();
+    const expected = expectedWeight(now);
+    const expectedProgress = yearFraction(now) * 100;
+    const compareDate = dates.length ? dates[0] : now;
+    const difference = latest - expectedWeight(compareDate);
+    const comparison = !dates.length ? '체중을 기록하면 같은 날짜의 예상 체중과 비교해 드립니다.'
+      : Math.abs(difference) < 0.05 ? shortDate(compareDate) + ' 실제 체중이 그날의 예상 체중과 같습니다.'
+      : shortDate(compareDate) + ' 실제 체중은 그날의 예상 체중 ' + fmt(expectedWeight(compareDate)) + ' kg보다 ' +
+        fmt(Math.abs(difference)) + ' kg ' + (difference > 0 ? '높습니다.' : '낮습니다.');
     const g = groups(weights);
     const weeks = Object.keys(g).sort().reverse();
     const current = monday(today());
@@ -492,9 +612,16 @@
       '<div><span>' + (dates.length ? '최근 기록 · ' + esc(shortDate(dates[0])) : '시작 체중') + '</span><b>' + fmt(latest) + ' kg</b></div>' +
       '<div><span>' + (shownWeek && shownWeek !== current ? '최근 기록 주 평균' : '이번 주 평균') + '</span><b>' + (week ? fmt(week.avg) + ' kg' : '–') + '</b><small>' +
       (week ? esc(shortDate(shownWeek) + ' – ' + shortDate(addDays(shownWeek, 6))) + ' · ' + week.count + '회' : '월~일 기준') + '</small></div>' +
-      '<div><span>75 kg까지</span><b>' + fmt(remaining) + ' kg</b><small>목표 75 kg</small></div></div>' +
-      '<div class="td-progress" role="progressbar" aria-label="75 kg 목표 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(progress) + '"><span style="width:' + progress.toFixed(1) + '%"></span></div>' +
-      '<div class="td-progress-label"><span>시작 80 kg</span><b>' + Math.round(progress) + '%</b><span>목표 75 kg</span></div>' +
+      '<div><span>75 kg까지</span><b>' + fmt(remaining) + ' kg</b><small>2027년 말 목표</small></div></div>' +
+      '<div class="td-year-progress"><h4>2027년 연간 진행률</h4>' +
+      '<div class="td-progress-label"><span>예상 · ' + esc(now) + '</span><b>' + fmt(expected) + ' kg · ' + Math.round(expectedProgress) + '%</b></div>' +
+      '<div class="td-progress td-progress-expected" role="progressbar" aria-label="2027년 예상 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(expectedProgress) + '"><span style="width:' + expectedProgress.toFixed(1) + '%"></span></div>' +
+      '<div class="td-progress-label"><span>실제 · ' + (dates.length ? esc(dates[0]) : '기록 없음') + '</span><b>' + (dates.length ? fmt(latest) + ' kg · ' : '') + Math.round(progress) + '%</b></div>' +
+      '<div class="td-progress" role="progressbar" aria-label="75 kg 목표 실제 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(progress) + '"><span style="width:' + progress.toFixed(1) + '%"></span></div>' +
+      '<div class="td-progress-label"><span>2027.1.1 · 80 kg</span><span>2027.12.31 · 75 kg</span></div>' +
+      '<p class="td-note">' + esc(comparison) + '</p></div>' +
+      yearChart(weights) + details('2027년 월별 예상·실제 체중', milestoneHTML(weights, true)) +
+
       (dates.length ? '<p class="td-note">' + esc(trend(weights)) + '</p>' : '<p class="td-note">아직 기록이 없습니다. 오늘 아침 체중부터 기록해 보세요.</p>') +
       (weeks.length ? details('주간 평균 보기', '<ul class="td-records">' + weeks.slice(0, 12).map((w) =>
         '<li><span>' + esc(w.slice(0, 4) + '.' + shortDate(w)) + ' – ' + esc(shortDate(addDays(w, 6))) + '</span><b>' + fmt(g[w].avg) + ' kg <small>(' + g[w].count + '회)</small></b></li>').join('') + '</ul>') : '') +
