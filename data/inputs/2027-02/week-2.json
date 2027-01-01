@@ -129,55 +129,6 @@
   ],
   "videos": [
     {
-      "id": "yt-2027-02-w2-1",
-      "video_id": "qToeL7ykbaA",
-      "title": "SMASH/PASS VENDA EDITION PART 1",
-      "title_ko": "SMASH/PASS VENDA EDITION PART 1",
-      "channel": "Nduvho Thè Vocalist",
-      "language": "영어",
-      "duration": "33:59",
-      "url": "https://www.youtube.com/watch?v=qToeL7ykbaA",
-      "timestamps": [
-        {
-          "time": "0:00",
-          "label": "Introduction to reactions"
-        },
-        {
-          "time": "2:20",
-          "label": "First round of reactions"
-        },
-        {
-          "time": "5:46",
-          "label": "Heated debates and reactions"
-        },
-        {
-          "time": "10:22",
-          "label": "Makeup and style commentary"
-        },
-        {
-          "time": "16:32",
-          "label": "Humorous commentary and jokes"
-        },
-        {
-          "time": "22:02",
-          "label": "Revisiting top contenders"
-        },
-        {
-          "time": "28:18",
-          "label": "Final reactions and closing"
-        }
-      ],
-      "tags": [
-        "크로스 페이스",
-        "언더훅",
-        "무릎 라인",
-        "사이드 압박",
-        "베이스"
-      ],
-      "role": "main",
-      "is_primary": true
-    },
-    {
       "id": "yt-2027-02-w2-2",
       "video_id": "d7LX5rb9AuU",
       "title": "Smash Pass:  2 entries and 2 finishes (Lachlan Giles)",
@@ -219,8 +170,8 @@
         "사이드 압박",
         "베이스"
       ],
-      "role": "reference",
-      "is_primary": false
+      "role": "main",
+      "is_primary": true
     },
     {
       "id": "yt-2027-02-w2-3",
@@ -303,29 +254,9 @@
       ],
       "role": "reference",
       "is_primary": false
-    }
-  ],
-  "principle_videos": [
-    {
-      "id": "principle-2027-02-w2-1",
-      "video_id": "WbYSwcHXETM",
-      "title": "[고급반수업#78] 황명세 세미나 내용 스매쉬패스 2",
-      "title_ko": "[고급반수업#78] 황명세 세미나 내용 스매쉬패스 2",
-      "channel": "김관장박사장",
-      "language": "한국어",
-      "url": "https://www.youtube.com/watch?v=WbYSwcHXETM",
-      "start": 0,
-      "is_membership": true,
-      "tags": [
-        "크로스 페이스",
-        "언더훅",
-        "무릎 라인",
-        "사이드 압박",
-        "베이스"
-      ]
     },
     {
-      "id": "principle-2027-02-w2-2",
+      "id": "yt-2027-02-w2-4",
       "video_id": "Bt1KHeeptq0",
       "title": "GSP Smash Pass - Coach Zahabi",
       "title_ko": "GSP Smash Pass - Coach Zahabi",
@@ -346,7 +277,29 @@
         "사이드 압박",
         "베이스"
       ],
-      "start": 0
+      "start": 0,
+      "role": "reference",
+      "is_primary": false
+    }
+  ],
+  "principle_videos": [
+    {
+      "id": "principle-2027-02-w2-1",
+      "video_id": "WbYSwcHXETM",
+      "title": "[고급반수업#78] 황명세 세미나 내용 스매쉬패스 2",
+      "title_ko": "[고급반수업#78] 황명세 세미나 내용 스매쉬패스 2",
+      "channel": "김관장박사장",
+      "language": "한국어",
+      "url": "https://www.youtube.com/watch?v=WbYSwcHXETM",
+      "start": 0,
+      "is_membership": true,
+      "tags": [
+        "크로스 페이스",
+        "언더훅",
+        "무릎 라인",
+        "사이드 압박",
+        "베이스"
+      ]
     },
     {
       "id": "principle-2027-02-w2-3",

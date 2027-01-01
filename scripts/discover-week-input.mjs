@@ -385,6 +385,7 @@ function teachesSameTechnique(video, topic, koreanTopic = '') {
   if (defense.test(title) && !defense.test(target)) return false;
   if (!OFF_TOPIC_PATTERN.test(title) === false) return false;
   if (/\b(kids|children)\b|어린이|유소년/i.test(title) || /\b(comp footage|competition footage)\b/i.test(title)) return false;
+  if (/vocalist|venda edition|\b(music video|lyrics|official audio)\b|배드민턴|badminton/i.test(title + ' ' + String(video.channel || ''))) return false;
   if (isCombinationOrOtherFocus(title, topic, koreanTopic)) return false;
   return true;
 }

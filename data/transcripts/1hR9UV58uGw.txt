@@ -1,0 +1,6 @@
+# video_id: 1hR9UV58uGw
+# title: BJJ No Gi Smash Pass
+# method: yt-dlp-captions(default,en-orig)
+# weeks: 4
+[0:08] Have mercy, baby, on a poor girl like me. You know I'm falling, falling, falling at your feet. I'm tingling right from my head to my toes.
+[0:30] So help me, help me, help me make the feeling go. Cuz when the love starts and the lights go,

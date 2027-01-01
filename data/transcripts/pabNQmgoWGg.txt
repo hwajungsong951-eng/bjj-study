@@ -1,0 +1,5 @@
+# video_id: pabNQmgoWGg
+# title: 스매쉬 패스
+# method: faster-whisper-small(en)
+# weeks: 2
+[0:00] You

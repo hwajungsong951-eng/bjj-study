@@ -1,0 +1,5 @@
+# video_id: m9ic_XroRqU
+# title: 장지수 : 스매쉬선수 늘화이팅 #smash
+# method: faster-whisper-small(ko)
+# weeks: 3
+[0:00] Q. 장치수는 별풍선 300개 감사합니다. 수배치 선수 드라이틴 감사합니다. 이거 진짜 기수님인가? 제가 아는 그분 맞나? 진짜요? 감사합니다. 가끔 유튜브에서 잘 보고 있습니다.

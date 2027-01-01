@@ -1,0 +1,635 @@
+{
+  "month": "2027-02",
+  "fetched_at": "2027-01-01T08:02:22.015Z",
+  "weeks": [
+    2,
+    3,
+    4
+  ],
+  "videos": [
+    {
+      "video_id": "KK7tfu5AIFA",
+      "title": "Smash Pass",
+      "weeks": [
+        1
+      ],
+      "roles": [
+        "main"
+      ],
+      "status": "saved",
+      "method": "faster-whisper-small(en)",
+      "reason": null
+    },
+    {
+      "video_id": "Th0aZj_Nheg",
+      "title": "주짓수과외영상,가드패스디테일,스매쉬패스꿀팁",
+      "weeks": [
+        1
+      ],
+      "roles": [
+        "reference"
+      ],
+      "status": "saved",
+      "method": "faster-whisper-small(ko)",
+      "reason": null
+    },
+    {
+      "video_id": "JW27TSyJ290",
+      "title": "Smash Pass — Step by Step | BJJ Fundamentals Course S3E3",
+      "weeks": [
+        1
+      ],
+      "roles": [
+        "reference"
+      ],
+      "status": "saved",
+      "method": "yt-dlp-captions(android_vr,en-orig)",
+      "reason": null
+    },
+    {
+      "video_id": "eFWoTyqClas",
+      "title": "LEARN the SMASH PASS in 2 Minutes!!",
+      "weeks": [
+        1
+      ],
+      "roles": [
+        "reference"
+      ],
+      "status": "saved",
+      "method": "yt-dlp-captions(default,en-orig)",
+      "reason": null
+    },
+    {
+      "video_id": "d7LX5rb9AuU",
+      "title": "Smash Pass:  2 entries and 2 finishes (Lachlan Giles)",
+      "weeks": [
+        2
+      ],
+      "roles": [
+        "main"
+      ],
+      "status": "saved",
+      "method": "yt-dlp-captions(android_vr,en-orig)",
+      "reason": null
+    },
+    {
+      "video_id": "kwXhk5RM5f0",
+      "title": "Smash-pass the butterfly guard - Shawn Williams | Renzo Gracie Online Academy",
+      "weeks": [
+        2
+      ],
+      "roles": [
+        "reference"
+      ],
+      "status": "saved",
+      "method": "yt-dlp-captions(android_vr,en-orig)",
+      "reason": null
+    },
+    {
+      "video_id": "AXKgL3opDC8",
+      "title": "Learn the SMASH PASS from Fellipe Andrew",
+      "weeks": [
+        2
+      ],
+      "roles": [
+        "reference"
+      ],
+      "status": "saved",
+      "method": "yt-dlp-captions(default,en-orig)",
+      "reason": null
+    },
+    {
+      "video_id": "Bt1KHeeptq0",
+      "title": "GSP Smash Pass - Coach Zahabi",
+      "weeks": [
+        2
+      ],
+      "roles": [
+        "reference"
+      ],
+      "status": "saved",
+      "method": "faster-whisper-small(en)",
+      "reason": null
+    },
+    {
+      "video_id": "E-CkhS7zd2c",
+      "title": "Headquarters to Smash Pass - Ffion Davies",
+      "weeks": [
+        2
+      ],
+      "roles": [
+        "principle"
+      ],
+      "status": "saved",
+      "method": "faster-whisper-small(cy)",
+      "reason": null
+    },
+    {
+      "video_id": "v5Mp_95K0Sc",
+      "title": "BJJ SMASH PASS - From Headquarters to Super Smash Pass #bjj",
+      "weeks": [
+        2
+      ],
+      "roles": [
+        "principle"
+      ],
+      "status": "saved",
+      "method": "yt-dlp-captions(android_vr,en-orig)",
+      "reason": null
+    },
+    {
+      "video_id": "ApsADfLD6-Q",
+      "title": "스매쉬 패스 하다 자꾸 넘어간다면, 다리부터 넓게 빼세요 | 정도영 #shorts",
+      "weeks": [
+        2
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "saved",
+      "method": "faster-whisper-small(ko)",
+      "reason": null
+    },
+    {
+      "video_id": "2lN3OCLRcU8",
+      "title": "Stuck under the SMASH pass? 3 ways out 🥋 #shorts",
+      "weeks": [
+        2
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "saved",
+      "method": "faster-whisper-small(en)",
+      "reason": null
+    },
+    {
+      "video_id": "zoKzmCPzVjM",
+      "title": "음료수 내기에서 진 막내 스매쉬",
+      "weeks": [
+        2
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "saved",
+      "method": "faster-whisper-small(ko)",
+      "reason": null
+    },
+    {
+      "video_id": "pabNQmgoWGg",
+      "title": "스매쉬 패스",
+      "weeks": [
+        2
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "saved",
+      "method": "faster-whisper-small(en)",
+      "reason": null
+    },
+    {
+      "video_id": "wFO_jgiEpRw",
+      "title": "🟥 '스매쉬 패스‘ 를 배워보자 🟥                                           #주짓수 #주짓수기술 #가드패스 #스매쉬패스",
+      "weeks": [
+        2
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "saved",
+      "method": "yt-dlp-captions(android_vr,en)",
+      "reason": null
+    },
+    {
+      "video_id": "1t1ViDgiay8",
+      "title": "스매쉬 패스 (Smash Pass)",
+      "weeks": [
+        2
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "saved",
+      "method": "faster-whisper-small(en)",
+      "reason": null
+    },
+    {
+      "video_id": "p3bNUDjhIH0",
+      "title": "스매쉬to암락 #광산구주짓수 #광주주짓수 #bjj #jiujitsu #mma #brasil #brazil #training #judo #아이언스쿼드 #shorts",
+      "weeks": [
+        2
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "missing",
+      "method": null,
+      "reason": "yt-dlp 자막 실패: android_vr: ERROR: Unable to download video subtitles for 'en-orig': HTTP Error 429: Too Many Requests / default: ERROR: Unable to download video subtitles for 'en-orig': HTTP Error 429: Too Many Requests | whisper 실패: whisper 결과 비어 있음"
+    },
+    {
+      "video_id": "EGgnZSvfW7Q",
+      "title": "스매쉬 #bjj #jiujitsu #주짓수기술 #주짓수",
+      "weeks": [
+        2
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "missing",
+      "method": null,
+      "reason": "yt-dlp 자막 실패: android_vr: 자막 파일 없음 / default: 자막 파일 없음 | whisper 실패: whisper 결과 비어 있음"
+    },
+    {
+      "video_id": "kuuHOIXSEw4",
+      "title": "Smash Pass to Mount (Lachlan Giles)",
+      "weeks": [
+        3
+      ],
+      "roles": [
+        "main"
+      ],
+      "status": "saved",
+      "method": "yt-dlp-captions(android_vr,en-orig)",
+      "reason": null
+    },
+    {
+      "video_id": "wcgiyOd0IKc",
+      "title": "How Mantis Guard Defends the Smash Pass in BJJ",
+      "weeks": [
+        3
+      ],
+      "roles": [
+        "reference"
+      ],
+      "status": "saved",
+      "method": "yt-dlp-captions(android_vr,en-orig)",
+      "reason": null
+    },
+    {
+      "video_id": "djOPJWmQmT0",
+      "title": "Modern Guard Passing: Leg Drags & Smash Passing",
+      "weeks": [
+        3
+      ],
+      "roles": [
+        "reference"
+      ],
+      "status": "saved",
+      "method": "yt-dlp-captions(default,en-orig)",
+      "reason": null
+    },
+    {
+      "video_id": "su31plcU_bM",
+      "title": "Passing the Collar Sleeve: The Smash Pass",
+      "weeks": [
+        3
+      ],
+      "roles": [
+        "reference"
+      ],
+      "status": "saved",
+      "method": "yt-dlp-captions(android_vr,en-orig)",
+      "reason": null
+    },
+    {
+      "video_id": "EQgl-QhHKnk",
+      "title": "Passing the Collar Sleeve: The Smash Pass",
+      "weeks": [
+        3
+      ],
+      "roles": [
+        "principle"
+      ],
+      "status": "saved",
+      "method": "faster-whisper-small(en)",
+      "reason": null
+    },
+    {
+      "video_id": "_wQk7sX2yWo",
+      "title": "Guard Passing from Headquarters Series - Smash Pass",
+      "weeks": [
+        3
+      ],
+      "roles": [
+        "principle"
+      ],
+      "status": "saved",
+      "method": "yt-dlp-captions(android_vr,en-orig)",
+      "reason": null
+    },
+    {
+      "video_id": "PDfJ-LZ1RGA",
+      "title": "SMASH PASS! The detail that makes the difference! by Joe Solecki",
+      "weeks": [
+        3
+      ],
+      "roles": [
+        "principle"
+      ],
+      "status": "saved",
+      "method": "yt-dlp-captions(android_vr,en-orig)",
+      "reason": null
+    },
+    {
+      "video_id": "HTGHa8R1vG8",
+      "title": "버터플라이 가드를 스매쉬로 죽이며 반대로 패스 #주짓수 #jiujitsu #bjj",
+      "weeks": [
+        3
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "missing",
+      "method": null,
+      "reason": "yt-dlp 자막 실패: android_vr: ERROR: Unable to download video subtitles for 'en': HTTP Error 429: Too Many Requests / default: ERROR: Unable to download video subtitles for 'en': HTTP Error 429: Too Many Requests | whisper 실패: whisper 결과 비어 있음"
+    },
+    {
+      "video_id": "T2cH55OM5pI",
+      "title": "스매쉬 패스 #Smashpass #주짓수 #화서주짓수 #수원주짓수 #agapbjj #bjj #jiujitsu #친근한주짓쌤",
+      "weeks": [
+        3
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "saved",
+      "method": "faster-whisper-small(ko)",
+      "reason": null
+    },
+    {
+      "video_id": "r89K4CxFhhA",
+      "title": "Smash Pass: Hips HIGH 🥋 #shorts",
+      "weeks": [
+        3
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "missing",
+      "method": null,
+      "reason": "yt-dlp 자막 실패: android_vr: 자막 파일 없음 / default: 자막 파일 없음 | whisper 실패: whisper 결과 비어 있음"
+    },
+    {
+      "video_id": "VJv3GCAGPWQ",
+      "title": "[달인콕tv]초등학생 선수의 점프 스매쉬 #shorts",
+      "weeks": [
+        3
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "missing",
+      "method": null,
+      "reason": "yt-dlp 자막 실패: android_vr: ERROR: Unable to download video subtitles for 'en-orig': HTTP Error 429: Too Many Requests / default: ERROR: Unable to download video subtitles for 'ko': HTTP Error 429: Too Many Requests | whisper 실패: whisper 결과 비어 있음"
+    },
+    {
+      "video_id": "m9ic_XroRqU",
+      "title": "장지수 : 스매쉬선수 늘화이팅 #smash",
+      "weeks": [
+        3
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "saved",
+      "method": "faster-whisper-small(ko)",
+      "reason": null
+    },
+    {
+      "video_id": "vxhcoZBTeMg",
+      "title": "#shorts 귀가 시원해지는 불꽃 스매쉬🔥",
+      "weeks": [
+        3
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "missing",
+      "method": null,
+      "reason": "yt-dlp 자막 실패: android_vr: 자막 파일 없음 / default: 자막 파일 없음 | whisper 실패: whisper 결과 비어 있음"
+    },
+    {
+      "video_id": "fdpgSKA5y6Y",
+      "title": "각도 스매쉬📐#badminton #badmintonlovers #쇼츠 #트레이닝복 #sports #요넥스 #배드민턴 #스매시 #smash #attack #power #yonex",
+      "weeks": [
+        3
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "missing",
+      "method": null,
+      "reason": "yt-dlp 자막 실패: android_vr: 자막 파일 없음 / default: 자막 파일 없음 | whisper 실패: whisper 결과 비어 있음"
+    },
+    {
+      "video_id": "bduedHI6FPQ",
+      "title": "The smash pass that CRUSHES half guard 🥋 #shorts",
+      "weeks": [
+        3
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "saved",
+      "method": "faster-whisper-small(en)",
+      "reason": null
+    },
+    {
+      "video_id": "d-LxiGpBvfg",
+      "title": "HOW TO SMASH PASS IN NO GI",
+      "weeks": [
+        4
+      ],
+      "roles": [
+        "main"
+      ],
+      "status": "saved",
+      "method": "faster-whisper-small(en)",
+      "reason": null
+    },
+    {
+      "video_id": "heO2K0OMQNk",
+      "title": "Smash Pass drill",
+      "weeks": [
+        4
+      ],
+      "roles": [
+        "reference"
+      ],
+      "status": "saved",
+      "method": "faster-whisper-small(en)",
+      "reason": null
+    },
+    {
+      "video_id": "ilT5WVZUBq4",
+      "title": "BJJ Guard Pass - Guard Pass movement drill & Smash Pass - for BJJ and MMA",
+      "weeks": [
+        4
+      ],
+      "roles": [
+        "reference"
+      ],
+      "status": "saved",
+      "method": "faster-whisper-small(en)",
+      "reason": null
+    },
+    {
+      "video_id": "dEy360YBNwo",
+      "title": "Complete Guide To Side Smash Pass Into Dope Mount (NOGI BJJ)",
+      "weeks": [
+        4
+      ],
+      "roles": [
+        "reference"
+      ],
+      "status": "saved",
+      "method": "faster-whisper-small(en)",
+      "reason": null
+    },
+    {
+      "video_id": "wZuYiR8SLWI",
+      "title": "The Unstoppable Smash Pass Flattening Shields",
+      "weeks": [
+        4
+      ],
+      "roles": [
+        "principle"
+      ],
+      "status": "saved",
+      "method": "yt-dlp-captions(android_vr,en-orig)",
+      "reason": null
+    },
+    {
+      "video_id": "ISHxUV8QUHA",
+      "title": "Rafael Lovato Jr  - Side Smash Pass from BJJ Library Seminar",
+      "weeks": [
+        4
+      ],
+      "roles": [
+        "principle"
+      ],
+      "status": "saved",
+      "method": "yt-dlp-captions(android_vr,en-orig)",
+      "reason": null
+    },
+    {
+      "video_id": "Vg-SrkZdhGU",
+      "title": "Half guard body lock smash pass",
+      "weeks": [
+        4
+      ],
+      "roles": [
+        "principle"
+      ],
+      "status": "saved",
+      "method": "yt-dlp-captions(android_vr,en-orig)",
+      "reason": null
+    },
+    {
+      "video_id": "qxmesBNzPAM",
+      "title": "Smash Pass - Part 2••#bjj #jiujitsu #ufcbjj #smashpass #guardpass",
+      "weeks": [
+        4
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "saved",
+      "method": "yt-dlp-captions(android_vr,en-orig)",
+      "reason": null
+    },
+    {
+      "video_id": "KgXqxmvf1lI",
+      "title": "Smash Pass to Truck to the Back",
+      "weeks": [
+        4
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "missing",
+      "method": null,
+      "reason": "yt-dlp 자막 실패: android_vr: 자막 파일 없음 / default: 자막 파일 없음 | whisper 실패: whisper 결과 비어 있음"
+    },
+    {
+      "video_id": "4_8VDIeB9rg",
+      "title": "The Unstoppable Smash Pass Flattening Shields",
+      "weeks": [
+        4
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "saved",
+      "method": "yt-dlp-captions(android_vr,en-orig)",
+      "reason": null
+    },
+    {
+      "video_id": "u5hrFOWwnlg",
+      "title": "The Unstoppable Smash Pass Flattening Knee Shields",
+      "weeks": [
+        4
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "saved",
+      "method": "yt-dlp-captions(android_vr,en-orig)",
+      "reason": null
+    },
+    {
+      "video_id": "p6iJJFsFdiY",
+      "title": "The Unstoppable Over Under Smash Passing Guards",
+      "weeks": [
+        4
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "saved",
+      "method": "yt-dlp-captions(android_vr,en-orig)",
+      "reason": null
+    },
+    {
+      "video_id": "ePSHdwoJqIA",
+      "title": "Smash Pass #guardpass #bjj #jiujitsu",
+      "weeks": [
+        4
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "saved",
+      "method": "yt-dlp-captions(default,en-orig)",
+      "reason": null
+    },
+    {
+      "video_id": "Dq2OOQrfjvE",
+      "title": "Smash Pass from Headquarters #bjj #jiujitsu #mma #grappling # #martialarts #guardpass #smashpass",
+      "weeks": [
+        4
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "saved",
+      "method": "faster-whisper-small(en)",
+      "reason": null
+    },
+    {
+      "video_id": "1hR9UV58uGw",
+      "title": "BJJ No Gi Smash Pass",
+      "weeks": [
+        4
+      ],
+      "roles": [
+        "short"
+      ],
+      "status": "saved",
+      "method": "yt-dlp-captions(default,en-orig)",
+      "reason": null
+    }
+  ]
+}
