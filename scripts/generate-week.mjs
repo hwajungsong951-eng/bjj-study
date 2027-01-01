@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { requestCurriculum } from './opencode-chat.mjs';
 import { readLearningChannels, learningPromptContext, learningPromptRules } from './learning-channels.mjs';
 import { fetchVideoEvidence, isRealShort } from './youtube-evidence.mjs';
+import { collectWeekTranscripts } from './transcripts.mjs';
 import { stageForWeek, buildDraftMessages, buildJudgeReviseMessages, goldExample } from './prompts.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -1215,13 +1216,37 @@ async function main() {
     }
   }
 
+  // 메인·참고·멤버십 영상의 자막을 모아 초안과 심사 프롬프트에 넣습니다.
+  const referenceIds = (input.videos || []).slice(1).map((v) => v.video_id).filter(Boolean);
+  const membershipId = chosenMembership?.video_id || (String(chosenMembership?.url || '').match(/[?&]v=([\w-]{11})/) || [])[1] || null;
+  let transcripts;
+  try {
+    transcripts = await collectWeekTranscripts({ mainId: input.videos?.[0]?.video_id, referenceIds, membershipId });
+  } catch (error) {
+    console.error('[자막] 수집 중 오류, 자막 없이 계속합니다: ' + error.message);
+    transcripts = { main: { available: false, note: error.message }, references: [], membership: null, main_missing: true };
+  }
+  const captionStatus = {
+    main: transcripts.main?.available ? transcripts.main.method : 'none',
+    references: (transcripts.references || []).map((t) => t.video_id + ':' + (t.available ? t.method : 'none')),
+    membership: transcripts.membership ? transcripts.membership.method : 'none',
+    main_missing: Boolean(transcripts.main_missing)
+  };
+  console.error('[자막] ' + weekNumber + '주차 결과: ' + JSON.stringify(captionStatus));
+
   const evidence = {
     video_id: input.videos?.[0]?.video_id,
     title: mainEvidence.title || input.videos?.[0]?.title,
     duration: input.videos?.[0]?.duration,
     description: String(mainEvidence.description || input.videos?.[0]?.description_snippet || '').slice(0, 1500),
     chapters: mainEvidence.chapters,
-    transcript: mainEvidence.transcript ? mainEvidence.transcript.slice(0, 6000) : '(자막 없음. 제목·설명·챕터만 근거로 쓰세요.)'
+    transcript: transcripts.main?.available
+      ? transcripts.main.transcript
+      : (mainEvidence.transcript ? mainEvidence.transcript.slice(0, 6000) : '(메인 영상 자막 없음. 제목·설명·챕터만 근거로 쓰고, 장면 시간을 지어내지 마세요.)'),
+    transcript_method: transcripts.main?.available ? transcripts.main.method : (mainEvidence.transcript ? 'watch-page-captions' : 'none'),
+    caption_warning: (transcripts.main?.available || mainEvidence.transcript) ? undefined : '이 주차는 메인 영상 자막 없이 작성됩니다. 최종 검토에서 자막을 따로 확인해야 합니다.',
+    reference_transcripts: (transcripts.references || []).map((t) => ({ video_id: t.video_id, available: t.available, method: t.method, transcript: t.available ? t.transcript : '(자막 없음)' })),
+    membership_transcript: transcripts.membership ? { video_id: transcripts.membership.video_id, available: transcripts.membership.available, method: transcripts.membership.method, transcript: transcripts.membership.available ? transcripts.membership.transcript : '(' + (transcripts.membership.note || '자막 없음') + ')' } : null
   };
   const draftInput = {
     week: { week_number: weekNumber, subtopic: input.subtopic, tags: input.tags },
@@ -1293,6 +1318,14 @@ async function main() {
     console.error(weekNumber + '주차 코드 검사 통과 → 심사·수정 생략');
   }
   if (issues.length) console.error(weekNumber + '주차 남은 문제(최종 수정 단계에서 확인): ' + issues.join(' | '));
+  week.caption_review = {
+    main_captions: !captionStatus.main_missing || Boolean(mainEvidence.transcript),
+    main_method: evidence.transcript_method,
+    references: captionStatus.references,
+    membership: captionStatus.membership,
+    note: (!captionStatus.main_missing || mainEvidence.transcript) ? '메인 영상 자막을 초안에 사용했습니다.' : '메인 영상 자막 없음 — 최종 검토에서 자막·장면을 직접 확인하세요.'
+  };
+  if (!week.caption_review.main_captions) console.error('::warning::' + weekNumber + '주차 초안은 메인 영상 자막 없이 작성되었습니다.');
   console.error(weekNumber + '주차 모델 호출: 초안 ' + calls.draft + '회 · 심사·수정 ' + calls.judge_revise + '회');
 
   if (args['dry-run']) {

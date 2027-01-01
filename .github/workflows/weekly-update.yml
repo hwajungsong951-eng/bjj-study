@@ -64,7 +64,7 @@ jobs:
     needs: validate
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 90
     env:
       OPENCODE_GO_API_KEY: ${{ secrets.OPENCODE_GO_API_KEY }}
       OPENCODE_GO_BASE_URL: ${{ secrets.OPENCODE_GO_BASE_URL }}
@@ -78,6 +78,20 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Install caption tools (yt-dlp, ffmpeg, faster-whisper)
+        shell: bash
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python3 -m pip install --quiet --upgrade yt-dlp faster-whisper
+          yt-dlp --version
+          python3 -c "import faster_whisper; print('faster-whisper', faster_whisper.__version__)"
+
+      - name: Cache Whisper model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: faster-whisper-small-v1
+
       - name: Run monthly batch or single week generation
         shell: bash
         env:
@@ -85,10 +99,15 @@ jobs:
           INPUT_WEEK: ${{ inputs.week }}
           INPUT_FORCE: ${{ inputs.force }}
           BJJ_COMMIT_EACH_WEEK: "1"
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
         run: |
           FORCE_ARGS=()
           if [[ "$INPUT_FORCE" == "true" ]]; then FORCE_ARGS=(--force); fi
           if [[ -n "$INPUT_WEEK" && -n "$INPUT_MONTH" ]]; then
+            if [[ ! -f "data/months/${INPUT_MONTH}.json" ]]; then
+              echo "${INPUT_MONTH} 월 파일이 없어 월간 뼈대(기술 선정·개요·목표·셀프 테스트·멤버십 핵심)만 먼저 만듭니다."
+              node scripts/generate-month.mjs --month "$INPUT_MONTH" --skeleton-only
+            fi
             node scripts/discover-week-input.mjs --month "$INPUT_MONTH" --week "$INPUT_WEEK" --output "scripts/inputs/${INPUT_MONTH}-w${INPUT_WEEK}.json" "${FORCE_ARGS[@]}"
             node scripts/generate-week.mjs --month "$INPUT_MONTH" --week "$INPUT_WEEK"
           elif [[ -n "$INPUT_MONTH" ]]; then

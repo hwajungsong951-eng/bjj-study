@@ -16,3 +16,6 @@ Thumbs.db
 *.log
 scripts/inputs/*.json
 data/roadmaps/local-*.json
+
+# Transcript cache
+.cache/

@@ -52,12 +52,13 @@ function loadEnv() {
 }
 
 function parseArgs(argv) {
-  const args = { month: null, force: false, dryRun: false };
+  const args = { month: null, force: false, dryRun: false, skeletonOnly: false };
   for (let i = 2; i < argv.length; i += 1) {
     const token = argv[i];
     if (token === '--month') args.month = argv[++i];
     else if (token === '--force') args.force = true;
     else if (token === '--dry-run') args.dryRun = true;
+    else if (token === '--skeleton-only') args.skeletonOnly = true;
   }
   return args;
 }
@@ -475,6 +476,12 @@ async function main() {
     monthData = await createMonthSkeleton(targetMonth, index);
     await writeJSON(monthPath, monthData);
     await syncIndex(targetMonth);
+  }
+
+  if (args.skeletonOnly) {
+    await syncIndex(targetMonth);
+    console.log(targetMonth + ' 월간 뼈대만 준비했습니다 (주차 생성 없음). 기술: ' + monthData.technique?.name_ko);
+    return;
   }
 
   const targetWeeks = (monthData.weeks || []).filter((w) => args.force || w.status === 'planned');
