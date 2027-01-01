@@ -552,7 +552,7 @@ function commitWeek(monthId, weekNumber) {
   const git = (args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' });
   try {
     try { git(['config', 'user.name']); } catch { git(['config', 'user.name', 'github-actions[bot]']); git(['config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com']); }
-    git(['add', 'data/months/' + monthId + '.json', 'data/months/index.json']);
+    git(['add', 'data/months/' + monthId + '.json', 'data/months/index.json', 'data/inputs/' + monthId]);
     if (!git(['diff', '--cached', '--name-only']).trim()) return;
     git(['commit', '-m', 'Generate ' + monthId + ' week ' + weekNumber]);
     const branch = process.env.GITHUB_REF_NAME || git(['rev-parse', '--abbrev-ref', 'HEAD']).trim();
@@ -629,6 +629,7 @@ async function main() {
       await fs.mkdir(path.dirname(dest), { recursive: true });
       await fs.copyFile(path.join(ROOT, inputRel), dest);
       console.log(wNum + '주차 선정 저장: data/inputs/' + targetMonth + '/week-' + wNum + '.json');
+      commitWeek(targetMonth, wNum);
     }
     if (!args.dryRun) await syncIndex(targetMonth);
     console.log('Phase A 완료: ' + targetMonth + ' · 기술 ' + monthData.technique?.name_ko + ' · 다음 단계는 박스에서 자막을 받은 뒤 Phase B(초안)입니다.');

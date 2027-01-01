@@ -552,7 +552,11 @@ async function selectYouTube(queries, count, excluded, { excludeNoGi = false, ma
     }
   }
 
-  if (selected.length < count) throw new Error(`새 YouTube 영상을 ${count}개 찾지 못했습니다. (${selected.length}개)`);
+  if (selected.length < count && selected.length >= 8) {
+    console.error('YouTube 후보가 ' + selected.length + '개라 목표 ' + count + '개보다 적지만, 주간 영상과 원리 영상을 고를 수 있어 계속합니다.');
+  } else if (selected.length < count) {
+    throw new Error('새 YouTube 영상을 ' + count + '개 찾지 못했습니다. (' + selected.length + '개)');
+  }
   return selected;
 }
 
@@ -999,6 +1003,22 @@ async function main() {
 
   const technique = month.technique || {};
   const used = usedLinks(month);
+  const selectedDir = resolve(ROOT, 'data', 'inputs', monthId);
+  const savedSelections = [];
+  if (existsSync(selectedDir)) {
+    const fsSync = await import('node:fs');
+    for (const file of fsSync.readdirSync(selectedDir)) {
+      const m = file.match(/^week-(\d+)\.json$/);
+      if (!m || Number(m[1]) === weekNumber) continue;
+      try {
+        const saved = JSON.parse(fsSync.readFileSync(resolve(selectedDir, file), 'utf8'));
+        savedSelections.push(saved);
+        for (const video of saved.videos || []) if (video?.video_id) used.videos.add(video.video_id);
+        for (const video of saved.principle_videos || []) if (video?.video_id) used.videos.add(video.video_id);
+      } catch { /* ignore broken selection */ }
+    }
+  }
+  if (savedSelections.length) console.log('같은 달 Phase A 선정 ' + savedSelections.length + '개 주차의 영상은 다시 고르지 않습니다.');
   if (args.force) {
     const keep = new Set();
     for (const week of month.weeks || []) {
@@ -1186,6 +1206,9 @@ async function main() {
   for (const week of month.weeks || []) {
     if (args.force && Number(week.week_number) >= weekNumber) continue;
     for (const short of week.mat_briefing?.shorts || []) if (short?.video_id) previousShorts.add(short.video_id);
+  }
+  for (const saved of savedSelections) {
+    for (const short of saved.briefing_shorts || []) if (short?.video_id) previousShorts.add(short.video_id);
   }
   // 실제 Shorts만, 이전 주차와 겹치지 않게. 맞는 쇼츠가 없으면 비워 둔다.
   const briefingShorts = await discoverBriefingShorts(coreTopic, koreanTopic, learningChannels, weekNumber, previousShorts);
