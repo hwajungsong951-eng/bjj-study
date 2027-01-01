@@ -27,7 +27,8 @@ import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { normalizeLearningChannels } from './learning-channels.mjs';
 import { requestCurriculum } from './opencode-chat.mjs';
-import { curriculumStages, teachingStyleRules } from './teaching-style.mjs';
+import { curriculumStages, MONTH_SKELETON_SYSTEM } from './prompts.mjs';
+import { teachingStyleRules } from './teaching-style.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_MODEL = 'deepseek-v4.1-flash';
@@ -220,7 +221,9 @@ async function createMonthSkeleton(targetMonth, index) {
   const membershipVideos = await collectMembershipVideos();
   console.log(`멤버십 재생목록 영상 후보 ${membershipVideos.length}개 확인`);
 
-  const system = `당신은 도복(Gi)과 노기(No-Gi)를 함께 다루는 주짓수 월간 커리큘럼 설계자입니다.
+  const system = `${MONTH_SKELETON_SYSTEM}
+
+` + `당신은 도복(Gi)과 노기(No-Gi)를 함께 다루는 주짓수 월간 커리큘럼 설계자입니다.
 학습자가 한 달 동안 연습할 기술 1개를 고르고, 4주 커리큘럼의 뼈대와 월말 셀프 테스트를 만듭니다.
 
 규칙:
@@ -430,6 +433,27 @@ function publishedCount(month) {
   return (month.weeks || []).filter((w) => w.status === 'published').length;
 }
 
+/** 주차마다 저장하고 올립니다. 중간에 멈춰도 다음 실행은 공개된 주차를 건너뛰고 이어갑니다. */
+function commitWeek(monthId, weekNumber) {
+  if (process.env.BJJ_COMMIT_EACH_WEEK !== '1') {
+    console.log(weekNumber + '주차 저장됨 (주차별 커밋은 BJJ_COMMIT_EACH_WEEK=1일 때 실행)');
+    return;
+  }
+  const git = (args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' });
+  try {
+    try { git(['config', 'user.name']); } catch { git(['config', 'user.name', 'github-actions[bot]']); git(['config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com']); }
+    git(['add', 'data/months/' + monthId + '.json', 'data/months/index.json']);
+    if (!git(['diff', '--cached', '--name-only']).trim()) return;
+    git(['commit', '-m', 'Generate ' + monthId + ' week ' + weekNumber]);
+    const branch = process.env.GITHUB_REF_NAME || git(['rev-parse', '--abbrev-ref', 'HEAD']).trim();
+    git(['pull', '--rebase', 'origin', branch]);
+    git(['push', 'origin', 'HEAD:' + branch]);
+    console.log(weekNumber + '주차 커밋·푸시 완료');
+  } catch (error) {
+    console.error(weekNumber + '주차 커밋 경고: ' + error.message);
+  }
+}
+
 async function main() {
   loadEnv();
   const args = parseArgs(process.argv);
@@ -470,6 +494,7 @@ async function main() {
       runNode('scripts/discover-week-input.mjs', ['--month', targetMonth, '--week', wNum, '--output', inputRel, ...(args.force ? ['--force'] : [])]);
       console.log(`--- [${targetMonth} ${wNum}주차] 학습 노트·브리핑·근력 루틴 생성 ---`);
       runNode('scripts/generate-week.mjs', ['--month', targetMonth, '--week', wNum]);
+      commitWeek(targetMonth, wNum);
     }
   }
 

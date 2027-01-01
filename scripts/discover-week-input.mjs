@@ -1184,8 +1184,9 @@ async function main() {
     video_id: item.video_id || '',
     playlist_title: item.playlist_title || ''
   }));
+  // 영상 선택은 코드가 합니다. 참고 영상 모델 점검은 호출하지 않습니다.
   try {
-    const checked = await checkReferencesWithModel({
+    const checked = null && await checkReferencesWithModel({
       weekNumber,
       coreTopic,
       koreanTopic,

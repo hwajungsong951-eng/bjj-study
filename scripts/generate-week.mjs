@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { requestCurriculum } from './opencode-chat.mjs';
 import { readLearningChannels, learningPromptContext, learningPromptRules } from './learning-channels.mjs';
 import { fetchVideoEvidence, isRealShort } from './youtube-evidence.mjs';
-import { teachingStyleRules, actionGuideSchema, matBriefingSchema, conditioningProgramSchema, stageForWeek } from './teaching-style.mjs';
+import { stageForWeek, buildDraftMessages, buildJudgeReviseMessages, goldExample } from './prompts.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_BASE_URL = 'https://opencode.ai/zen/go/v1';
@@ -329,7 +329,10 @@ function normalizeBriefing(value, inputShorts = [], inputMembership = []) {
   ['goal', 'mental_picture', 'entry_gi', 'entry_nogi', 'key_detail', 'sparring_cue'].forEach((key) => {
     if (typeof value[key] === 'string' && value[key].trim()) out[key] = value[key].trim();
   });
-  const flowSteps = strings(value.flow_steps).slice(0, 4);
+  for (const key of ['shorts_cue', 'membership_watch_focus']) {
+    if (typeof value[key] === 'string' && value[key].trim()) out[key] = value[key].trim();
+  }
+  const flowSteps = strings(value.flow_steps).slice(0, 8);
   if (flowSteps.length) out.flow_steps = flowSteps;
 
   // Only allow verified shorts from inputShorts (prevent hallucinated IDs)
@@ -442,7 +445,7 @@ function mergeWeek(result, input, monthId, weekNumber) {
       language: video.language || '영어',
       duration: video.duration || '–',
       url: video.url,
-      timestamps: preferChapterTimestamps(generated.timestamps, video.timestamps),
+      timestamps: preferChapterTimestamps(generated.timestamps || generated.timestamp_labels, video.timestamps),
       reason: typeof generated.reason === 'string' && generated.reason.trim()
         ? generated.reason.trim()
         : '이번 주 주제와 직접 연결되는 핵심 영상입니다.',
@@ -603,7 +606,7 @@ function benchmarkWeek(weekNumber) {
   }
 }
 
-function mechanicalIssues(week) {
+function mechanicalIssues(week, input = {}) {
   const issues = [];
   const steps = week.action_guide?.steps || [];
   steps.forEach((step, index) => {
@@ -627,6 +630,26 @@ function mechanicalIssues(week) {
     if (!/스프로울|당김|끌어/.test(cond)) issues.push('컨디셔닝에 스프로울·다리 당김 동작이 없습니다.');
     if (!/목|자세/.test(cond)) issues.push('컨디셔닝에 목·자세 유지 운동이 없습니다.');
   }
+  const guideText = [week.action_guide?.start, ...(week.action_guide?.steps || []).map((st) => st.title + ' ' + st.text)].join(' ');
+  const left = (guideText.match(/왼쪽으로|왼쪽 방향/g) || []).length;
+  const right = (guideText.match(/오른쪽으로|오른쪽 방향/g) || []).length;
+  if (left && right) issues.push('동작 방향이 왼쪽(' + left + '회)과 오른쪽(' + right + '회)으로 섞여 있습니다. 다리를 끈 쪽 하나로 맞추세요.');
+  const lastStep = String((week.action_guide?.steps || []).at(-1)?.text || '') + ' ' + String((week.action_guide?.steps || []).at(-1)?.title || '');
+  if ((week.action_guide?.steps || []).length && !/사이드/.test(lastStep)) issues.push('마지막 단계가 사이드 컨트롤 마무리인지 확인하세요.');
+  if (/무릎 안쪽[^.]{0,30}(상체|몸)[^.]{0,12}(접|꺾)/.test(JSON.stringify(week))) issues.push('무릎 안쪽을 밀어 상체를 접는다는 설명이 있습니다. 무릎 안쪽 밀기는 다리가 서는 것을 막는 동작입니다.');
+  if (!week.mat_briefing?.mental_picture) issues.push('mat_briefing.mental_picture가 없습니다.');
+  if (!week.nogi_adaptation?.grip_swaps?.length) issues.push('nogi_adaptation.grip_swaps가 없습니다.');
+  const chapters = (input.videos?.[0]?.timestamps || []).filter((t) => t && stampKey(t.time) !== '0');
+  if (chapters.length) {
+    const flow = (week.mat_briefing?.flow_steps || []).join(' ');
+    const norm = (t) => String(t).trim().split(':').map((n) => String(Number(n))).join(':');
+    const flowNorm = flow.replace(/\b0+(\d)/g, '$1');
+    const hit = chapters.filter((c) => flowNorm.includes(norm(c.time))).length;
+    if (hit < Math.min(2, chapters.length)) issues.push('브리핑 flow_steps가 메인 영상 챕터 시간(' + chapters.map((c) => c.time).join(', ') + ')을 따르지 않습니다.');
+  }
+  const titles = [...(week.videos || []), ...(week.ai_summary?.principle_videos || []), ...(week.translated_sources || [])];
+  const english = titles.filter((t) => !hasHangul(t.title_ko));
+  if (english.length) issues.push('title_ko가 한국어가 아닌 항목 ' + english.length + '개: ' + english.map((t) => t.title).join(' / '));
   return issues;
 }
 
@@ -734,6 +757,68 @@ ${JSON.stringify(ctx.input.briefing_shorts || [], null, 2)}
   return current;
 }
 
+
+
+/** 코드가 이번 주 쇼츠 1개를 고릅니다: 검증된 실제 쇼츠 중 이전 주차에 쓰지 않은 첫 후보. */
+function pickBriefingShort(input, month) {
+  const used = new Set();
+  for (const w of month.weeks || []) {
+    if (Number(w.week_number) === Number(input.week_number)) continue;
+    for (const sh of w.mat_briefing?.shorts || []) if (sh?.video_id) used.add(sh.video_id);
+  }
+  const candidates = (Array.isArray(input.briefing_shorts) ? input.briefing_shorts : []).filter((s) => s?.video_id && s.is_real_short !== false);
+  return candidates.find((s) => !used.has(s.video_id)) || null;
+}
+
+/** 코드가 멤버십 과제를 고릅니다: selected_for_week 중 이전 주차에 쓰지 않은 영상, 없으면 첫 후보. */
+function pickMembership(input, month) {
+  const list = (Array.isArray(input.membership_candidates) ? input.membership_candidates : []).filter((m) => m?.url);
+  if (!list.length) return null;
+  const used = new Set();
+  for (const w of month.weeks || []) {
+    if (Number(w.week_number) === Number(input.week_number)) continue;
+    const id = w.mat_briefing?.membership_assignment?.video_id;
+    if (id) used.add(id);
+  }
+  const preferred = list.filter((m) => m.selected_for_week);
+  const pool = preferred.length ? preferred : list;
+  return pool.find((m) => !used.has(m.video_id)) || pool[0];
+}
+
+function assignBriefingShort(week, pick) {
+  week.mat_briefing = week.mat_briefing || {};
+  if (!pick) { delete week.mat_briefing.shorts; return week; }
+  const cue = typeof week.mat_briefing.shorts_cue === 'string' ? week.mat_briefing.shorts_cue.trim() : '';
+  delete week.mat_briefing.shorts_cue;
+  week.mat_briefing.shorts = [{
+    video_id: pick.video_id,
+    title: pick.title,
+    title_ko: hasHangul(pick.title_ko) ? pick.title_ko : (hasHangul(pick.title) ? pick.title : (pick.title_ko || pick.title)),
+    channel: pick.channel,
+    url: pick.url || ('https://www.youtube.com/shorts/' + pick.video_id),
+    duration: pick.duration || '',
+    is_membership: false,
+    ...(cue ? { cue } : {})
+  }];
+  return week;
+}
+
+function assignMembership(week, pick) {
+  if (!pick) return week;
+  week.mat_briefing = week.mat_briefing || {};
+  const focus = week.mat_briefing.membership_watch_focus || week.mat_briefing.membership_assignment?.watch_focus;
+  delete week.mat_briefing.membership_watch_focus;
+  week.mat_briefing.membership_assignment = {
+    ...(pick.video_id ? { video_id: pick.video_id } : {}),
+    title: pick.title,
+    channel: pick.channel || '김관장박사장',
+    url: pick.url,
+    is_membership: true,
+    exact_match: Boolean(pick.exact_match ?? false),
+    watch_focus: typeof focus === 'string' && focus.trim() ? focus.trim() : '이번 주 동작의 시작 자세, 고정, 끝나는 포지션 순서를 집중해서 확인하세요.'
+  };
+  return week;
+}
 
 function hasHangul(value) {
   return /[가-힣]/.test(String(value || ''));
@@ -1119,143 +1204,96 @@ async function main() {
     }))
   };
 
-  const system = `당신은 ${styleDomain} 학습 사이트의 한국어 수석 에디터이자 커리큘럼 설계자입니다.
-주어진 월간 기술, 이전 주차 누적 내용(previous_weeks), 이번 주차 주제, 4개 유튜브 영상 메타데이터(챕터/설명 포함), 3개 해외 원문을 바탕으로 1주차 수작업 노트 이상 수준의 한국어 학습 노트를 만듭니다.
-
-규칙:
-- 반드시 JSON 객체만 출력합니다. 설명, 마크다운, 코드 펜스는 쓰지 않습니다.
-- 원문에 없는 내용을 사실처럼 추가하지 않습니다. 번역은 주어진 original_text 범위 안에서 유료 강의 홍보·쿠폰·작성자 광고 문구를 걷어내고 순수 기술·전략 내용만 충실히 번역합니다.
-- BJJ 기술 용어는 자연스러운 한국어로 풀고 필요하면 영어 원어를 괄호로 병기합니다.
-${teachingStyleRules}
-- action_guide는 필수입니다. 시작 자세, 5~7개의 동작 단계, 상대 반응 3~4개, 가장 중요한 이유 1~2개를 작성하세요.
-- 학습자 프로필 — ${profileNotes}. 이 수준·복장·성향에 맞춰 난이도, 그립 용어, 예시, 스파링 미션을 조정합니다.${isGiOnly ? ' 도복(Gi) 기준이므로 노기 전용 표현(예: 카라 타이) 대신 깃(칼라)·소매·바지·라펠 그립을 중심으로 설명합니다.' : (!isNoGiPref ? ' 학습자는 도복(Gi)과 노기(No-Gi)를 병행합니다. 도복 그립(깃·소매·바지·라펠)을 기본으로 설명하되, 같은 원리를 노기에서 언더훅·칼라 타이·손목 컨트롤·헤드 포지션으로 옮기는 방법을 nogi_adaptation에 반드시 작성합니다.' : '')}
-- previous_weeks에 이미 다룬 기본 원리와 드릴을 반복하지 말고, 이번 주차 subtopic에 특화된 심화·대응·적용 관점으로 진전시킵니다.
-- 유튜브 video_id나 URL을 새로 만들지 않습니다. 입력에 있는 값만 사용합니다.
-- core_principles는 정확히 4개로 작성하고, principle_videos 입력 1~4번과 같은 개념 순서로 맞춥니다.
-${learningPromptRules(learning)}
-${learningPromptRules(learning) ? '- 학습 채널 활용 제안은 videos의 reason 또는 practice_program의 drills detail에 포함하세요.' : ''}
-
-출력 스키마:
-{
-  "subtopic": "주차 부제목",
-  "tags": ["태그 3~6개"],
-  "action_guide": ${JSON.stringify(actionGuideSchema, null, 2)},
-  "ai_summary": {
-    "core_principles": ["핵심 원리 4개 — 쉬운 말로 구체적인 신체 동작과 그 동작이 중요한 이유를 설명"],
-    "key_grips": ["주요 그립 3~4개 — '그립명 — 잡는 위치와 역할' 형식"],
-    "common_mistakes": ["흔한 실수 4개 — 구체적 실수 동작과 그로 인해 당하는 결과"],
-    "transition_links": [
-      {"from": "상대 반응/상황 (IF)", "to": "내 대응 기술/포지션 (THEN)", "note": "1. 내 첫 동작\n2. 다음 동작\n3. 마무리\n이유: 왜 통하는지 쉬운 설명"}
-    ],
-    "nogi_adaptation": {
-      "summary": "노기에서 같은 원리를 어떻게 구현하는지 1~2문장",
-      "grip_swaps": [{"gi": "도복 그립", "nogi": "대응하는 노기 컨트롤 — 역할"}],
-      "tips": ["노기 주의점 1~2개"]
-    }
-  },
-  "mat_briefing": ${JSON.stringify(matBriefingSchema, null, 2)},
-  "conditioning_program": ${JSON.stringify(conditioningProgramSchema, null, 2)},
-  "principle_videos": [
-    {
-      "principle_index": 1,
-      "title_ko": "핵심 동작이 드러나는 간결한 한국어 제목 (영어 원제 복붙·전화번호·광고 문구 금지)",
-      "start": 0,
-      "tags": ["영상 고유 태그 2~4개"]
-    }
-  ],
-  "practice_program": {
-    "id": "영문-케밥-id",
-    "title": "연습 프로그램 제목 (예: 니 실드 붕괴 12분 루틴)",
-    "duration_min": 12,
-    "drills": [
-      {"id": "drill-id", "title": "드릴명 · N분", "detail": "1. 시작 자세\n2. 손과 발의 움직임\n3. 마무리\n세트·횟수와 역할 교대\n확인: 몸으로 느껴야 할 점과 성공 기준"}
-    ],
-    "sparring_mission": "측정 가능한 횟수 목표(예: 5라운드 중 3회 이상)와 기록 기준을 포함한 1~2문장"
-  },
-  "videos": [
-    {
-      "video_id": "입력과 동일 (1번 영상은 메인 기준 영상, 2~4번은 참고 영상)",
-      "role": "main 또는 reference",
-      "reference_note": "참고 영상(2~4번)만 작성: 메인 영상에 어떤 보충 디테일·다른 각도·노기 변형을 더하는지 1줄",
-      "title_ko": "자연스러운 한국어 제목",
-      "reason": "영상에서 구체적으로 살펴볼 손·발·몸의 동작과 이번 주차 주제와의 연결 1~2문장",
-      "timestamps": [{"time": "0:00", "label": "한국어 구간 설명"}],
-      "tags": ["이 영상만의 고유 태그 2~4개 (주차 태그 단순 복붙 금지)"]
-    }
-  ],
-  "translated_sources": [
-    {
-      "original_url": "입력과 동일",
-      "title_ko": "자연스러운 한국어 제목",
-      "original_excerpt": "원문 핵심 영어 1~2문장 발췌",
-      "translation_ko": ["문단 1", "문단 2", "문단 3"],
-      "key_comments": [{"label": "짧은 라벨(핵심/그립/각도/대응/주의 등)", "text": "쉬운 말로 쓴 구체적인 연습 동작 또는 상대 반응별 대응"}],
-      "tags": ["이 원문만의 고유 태그 2~4개"]
-    }
-  ]
-}
-
-videos는 정확히 4개, principle_videos는 입력과 같은 4개, translated_sources는 정확히 3개, drills는 정확히 3개를 출력하세요.`;
-
-  const user = `다음 입력으로 ${monthId} ${weekNumber}주차 학습 노트를 만들어 주세요.
-
-${JSON.stringify(promptInput, null, 2)}
-
-품질 체크리스트 (1주차 수작업 수준 이상 기준):
-1. previous_weeks와 겹치는 일반론 반복을 피하고, 이번 주차 subtopic("${input.subtopic}")의 핵심 쟁점을 core_principles 4개와 drills 3개 중심에 두세요.
-2. core_principles 4개는 principle_videos 1~4번과 1:1로 순서와 주제가 일치해야 합니다.
-3. principle_videos의 title_ko는 반드시 간결한 한국어로 번역하세요(영어 원제 그대로 복사 금지). 입력 timestamps에 핵심 동작 시작 구간이 있으면 start(초 단위 정수)로 지정하세요.
-4. ai_summary.key_grips는 이번 주 기술에 실제로 쓰는 핵심 그립 3~4개를 "그립명 — 잡는 위치와 역할" 형식으로 작성하세요.
-5. practice_program은 총 12분 내외, 드릴 3개(제목에 " · N분" 표기, 합계 duration_min 일치), 측정 가능한 스파링 미션 1개로 구성하세요.
-6. videos의 timestamps는 입력에 추출된 타임스탬프가 2개 이상이면 핵심 2~5개 구간을 선별해 한국어로 다듬되 시간 값은 유지하세요.
-7. videos, principle_videos, translated_sources의 tags는 각 항목의 실제 내용에 맞게 서로 다른 고유 태그 2~4개를 부여하세요.
-8. translated_sources의 translation_ko는 광고/홍보 문구를 제외하고 원문의 기술적 핵심을 3~5문단으로 충실하게 번역하며, key_comments는 2~4개로 정리하세요.
-9. 메인 기준 영상은 videos[0]입니다. main_video_evidence의 제목·설명·챕터·자막을 장면 순서대로 따라가세요. 브리핑 flow_steps, mental_picture, action_guide.start와 steps는 그 메인 영상의 시작 자세, 그립, 동작 순서를 그대로 따라야 합니다. 다른 주차나 일반적인 순서를 재사용하지 마세요. 챕터가 있으면 각 브리핑 단계에 해당 챕터 시간(예: 0:21)을 적으세요.
-10. 이번 주 단계: ${stageForWeek(weekNumber).stage} — ${stageForWeek(weekNumber).focus}. 메인 영상이 보여주는 내용 안에서 이 단계에 맞게 쓰세요. 영상에 없는 장면을 지어내지 마세요.
-11. 좌우와 위/아래는 한 주 안에서 하나로 고정하세요. action_guide.start에 기준 방향을 밝히고, 모든 단계에서 같은 손·발·무릎·회전 방향을 쓰세요. 역학이 틀린 문장을 쓰지 마세요.
-12. 화면에는 단계의 title과 text만 보입니다. 각 step.text 안에 반드시 두 문장을 넣으세요. (1) "상대가 …하면 → …하세요." 형태의 반응. (2) "흔한 실수: … 고치기: …" 형태의 가장 흔한 실수 하나와 교정.
-13. 모든 한국어 설명은 '~합니다 / ~하세요' 존댓말로 끝내세요. '~한다 / ~된다' 평서형으로 끝내지 마세요.
-14. mat_briefing.shorts는 briefing_shorts 후보 중에서 이번 주 브리핑 장면과 실제로 맞는 실제 Shorts를 고르세요. 후보가 있으면 가장 가까운 쇼츠를 1개 넣으세요. 후보가 전혀 없을 때만 빈 배열로 두세요. 이전 주차 쇼츠를 반복하지 마세요.
-15. conditioning_program은 이번 달 기술의 실제 움직임에 맞추세요. 레그 드래그라면 고관절 가동성, 스프로울하며 다리를 끌어당기는 당김, 목·자세 유지를 워밍업과 근력에 각각 구체적으로 넣고 세트·횟수와 기술 동작과의 연결을 쓰세요.
-16. 김관장박사장 멤버십 등급은 주짓수정직원입니다. 주짓수정직원 등급 전용 영상도 시청할 수 있으므로 등급 때문에 제외하지 마세요.
-17. 품질 기준은 2026-12 수작업 주차입니다. 그보다 더 구체적이어야 합니다.`;
-
-  let week;
-  let model;
-  for (let attempt = 1; attempt <= 2; attempt += 1) {
-    const generated = await chat([
-      { role: 'system', content: system },
-      { role: 'user', content: user }
-    ]);
-    model = generated.model;
-    try {
-      const result = extractJSON(generated.content);
-      week = mergeWeek(result, input, monthId, weekNumber);
-      validateMerged(week);
-      const missing = [];
-      if (!week.mat_briefing?.mental_picture) missing.push('mat_briefing.mental_picture');
-      if (!week.action_guide?.steps?.length) missing.push('action_guide.steps');
-      if (!week.conditioning_program?.warmup?.length || !week.conditioning_program?.strength?.length) missing.push('conditioning_program');
-      if (!week.nogi_adaptation) missing.push('nogi_adaptation');
-      const preferredMembership = (input.membership_candidates || []).filter((m) => m.selected_for_week);
-      if (preferredMembership.length && !preferredMembership.some((m) => m.url === week.mat_briefing?.membership_assignment?.url)) {
-        missing.push('mat_briefing.membership_assignment (selected_for_week 영상 사용)');
-      }
-      if (missing.length) throw new Error('필수 학습 내용이 없습니다: ' + missing.join(', '));
-      break;
-    } catch (error) {
-      if (attempt === 2) throw error;
-      console.error(weekNumber + '주차 생성 결과 검증 실패, 다시 생성합니다: ' + error.message);
+  // 코드가 쇼츠와 멤버십 과제를 고릅니다. 모델은 글만 씁니다.
+  const chosenShort = pickBriefingShort(input, month);
+  input.briefing_shorts = chosenShort ? [chosenShort] : [];
+  const chosenMembership = pickMembership(input, month);
+  if (chosenMembership) {
+    input.membership_candidates = (input.membership_candidates || []).map((m) => ({ ...m, selected_for_week: m.url === chosenMembership.url }));
+    if (!input.membership_candidates.some((m) => m.url === chosenMembership.url)) {
+      input.membership_candidates.push({ ...chosenMembership, selected_for_week: true });
     }
   }
 
-  week = ensureBriefingShort(week, input);
-  week = await translateDisplayedTitles(week);
-  week = await judgeAndRevise(week, {
-    input, monthId, weekNumber, technique, mainEvidence
+  const evidence = {
+    video_id: input.videos?.[0]?.video_id,
+    title: mainEvidence.title || input.videos?.[0]?.title,
+    duration: input.videos?.[0]?.duration,
+    description: String(mainEvidence.description || input.videos?.[0]?.description_snippet || '').slice(0, 1500),
+    chapters: mainEvidence.chapters,
+    transcript: mainEvidence.transcript ? mainEvidence.transcript.slice(0, 6000) : '(자막 없음. 제목·설명·챕터만 근거로 쓰세요.)'
+  };
+  const draftInput = {
+    week: { week_number: weekNumber, subtopic: input.subtopic, tags: input.tags },
+    videos: promptInput.videos.map((v) => ({ video_id: v.video_id, title: v.title, channel: v.channel, duration: v.duration, timestamps: v.timestamps, description_snippet: String(v.description_snippet || '').slice(0, 500) })),
+    principle_videos: promptInput.principle_videos.map((v) => ({ principle_index: v.principle_index, video_id: v.video_id, title: v.title, channel: v.channel })),
+    briefing_short: chosenShort ? { video_id: chosenShort.video_id, title: chosenShort.title, description_snippet: String(chosenShort.description_snippet || '').slice(0, 300) } : null,
+    membership_assignment: chosenMembership ? { video_id: chosenMembership.video_id, title: chosenMembership.title } : null,
+    sources: promptInput.sources.map((src) => ({ ...src, original_text: String(src.original_text || '').slice(0, 5000) }))
+  };
+  const draftMessages = buildDraftMessages({
+    monthId, weekNumber, technique, profileNotes,
+    input: draftInput, previousWeeks, evidence
   });
-  week = ensureBriefingShort(week, input);
-  week = await translateDisplayedTitles(week);
+
+  if (args['prompt-preview']) {
+    const chars = draftMessages.reduce((n, m) => n + m.content.length, 0);
+    process.stdout.write(JSON.stringify({ model: process.env.OPENCODE_GO_MODEL || DEFAULT_MODEL, prompt_chars: chars, estimated_prompt_tokens: Math.round(chars / 2.2), messages: draftMessages }, null, 2) + '\n');
+    return;
+  }
+
+  const calls = { draft: 0, judge_revise: 0 };
+  const ask = async (messages) => {
+    if (args['mock-response']) {
+      const mock = JSON.parse(await readFile(resolve(ROOT, String(args['mock-response'])), 'utf8'));
+      const key = calls.draft === 0 ? 'draft' : 'judge_revise';
+      if (key === 'draft') calls.draft += 1; else calls.judge_revise += 1;
+      const payload = mock[key];
+      if (!payload) throw new Error('모의 응답에 ' + key + '가 없습니다.');
+      return { content: JSON.stringify(payload), model: 'mock' };
+    }
+    if (calls.draft === 0) calls.draft += 1; else calls.judge_revise += 1;
+    return chat(messages);
+  };
+
+  const finish = (w) => {
+    w = assignBriefingShort(w, chosenShort);
+    w = assignMembership(w, chosenMembership);
+    return w;
+  };
+  const check = (w) => {
+    const issues = mechanicalIssues(w, input);
+    return issues;
+  };
+
+  // 초안 1회.
+  let week;
+  const generatedDraft = await ask(draftMessages);
+  const model = generatedDraft.model;
+  week = finish(mergeWeek(extractJSON(generatedDraft.content), input, monthId, weekNumber));
+  validateMerged(week);
+
+  // 코드 검사에서 문제가 있을 때만 심사·수정 1회.
+  let issues = check(week);
+  if (issues.length) {
+    console.error(weekNumber + '주차 코드 검사 문제 ' + issues.length + '개 → 심사·수정 1회: ' + issues.join(' | '));
+    try {
+      const generated = await ask(buildJudgeReviseMessages({ monthId, weekNumber, draft: week, issues, evidence, benchmark: goldExample(weekNumber) }));
+      const parsed = extractJSON(generated.content);
+      const revisedSource = parsed.week && typeof parsed.week === 'object' ? parsed.week : parsed;
+      const revised = finish(mergeWeek(revisedSource, input, monthId, weekNumber));
+      validateMerged(revised);
+      const after = check(revised);
+      if (after.length <= issues.length) week = revised;
+      issues = check(week);
+    } catch (error) {
+      console.error(weekNumber + '주차 심사·수정 실패, 초안을 유지합니다: ' + error.message);
+    }
+  } else {
+    console.error(weekNumber + '주차 코드 검사 통과 → 심사·수정 생략');
+  }
+  if (issues.length) console.error(weekNumber + '주차 남은 문제(최종 수정 단계에서 확인): ' + issues.join(' | '));
+  console.error(weekNumber + '주차 모델 호출: 초안 ' + calls.draft + '회 · 심사·수정 ' + calls.judge_revise + '회');
 
   if (args['dry-run']) {
     process.stdout.write(`${JSON.stringify(week, null, 2)}\n`);

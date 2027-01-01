@@ -1,0 +1,174 @@
+// 월간·주간 생성 프롬프트 모음 (DeepSeek Flash 기준).
+// 영상·쇼츠·타임스탬프·멤버십 과제 선택은 코드가 하고, 모델은 글만 씁니다.
+// 호출 수: 주차마다 초안 1회 + (코드 검사에서 문제가 있을 때만) 심사·수정 1회.
+
+import { readFileSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+export const curriculumStages = [
+  { week: 1, stage: '베이직', label: '1주차 · 베이직', focus: '기술 전체 흐름: 시작 자세 → 핵심 경로 → 사이드 컨트롤 마무리' },
+  { week: 2, stage: '디테일', label: '2주차 · 디테일', focus: '성공률을 가르는 그립, 무릎·다리 고정, 발 위치, 압박 디테일' },
+  { week: 3, stage: '심화', label: '3주차 · 심화', focus: '상대의 주요 방어(니 쉴드·프레임 등)를 이 기술로 넘어가는 방법과 전환' },
+  { week: 4, stage: '연습 및 롤링', label: '4주차 · 연습 및 롤링', focus: '드릴, 상대 반응별 문제 해결, 노기 통합, 저항 있는 스파링 적용' }
+];
+
+export function stageForWeek(weekNumber) {
+  return curriculumStages.find((s) => s.week === Number(weekNumber)) || curriculumStages[3];
+}
+
+export const SYSTEM_ROLE = `당신은 블루벨트 0그랄 학습자(도복·노기 병행)를 위한 주짓수 학습 노트를 쓰는 한국어 코치입니다.
+JSON 객체 하나만 출력합니다. 설명, 마크다운, 코드 펜스는 쓰지 않습니다.
+입력으로 받은 영상·원문·챕터·자막에 있는 내용만 근거로 씁니다. 영상 ID, URL, 장면, 시간을 지어내지 않습니다.`;
+
+export const MECHANICS_RULES = `역학 규칙:
+1. 좌우는 한 주 안에서 하나로 고정합니다. action_guide.start에 "어느 손으로 상대 어느 다리를 잡아 내 어느 쪽으로 끄는지"를 밝히고, 모든 단계에서 같은 손·발·방향을 씁니다.
+2. 다리를 끌어 넘긴 쪽과 내가 넘어가는 쪽은 같은 쪽입니다. 방향이 서로 반대가 되면 오류입니다.
+3. 패스의 끝은 사이드 컨트롤입니다. 마운트와 섞지 않습니다.
+4. 무릎 안쪽을 미는 동작은 상대 다리가 다시 서는 것을 막는 동작입니다. "무릎 안쪽을 밀어 상체를 접는다/꺾는다"라고 쓰지 않습니다. 상체는 가슴 압박, 벨트·깃, 어깨·머리 컨트롤로 눕힙니다.
+5. 메인 영상의 챕터 순서를 따릅니다. 챕터가 없으면 설명에 적힌 순서만 쓰고, 장면 시간을 지어내지 않습니다.`;
+
+export const WRITING_RULES = `작성 규칙:
+- 중학생에게 설명하듯 쉽고 정확한 존댓말(~합니다/~하세요)로 씁니다. ~한다/~된다/~해요 말투는 쓰지 않습니다.
+- action_guide.steps는 5~6개입니다. 각 step.text 안에 두 가지를 반드시 넣습니다: "상대가 …하면 → …하세요." 그리고 "흔한 실수: … 고치기: …".
+- mat_briefing.flow_steps는 메인 영상 챕터 순서대로 쓰고, 각 항목 앞에 챕터 시간(예: 0:56)을 적습니다. 챕터가 없으면 "대략"이라고 적습니다.
+- mat_briefing.mental_picture는 시작 → 이동 → 끝 자세를 신체 위치로 그립니다.
+- conditioning_program은 이번 달 기술의 움직임에 맞춘 몸풀기와 근력운동을 세트·횟수·목적과 함께 씁니다.
+- nogi_adaptation은 도복 그립을 노기에서 무엇으로 바꾸는지 씁니다.
+- 모든 영상·원문 제목의 title_ko는 자연스러운 한국어로 씁니다. 영어 원제를 그대로 두지 않습니다.
+- 번역은 원문에 있는 기술 내용만 옮기고 광고 문구는 뺍니다.`;
+
+export const RUBRIC = `심사 기준 (하나라도 어기면 고칩니다):
+1. 브리핑과 단계가 메인 영상 챕터·설명·자막의 순서와 맞는가.
+2. 좌우·방향이 처음부터 끝까지 일관되고, 마무리가 사이드 컨트롤인가.
+3. 모든 단계에 상대 반응과 대응, 흔한 실수와 고치는 법이 있는가.
+4. 이번 주 단계(베이직/디테일/심화/연습 및 롤링)에 맞는가.
+5. 존댓말인가, title_ko가 모두 한국어인가.
+6. 12월 기준 예시보다 구체적인가.`;
+
+export const OUTPUT_SCHEMA = {
+  subtopic: '주차 부제목',
+  tags: ['태그 3~6개'],
+  action_guide: {
+    reference_video_title: '메인 영상 제목 (채널명)',
+    start: '시작 자세와 좌우 기준',
+    steps: [{ title: '1단계 · 짧은 제목 (챕터 시간)', text: '동작 설명. 상대가 …하면 → …하세요. 흔한 실수: … 고치기: …' }],
+    reactions: [{ if: '상대 반응', then: '1. … 2. … 3. …', why: '이유' }],
+    most_important: ['핵심 1~2개']
+  },
+  ai_summary: {
+    core_principles: ['핵심 원리 4개'],
+    key_grips: ['그립명 — 잡는 위치와 역할 (3~4개)'],
+    common_mistakes: ['흔한 실수 4개'],
+    transition_links: [{ from: '상황', to: '대응', note: '순서와 이유' }]
+  },
+  nogi_adaptation: {
+    summary: '노기에서 같은 원리 1~2문장',
+    grip_swaps: [{ gi: '도복 그립', nogi: '노기 컨트롤' }],
+    tips: ['노기 주의점 1~2개']
+  },
+  mat_briefing: {
+    goal: '이번 주 한 줄 목표',
+    mental_picture: '시작 → 이동 → 끝 자세',
+    flow_steps: ['① 챕터 시간 · 장면 한 줄'],
+    entry_gi: '도복 진입 한 줄',
+    entry_nogi: '노기 진입 한 줄',
+    key_detail: '가장 중요한 디테일 한 줄',
+    sparring_cue: '측정 가능한 스파링 목표 한 줄',
+    shorts_cue: '입력의 쇼츠에서 볼 장면 한 줄 (쇼츠가 없으면 빈 문자열)',
+    membership_watch_focus: '멤버십 과제 영상에서 집중해서 볼 점 한 줄'
+  },
+  conditioning_program: {
+    title: '제목',
+    warmup: [{ name: '동작', prescription: '세트·횟수', purpose: '기술과의 연결' }],
+    strength: [{ name: '운동', prescription: '세트·횟수·휴식', purpose: '기술과의 연결' }],
+    recovery_tip: '회복 한 줄'
+  },
+  practice_program: {
+    title: '연습 프로그램 제목',
+    duration_min: 12,
+    drills: [{ title: '드릴명 · N분', detail: '시작, 동작, 마무리, 세트, 확인 기준' }],
+    sparring_mission: '측정 가능한 목표'
+  },
+  principle_videos: [{ principle_index: 1, title_ko: '한국어 제목' }],
+  videos: [{ video_id: '입력과 동일', title_ko: '한국어 제목', reference_note: '참고 영상만: 보충 내용 한 줄', reason: '볼 점 1~2문장', timestamp_labels: [{ time: '입력 챕터 시간', label: '한국어 구간 설명' }] }],
+  translated_sources: [{ original_url: '입력과 동일', title_ko: '한국어 제목', original_excerpt: '원문 1~2문장', translation_ko: ['문단 1', '문단 2', '문단 3'], key_comments: [{ label: '라벨', text: '연습 포인트' }] }]
+};
+
+let goldCache = null;
+/** Trimmed December gold example: structure and depth only, to save tokens. */
+export function goldExample(weekNumber) {
+  if (!goldCache) {
+    try { goldCache = JSON.parse(readFileSync(resolve(ROOT, 'data/months/2026-12.json'), 'utf8')); } catch { goldCache = { weeks: [] }; }
+  }
+  const w = (goldCache.weeks || []).find((x) => Number(x.week_number) === Number(weekNumber)) || goldCache.weeks?.[0];
+  if (!w) return null;
+  const cut = (s, n) => (typeof s === 'string' && s.length > n ? s.slice(0, n) + '…' : s);
+  const step = w.action_guide?.steps?.[1] || w.action_guide?.steps?.[0] || {};
+  return {
+    note: '2026-12 수작업 기준 예시(일부). 깊이와 말투의 기준이며, 단계별 반응·실수 형식은 작성 규칙을 따릅니다.',
+    subtopic: w.subtopic,
+    mat_briefing: {
+      goal: w.mat_briefing?.goal,
+      flow_steps: w.mat_briefing?.flow_steps,
+      key_detail: w.mat_briefing?.key_detail,
+      mental_picture: w.mat_briefing?.mental_picture
+    },
+    action_guide: {
+      start: cut(w.action_guide?.start, 220),
+      step_example: { title: step.title, text: step.text },
+      reaction_example: w.action_guide?.reactions?.[0],
+      most_important: w.action_guide?.most_important
+    },
+    conditioning_example: w.conditioning_program?.strength?.[0],
+    nogi_example: w.nogi_adaptation?.grip_swaps?.[0]
+  };
+}
+
+function stageLine(weekNumber) {
+  const s = stageForWeek(weekNumber);
+  return `이번 주 단계: ${s.label} — ${s.focus}`;
+}
+
+export function buildDraftMessages({ monthId, weekNumber, technique, profileNotes, input, previousWeeks, evidence }) {
+  const system = [SYSTEM_ROLE, MECHANICS_RULES, WRITING_RULES, `학습자: ${profileNotes}`].join('\n\n');
+  const user = [
+    `${monthId} ${weekNumber}주차 학습 노트를 작성하세요. 이번 달 기술: ${technique?.name_ko} (${technique?.name_en}).`,
+    stageLine(weekNumber),
+    '출력 스키마:',
+    JSON.stringify(OUTPUT_SCHEMA),
+    '12월 기준 예시:',
+    JSON.stringify(goldExample(weekNumber)),
+    '이전 주차 요약(반복하지 마세요):',
+    JSON.stringify(previousWeeks || []),
+    '입력(영상·쇼츠·멤버십·원문은 코드가 이미 골랐습니다. 영상과 쇼츠를 바꾸지 마세요):',
+    JSON.stringify(input),
+    '메인 영상 근거(챕터·설명·자막):',
+    JSON.stringify(evidence)
+  ].join('\n');
+  return [{ role: 'system', content: system }, { role: 'user', content: user }];
+}
+
+export function buildJudgeReviseMessages({ monthId, weekNumber, draft, issues, evidence, benchmark }) {
+  const system = [SYSTEM_ROLE, MECHANICS_RULES, WRITING_RULES, RUBRIC].join('\n\n');
+  const user = [
+    `${monthId} ${weekNumber}주차 초안을 심사하고, 문제가 있으면 고친 전체 주차를 돌려주세요.`,
+    stageLine(weekNumber),
+    '코드 검사에서 찾은 문제:',
+    JSON.stringify(issues),
+    '메인 영상 근거:',
+    JSON.stringify(evidence),
+    '12월 기준 예시:',
+    JSON.stringify(benchmark ?? goldExample(weekNumber)),
+    '초안:',
+    JSON.stringify(draft),
+    '출력 형식: {"errors":["남은 문제"], "week": 초안과 같은 구조의 전체 주차}. 문제가 없으면 week에 초안을 그대로 넣습니다.'
+  ].join('\n');
+  return [{ role: 'system', content: system }, { role: 'user', content: user }];
+}
+
+export const MONTH_SKELETON_SYSTEM = `당신은 주짓수 월간 커리큘럼 설계자입니다. JSON 객체 하나만 출력합니다.
+한 달에 기술 하나를 고르고, 1주차 베이직 · 2주차 디테일 · 3주차 심화 · 4주차 연습 및 롤링으로 나눕니다.
+지난달 기술과 겹치지 않게 하고, 블루벨트 0그랄 수준에 맞춥니다. 한국어는 존댓말로 씁니다.`;

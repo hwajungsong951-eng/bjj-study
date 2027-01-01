@@ -84,6 +84,7 @@ jobs:
           INPUT_MONTH: ${{ inputs.month }}
           INPUT_WEEK: ${{ inputs.week }}
           INPUT_FORCE: ${{ inputs.force }}
+          BJJ_COMMIT_EACH_WEEK: "1"
         run: |
           FORCE_ARGS=()
           if [[ "$INPUT_FORCE" == "true" ]]; then FORCE_ARGS=(--force); fi
