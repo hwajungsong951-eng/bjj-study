@@ -912,7 +912,7 @@ ${JSON.stringify(compactWeek(week), null, 2)}
 async function judgeAndRevise(draft, ctx) {
   let current = draft;
   const margin = 3;
-  const maxRevisions = 1;
+  const maxRevisions = 3;
   let revisions = 0;
   while (true) {
     let verdict;
