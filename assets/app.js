@@ -297,6 +297,39 @@ function bindEvents() {
   });
 
   els.summaryMount.addEventListener('click', (event) => {
+    const guide = event.target.closest('.action-guide');
+    if (guide) {
+      const modeButton = event.target.closest('[data-yt-mode]');
+      if (modeButton) {
+        setYouTubeMode(modeButton.dataset.ytMode);
+        document.getElementById('guideMainVideo')?.scrollIntoView({ block: 'start' });
+        return;
+      }
+      const card = guide.querySelector('.guide-main-video .video-card');
+      const stepTime = event.target.closest('[data-step-start]');
+      if (stepTime && card) {
+        if (youtubeAppMode()) openYouTube(card.dataset.videoId, Number(stepTime.dataset.stepStart || 0));
+        else {
+          playVideo(card, Number(stepTime.dataset.stepStart || 0), { seek: true });
+          card.querySelector('.video-frame')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+        }
+        return;
+      }
+      if (card && event.target.closest('.guide-main-video')) {
+        if (event.target.closest('a')) return;
+        const startButton = event.target.closest('[data-start]');
+        if (startButton) {
+          if (youtubeAppMode()) openYouTube(card.dataset.videoId, Number(startButton.dataset.start || 0));
+          else playVideo(card, Number(startButton.dataset.start || 0), { seek: true });
+          return;
+        }
+        if (event.target.closest('[data-play]')) {
+          if (youtubeAppMode()) openYouTube(card.dataset.videoId, 0);
+          else playVideo(card);
+        }
+        return;
+      }
+    }
     const button = event.target.closest('[data-principle-play]');
     if (button) {
       if (youtubeAppMode()) openYouTube(button.dataset.videoId, Number(button.dataset.start || 0));
@@ -609,9 +642,14 @@ function renderContent() {
   els.summarySection.hidden = !summaryVisible;
   if (summaryVisible) renderSummary(week);
 
-  if (showVideos) {
+  const movedMain = state.type === 'all' && summaryVisible && hasActionGuide(week) ? weekMainVideo(week) : null;
+  const listedVideos = movedMain ? videos.filter((v) => v !== movedMain) : videos;
+  if (movedMain && showVideos && !listedVideos.length) {
+    els.videoGrid.innerHTML = '';
+    els.videoSection.hidden = true;
+  } else if (showVideos) {
     els.videoSection.hidden = state.type === 'all' && videos.length === 0;
-    renderVideos(videos);
+    renderVideos(listedVideos, Boolean(movedMain));
   } else {
     els.videoSection.hidden = true;
   }
@@ -728,6 +766,57 @@ function renderMonthlyOverview() {
   </details>`;
 }
 
+function weekMainVideo(week) {
+  const videos = Array.isArray(week?.videos) ? week.videos : [];
+  return videos.find((v) => v.is_primary || v.role === 'main') || videos[0] || null;
+}
+
+function hasActionGuide(week) {
+  const g = week?.action_guide;
+  if (!g || typeof g !== 'object' || Array.isArray(g)) return false;
+  return (Array.isArray(g.steps) && g.steps.some((x) => x && typeof x.text === 'string'))
+    || (Array.isArray(g.reactions) && g.reactions.some((x) => x && typeof x.if === 'string' && typeof x.then === 'string'))
+    || (Array.isArray(g.most_important) && g.most_important.some((x) => typeof x === 'string' && x.trim()));
+}
+
+function stepTextWithTimestamps(value, main) {
+  const text = String(value || '');
+  const id = String(main?.video_id || '');
+  if (!id || id.includes('PLACEHOLDER')) return escapeHTML(text);
+  const re = /(^|[^\d:#])((?:\d{1,2}:)?\d{1,2}:[0-5]\d)(?![\d:])/g;
+  let out = '';
+  let last = 0;
+  let m;
+  while ((m = re.exec(text))) {
+    const prefix = m[1];
+    const stamp = m[2];
+    const seconds = parseTimestamp(stamp);
+    const start = m.index + prefix.length;
+    out += escapeHTML(text.slice(last, start));
+    if (main.is_membership || youtubeAppMode()) {
+      out += '<a class="step-ts" href="' + escapeHTML(youtubeWatchURL(id, seconds)) + '" target="_blank" rel="noopener noreferrer" title="' + escapeHTML('YouTube에서 ' + stamp + '부터 열기') + '">' + escapeHTML(stamp) + '</a>';
+    } else {
+      out += '<button class="step-ts" type="button" data-step-start="' + seconds + '" title="' + escapeHTML('메인 영상 ' + stamp + '부터 재생') + '">' + escapeHTML(stamp) + '</button>';
+    }
+    last = start + stamp.length;
+  }
+  return out + escapeHTML(text.slice(last));
+}
+
+function renderGuideMainVideo(week) {
+  const main = weekMainVideo(week);
+  if (!main) return '';
+  if (main.is_membership) {
+    return '<div class="guide-main-video" id="guideMainVideo"><a class="video-link" href="' + escapeHTML(youtubeWatchURL(main.video_id, 0)) + '" target="_blank" rel="noopener noreferrer">' + escapeHTML(main.title_ko || main.title) + ' · YouTube 앱에서 회원 전용 열기 ↗</a></div>';
+  }
+  const app = youtubeAppMode();
+  return '<div class="guide-main-video" id="guideMainVideo">' + renderVideoCardHTML(main, true, true)
+    + '<div class="guide-yt-mode yt-mode" role="group" aria-label="메인 영상 재생 방식">'
+    + '<button class="yt-mode-btn' + (app ? '' : ' active') + '" type="button" data-yt-mode="embed" aria-pressed="' + (!app) + '">페이지 내 재생</button>'
+    + '<button class="yt-mode-btn' + (app ? ' active' : '') + '" type="button" data-yt-mode="app" aria-pressed="' + app + '">YouTube 앱으로 열기 (프리미엄 무광고)</button>'
+    + '</div></div>';
+}
+
 function renderActionGuide(week) {
   const guide = week.action_guide;
   if (!guide || typeof guide !== 'object' || Array.isArray(guide)) return '';
@@ -742,11 +831,12 @@ function renderActionGuide(week) {
         ${guide.reference_video_title ? `<span class="action-ref-badge">기준 영상: ${escapeHTML(guide.reference_video_title)}</span>` : ''}
       </div>
       <h3>동작 순서 · 상대 반응별 대응 · 핵심 포인트</h3>
-      ${guide.start ? `<p>${escapeHTML(guide.start)}</p>` : ''}
+      ${renderGuideMainVideo(week)}
+      ${guide.start ? `<p class="action-guide-start">${stepTextWithTimestamps(guide.start, weekMainVideo(week))}</p>` : ''}
     </div>
     ${steps.length ? `<div class="action-guide-part">
       <h4>1. 실행 순서 (Step-by-Step)</h4>
-      <ol class="action-steps">${steps.map((step) => `<li><b>${escapeHTML(step.title || '')}</b><p>${escapeHTML(step.text)}</p></li>`).join('')}</ol>
+      <ol class="action-steps">${steps.map((step) => `<li><b>${stepTextWithTimestamps(step.title || '', weekMainVideo(week))}</b><p>${stepTextWithTimestamps(step.text, weekMainVideo(week))}</p></li>`).join('')}</ol>
     </div>` : ''}
     ${reactions.length ? `<div class="action-guide-part">
       <h4>2. 상대 반응별 대응 (If → Then)</h4>
@@ -974,7 +1064,7 @@ function renderSummary(week) {
   paintTimer();
 }
 
-function renderVideoCardHTML(video, isMain) {
+function renderVideoCardHTML(video, isMain, inGuide = false) {
   const id = String(video.video_id || '');
   const placeholder = !id || id.includes('PLACEHOLDER');
   const thumbnail = placeholder
@@ -1012,20 +1102,19 @@ function renderVideoCardHTML(video, isMain) {
       <h3>${escapeHTML(video.title_ko || video.title)}</h3>
       <p class="video-original" lang="en">${escapeHTML(video.title)}</p>
       ${refNote}
-      <div class="timestamps">${timestamps}</div>
-      <p class="why"><strong>${isMain ? '기준 선정 이유' : '선정 이유'}</strong> ${escapeHTML(video.reason)}</p>
+      ${inGuide ? `<details class="guide-video-details"><summary>구간별 타임스탬프 · 선정 이유</summary><div class="timestamps">${timestamps}</div><p class="why"><strong>기준 선정 이유</strong> ${escapeHTML(video.reason)}</p></details>` : `<div class="timestamps">${timestamps}</div><p class="why"><strong>${isMain ? '기준 선정 이유' : '선정 이유'}</strong> ${escapeHTML(video.reason)}</p>`}
       ${placeholder ? '' : `<a class="video-link" href="${escapeHTML(youtubeWatchURL(id, 0))}" target="_blank" rel="noopener noreferrer">YouTube에서 열기 ↗</a>`}
     </div>
   </article>`;
 }
 
-function renderVideos(videos) {
+function renderVideos(videos, mainMoved = false) {
   if (!videos.length) {
     els.videoGrid.innerHTML = `<div class="empty inline"><strong>조건에 맞는 영상이 없습니다</strong><p>검색어나 태그를 바꿔 보세요.</p></div>`;
     return;
   }
 
-  const mainVideo = videos.find((v) => v.is_primary || v.role === 'main') || videos[0];
+  const mainVideo = mainMoved ? null : (videos.find((v) => v.is_primary || v.role === 'main') || videos[0]);
   const refVideos = videos.filter((v) => v !== mainVideo);
 
   const mainBlock = mainVideo ? `
