@@ -37,6 +37,7 @@ const SOURCE_NAMES = {
   'bjjtribes.com': 'BJJ Tribes'
 };
 const NO_GI_PATTERN = /\bno[\s-]?gi\b/i;
+const AMBIGUOUS_TOPIC_WORDS = new Set(['smash', 'stack', 'pressure']);
 const OFF_TOPIC_PATTERN = /\b(podcast|interview|reaction|highlights?|compilation|vlog|unboxing|gear review)\b/i;
 
 const BJJ_TERM_MAP = [
@@ -320,7 +321,9 @@ function topicMatches(video, topic, koreanTopic = '') {
   if (/knee[\s-]*(slice|cut|slide)/.test(en) || /니\s*(슬라이스|슬라이드|컷)/.test(koreanTopic || '')) {
     return /knee[\s-]*(slice|cut|slide)|knee through|니\s*(슬라이스|슬라이드|컷|스루)/i.test(title);
   }
-  const phrase = coreEnglishPhrase(en).replace(/[^\p{L}\p{N}]+/gu, '');
+  let phrase = coreEnglishPhrase(en).replace(/[^\p{L}\p{N}]+/gu, '');
+  // 'Smash Pass'처럼 'pass'를 떼면 게임·예능 제목(Smash Bros 등)까지 맞는 단어는 기술명 전체를 봅니다.
+  if (AMBIGUOUS_TOPIC_WORDS.has(phrase) && /pass/.test(en)) phrase = en.replace(/[^\p{L}\p{N}]+/gu, '');
   if (phrase.length >= 3 && compact.includes(phrase)) return true;
 
   const ko = String(koreanTopic || '').normalize('NFC').toLowerCase()
@@ -334,6 +337,15 @@ function topicMatches(video, topic, koreanTopic = '') {
   for (const [korean, english] of BJJ_TERM_MAP) {
     const englishCompact = english.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
     const koreanCompact = korean.replace(/\s+/g, '');
+    const ambiguous = AMBIGUOUS_TOPIC_WORDS.has(englishCompact) && phrase !== englishCompact;
+    if (ambiguous) {
+      // 별칭 'smash'만으로는 인정하지 않고, 'smash pass' 또는 '스매쉬 패스'가 제목에 있어야 합니다.
+      if (englishCompact === coreEnglishPhrase(en).replace(/[^\p{L}\p{N}]+/gu, '') || koreanCompact === ko) {
+        const koPass = compact.includes(koreanCompact + '패스');
+        if (compact.includes(phrase) || koPass) return true;
+      }
+      continue;
+    }
     if (englishCompact === phrase || koreanCompact === ko) {
       for (const [aliasKo, aliasEn] of BJJ_TERM_MAP) {
         if (aliasEn !== english) continue;
@@ -703,10 +715,7 @@ async function discoverBriefingShorts(coreTopic, koreanTopic, learningChannels, 
   const shortQueries = uniqueQueries([
     koreanTopic ? `김관장박사장 ${koreanTopic} #shorts` : '',
     koreanTopic ? `${koreanTopic} ${koStage} #shorts` : '',
-    `레그드래그 #shorts`,
-    `레그드래그 패스 쇼츠`,
-    `런주짓수 레그드래그 #shorts`,
-    `친근한 주짓쌤 레그드래그 #shorts`,
+    ...(/leg\s*drag|레그\s*드래그/i.test(String(coreTopic) + ' ' + String(koreanTopic)) ? [`레그드래그 #shorts`, `레그드래그 패스 쇼츠`, `런주짓수 레그드래그 #shorts`, `친근한 주짓쌤 레그드래그 #shorts`] : []),
     `JonThomasBJJ ${coreTopic} #shorts`,
     `Jordan Teaches Jiujitsu ${coreTopic} #shorts`,
     `Prism Jiu Jitsu ${coreTopic} #shorts`,
@@ -718,9 +727,9 @@ async function discoverBriefingShorts(coreTopic, koreanTopic, learningChannels, 
     ['JonThomasBJJ', 'https://www.youtube.com/@jonthomasbjj/shorts'],
     ['김관장박사장', 'https://www.youtube.com/@kimparkbjj/shorts'],
     ['Jordan Teaches Jiujitsu', 'https://www.youtube.com/@JordanTeachesJiujitsu/shorts'],
-    ['런주짓수', 'https://www.youtube.com/results?search_query=' + encodeURIComponent('런주짓수 레그드래그 shorts')],
-    ['친근한 주짓쌤', 'https://www.youtube.com/results?search_query=' + encodeURIComponent('친근한 주짓쌤 레그드래그 shorts')],
-    ['Prism Jiu Jitsu', 'https://www.youtube.com/results?search_query=' + encodeURIComponent('Prism Jiu Jitsu leg drag shorts')]
+    ['런주짓수', 'https://www.youtube.com/results?search_query=' + encodeURIComponent('런주짓수 ' + (koreanTopic || coreTopic) + ' shorts')],
+    ['친근한 주짓쌤', 'https://www.youtube.com/results?search_query=' + encodeURIComponent('친근한 주짓쌤 ' + (koreanTopic || coreTopic) + ' shorts')],
+    ['Prism Jiu Jitsu', 'https://www.youtube.com/results?search_query=' + encodeURIComponent('Prism Jiu Jitsu ' + coreTopic + ' shorts')]
   ];
   const found = [];
   const seen = new Set();
@@ -728,7 +737,7 @@ async function discoverBriefingShorts(coreTopic, koreanTopic, learningChannels, 
   async function consider(v) {
     if (!v?.video_id || seen.has(v.video_id) || excluded.has(v.video_id)) return;
     seen.add(v.video_id);
-    if (!teachesSameTechnique({ ...v, title: v.title || '' }, coreTopic, koreanTopic) && !/leg\s*drag|레그\s*드래그|레그드래그/i.test(String(v.title || ''))) return;
+    if (!teachesSameTechnique({ ...v, title: v.title || '' }, coreTopic, koreanTopic)) return;
     if (/방어|막는|defense|defend|콤비네이션|combination|combo|연계|토레안도|toreando/i.test(String(v.title || ''))) {
       console.error('쇼츠 후보 제외 (방어·연계): ' + (v.title || v.video_id));
       return;
@@ -1035,11 +1044,11 @@ async function main() {
   youtubeQueries = uniqueQueries([...youtubeQueries, 
     `${koreanTopic} 패스`,
     `${koreanTopic} 주짓수`,
-    `레그드래그 패스`,
-    ...(Number(weekNumber) === 1 ? [`${koreanTopic} 기본`, '레그드래그 기초'] : []),
-    ...(Number(weekNumber) === 2 ? [`${koreanTopic} 디테일`, '레그드래그 그립'] : []),
-    ...(Number(weekNumber) === 3 ? [`${koreanTopic} 니쉴드`, '레그드래그 니쉴드', '레그드래그 프레임'] : []),
-    ...(Number(weekNumber) === 4 ? [`${koreanTopic} 드릴`, '레그드래그 드릴', '레그드래그 스파링'] : [])
+    ...(/leg\s*drag/i.test(coreTopic) ? [`레그드래그 패스`] : []),
+    ...(Number(weekNumber) === 1 ? [`${koreanTopic} 기본`, ...(/leg\s*drag/i.test(coreTopic) ? ['레그드래그 기초'] : [])] : []),
+    ...(Number(weekNumber) === 2 ? [`${koreanTopic} 디테일`, ...(/leg\s*drag/i.test(coreTopic) ? ['레그드래그 그립'] : [])] : []),
+    ...(Number(weekNumber) === 3 ? [`${koreanTopic} 니쉴드`, ...(/leg\s*drag/i.test(coreTopic) ? ['레그드래그 니쉴드', '레그드래그 프레임'] : [])] : []),
+    ...(Number(weekNumber) === 4 ? [`${koreanTopic} 드릴`, ...(/leg\s*drag/i.test(coreTopic) ? ['레그드래그 드릴', '레그드래그 스파링'] : [])] : [])
   ]);
 
   const prioritySearches = learningChannels.map((channel) => ({
