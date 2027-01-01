@@ -124,6 +124,7 @@ export async function requestCurriculum({ messages, sessionId, userAgent = 'bjj-
     };
     if (useJSON) body.response_format = { type: 'json_object' };
     try {
+      console.log('OpenCode Go model is deepseek-v4.1-flash=' + (model === 'deepseek-v4.1-flash'));
       console.log('OpenCode Go 요청: model=' + model + ', 시도 ' + (attempt + 1) + '/' + budgets.length + ', max_tokens=' + body.max_tokens);
       const signal = AbortSignal.timeout(10 * 60 * 1000);
       const post = () => fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(body), signal });

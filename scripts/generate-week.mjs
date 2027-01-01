@@ -831,6 +831,7 @@ async function judgeWeek(week, ctx) {
 루브릭 각 항목 0~10, 합계 0~100으로 january_score와 december_score를 매기세요.
 항목: 메인 영상 장면 일치, 챕터 타임스탬프 정확성, 단계별 상대 반응, 단계별 실수 교정, 주차 단계 적합성, 좌우·회전 방향 일관성, 역학 정확성, 존댓말, 컨디셔닝의 기술 특화성, 쇼츠와 한국어 제목.
 
+errors에는 지금 심사하는 1월 초안의 오류만 적으세요. 12월 기준 자료의 단점은 errors에 넣지 마세요.
 반드시 적을 오류:
 - 좌우 또는 회전 방향이 한 주 안에서 모순되는 문장
 - 역학이 틀린 주장. 예: 무릎 안쪽을 밀면 상체가 접힌다.
@@ -864,7 +865,9 @@ ${JSON.stringify(compactWeek(week), null, 2)}`;
   const parsed = extractJSON(generated.content);
   const january = numericScore(parsed.january_score);
   const december = numericScore(parsed.december_score);
-  const errors = Array.isArray(parsed.errors) ? parsed.errors.map((item) => String(item)).filter(Boolean) : [];
+  const errors = Array.isArray(parsed.errors)
+    ? parsed.errors.map((item) => String(item)).filter(Boolean).filter((item) => !/12월|2026-12|december/i.test(item))
+    : [];
   return { january, december, errors };
 }
 

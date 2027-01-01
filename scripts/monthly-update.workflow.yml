@@ -113,6 +113,7 @@ jobs:
             echo "::notice::생성 결과에 변경이 없습니다."
           else
             git commit -m "Auto-generate monthly 4-week BJJ curriculum"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
             git push origin "HEAD:${GITHUB_REF_NAME}"
             echo "pushed=true" >> "$GITHUB_OUTPUT"
           fi
