@@ -8,7 +8,7 @@
  * created first with the OpenCode Go model, and data/months/index.json is updated.
  *
  * Designed to run on the 30th of every month (and Feb 28 for February).
- * Default OpenCode Go model: deepseek-v4-pro
+ * Default OpenCode Go model: deepseek-v4.1-flash
  *
  * The run fails (exit 1) when the target month does not end with 4 published
  * weeks, so a scheduled run can never report success without new content.
@@ -30,7 +30,7 @@ import { requestCurriculum } from './opencode-chat.mjs';
 import { curriculumStages, teachingStyleRules } from './teaching-style.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DEFAULT_MODEL = 'deepseek-v4-pro';
+const DEFAULT_MODEL = 'deepseek-v4.1-flash';
 const SESSION_ID = process.env.OPENCODE_GO_SESSION_ID || `bjj-month-${process.pid}-${Date.now()}`;
 const INDEX_PATH = path.join(ROOT, 'data', 'months', 'index.json');
 

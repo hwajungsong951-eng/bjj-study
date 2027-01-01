@@ -68,7 +68,7 @@ jobs:
     env:
       OPENCODE_GO_API_KEY: ${{ secrets.OPENCODE_GO_API_KEY }}
       OPENCODE_GO_BASE_URL: ${{ secrets.OPENCODE_GO_BASE_URL }}
-      OPENCODE_GO_MODEL: ${{ secrets.OPENCODE_GO_MODEL || 'deepseek-v4-pro' }}
+      OPENCODE_GO_MODEL: ${{ secrets.OPENCODE_GO_MODEL || 'deepseek-v4.1-flash' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4

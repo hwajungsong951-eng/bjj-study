@@ -22,7 +22,7 @@ import { teachingStyleRules, actionGuideSchema, matBriefingSchema, conditioningP
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_BASE_URL = 'https://opencode.ai/zen/go/v1';
-const DEFAULT_MODEL = 'deepseek-v4-pro';
+const DEFAULT_MODEL = 'deepseek-v4.1-flash';
 const SESSION_ID = process.env.OPENCODE_GO_SESSION_ID || `bjj-week-${process.pid}-${Date.now()}`;
 
 function loadEnv() {
@@ -798,6 +798,32 @@ function numericScore(value) {
   return Number.isFinite(n) ? n : null;
 }
 
+
+function compactWeek(week) {
+  return {
+    week_number: week.week_number,
+    label: week.label,
+    subtopic: week.subtopic,
+    mat_briefing: week.mat_briefing,
+    action_guide: week.action_guide,
+    conditioning_program: week.conditioning_program,
+    videos: (week.videos || []).map((video) => ({
+      role: video.role,
+      video_id: video.video_id,
+      title: video.title,
+      title_ko: video.title_ko,
+      duration: video.duration,
+      timestamps: video.timestamps,
+      reference_note: video.reference_note
+    })),
+    principle_videos: (week.ai_summary?.principle_videos || []).map((video) => ({
+      video_id: video.video_id,
+      title: video.title,
+      title_ko: video.title_ko
+    }))
+  };
+}
+
 async function judgeWeek(week, ctx) {
   const benchmark = benchmarkWeek(ctx.weekNumber);
   const prompt = `${ctx.monthId} ${ctx.weekNumber}주차 학습 노트와 2026-12 같은 주차를 독립적으로 채점하세요. 초안을 고치지 말고 점수와 오류만 적으세요.
@@ -830,7 +856,7 @@ ${JSON.stringify({
 ${JSON.stringify(benchmark, null, 2)}
 
 1월 초안:
-${JSON.stringify(week, null, 2)}`;
+${JSON.stringify(compactWeek(week), null, 2)}`;
   const generated = await chat([
     { role: 'system', content: '당신은 독립 심사위원입니다. 작성자가 아닙니다. 후하게 주지 말고, 오류가 있으면 errors에 구체적으로 적습니다. JSON만 출력합니다.' },
     { role: 'user', content: prompt }
@@ -864,7 +890,7 @@ ${JSON.stringify({
 ${JSON.stringify(ctx.input.briefing_shorts || [], null, 2)}
 
 현재 초안:
-${JSON.stringify(week, null, 2)}
+${JSON.stringify(compactWeek(week), null, 2)}
 
 출력은 생성 스키마와 같은 전체 주차 객체이거나 {"week": 전체 주차 객체} 입니다.`;
   const generated = await chat([
@@ -873,6 +899,11 @@ ${JSON.stringify(week, null, 2)}
   ]);
   const parsed = extractJSON(generated.content);
   const source = parsed.week && typeof parsed.week === 'object' ? parsed.week : parsed;
+  if (!Array.isArray(source.translated_sources) || !source.translated_sources.length) {
+    source.translated_sources = week.translated_sources;
+  }
+  if (!source.ai_summary) source.ai_summary = week.ai_summary;
+  if (!source.practice_program) source.practice_program = week.practice_program;
   const revised = mergeWeek(source, ctx.input, ctx.monthId, ctx.weekNumber);
   validateMerged(revised);
   return revised;
@@ -881,7 +912,7 @@ ${JSON.stringify(week, null, 2)}
 async function judgeAndRevise(draft, ctx) {
   let current = draft;
   const margin = 3;
-  const maxRevisions = 2;
+  const maxRevisions = 1;
   let revisions = 0;
   while (true) {
     let verdict;
@@ -1215,9 +1246,6 @@ ${JSON.stringify(promptInput, null, 2)}
     }
   }
 
-  week = await critiqueUntilBetter(week, {
-    input, monthId, weekNumber, technique, mainEvidence
-  });
   week = ensureBriefingShort(week, input);
   week = await translateDisplayedTitles(week);
   week = await judgeAndRevise(week, {

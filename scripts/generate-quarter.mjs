@@ -20,7 +20,7 @@ import { teachingStyleRules, actionGuideSchema } from './teaching-style.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_BASE_URL = 'https://opencode.ai/zen/go/v1';
-const DEFAULT_MODEL = 'deepseek-v4-pro';
+const DEFAULT_MODEL = 'deepseek-v4.1-flash';
 const SESSION_ID = process.env.OPENCODE_GO_SESSION_ID || `bjj-quarter-${process.pid}-${Date.now()}`;
 
 function loadEnv() {

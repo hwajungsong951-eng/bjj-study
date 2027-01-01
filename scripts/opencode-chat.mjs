@@ -3,7 +3,7 @@
 // generous output budget and stream the response to avoid gateway timeouts.
 
 const DEFAULT_BASE_URL = 'https://opencode.ai/zen/go/v1';
-const DEFAULT_MODEL = 'deepseek-v4-pro';
+const DEFAULT_MODEL = 'deepseek-v4.1-flash';
 
 function textOf(content) {
   if (typeof content === 'string') return content;
