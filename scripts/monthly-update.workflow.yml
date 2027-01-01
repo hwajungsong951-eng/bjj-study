@@ -13,6 +13,11 @@ on:
         required: false
         default: ""
         type: string
+      force:
+        description: "이미 공개된 주차도 다시 생성합니다"
+        required: false
+        default: false
+        type: boolean
   schedule:
     # 매달 30일 09:00 KST (00:00 UTC) + 2월은 28일 09:00 KST (00:00 UTC)
     - cron: "0 0 30 * *"
@@ -59,7 +64,7 @@ jobs:
     needs: validate
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 90
     env:
       OPENCODE_GO_API_KEY: ${{ secrets.OPENCODE_GO_API_KEY }}
       OPENCODE_GO_BASE_URL: ${{ secrets.OPENCODE_GO_BASE_URL }}
@@ -78,14 +83,17 @@ jobs:
         env:
           INPUT_MONTH: ${{ inputs.month }}
           INPUT_WEEK: ${{ inputs.week }}
+          INPUT_FORCE: ${{ inputs.force }}
         run: |
+          FORCE_ARGS=()
+          if [[ "$INPUT_FORCE" == "true" ]]; then FORCE_ARGS=(--force); fi
           if [[ -n "$INPUT_WEEK" && -n "$INPUT_MONTH" ]]; then
-            node scripts/discover-week-input.mjs --month "$INPUT_MONTH" --week "$INPUT_WEEK" --output "scripts/inputs/${INPUT_MONTH}-w${INPUT_WEEK}.json"
+            node scripts/discover-week-input.mjs --month "$INPUT_MONTH" --week "$INPUT_WEEK" --output "scripts/inputs/${INPUT_MONTH}-w${INPUT_WEEK}.json" "${FORCE_ARGS[@]}"
             node scripts/generate-week.mjs --month "$INPUT_MONTH" --week "$INPUT_WEEK"
           elif [[ -n "$INPUT_MONTH" ]]; then
-            node scripts/generate-month.mjs --month "$INPUT_MONTH"
+            node scripts/generate-month.mjs --month "$INPUT_MONTH" "${FORCE_ARGS[@]}"
           else
-            node scripts/generate-month.mjs
+            node scripts/generate-month.mjs "${FORCE_ARGS[@]}"
           fi
 
       - name: Validate generated data and links

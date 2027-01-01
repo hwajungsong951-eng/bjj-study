@@ -467,7 +467,7 @@ async function main() {
         console.log(`[dry-run] generate-week.mjs --month ${targetMonth} --week ${wNum}`);
         continue;
       }
-      runNode('scripts/discover-week-input.mjs', ['--month', targetMonth, '--week', wNum, '--output', inputRel]);
+      runNode('scripts/discover-week-input.mjs', ['--month', targetMonth, '--week', wNum, '--output', inputRel, ...(args.force ? ['--force'] : [])]);
       console.log(`--- [${targetMonth} ${wNum}주차] 학습 노트·브리핑·근력 루틴 생성 ---`);
       runNode('scripts/generate-week.mjs', ['--month', targetMonth, '--week', wNum]);
     }
