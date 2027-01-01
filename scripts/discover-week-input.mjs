@@ -13,6 +13,7 @@ import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizeLearningChannels, activeLearningChannels, matchLearningChannel } from './learning-channels.mjs';
+import { selectDirectSources, coreEnglishPhrase } from './direct-sources.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const HEADERS = {
@@ -58,6 +59,7 @@ const BJJ_TERM_MAP = [
   ['언더훅', 'underhook'],
   ['백스텝', 'backstep'],
   ['레그드래그', 'leg drag'],
+  ['레그 드래그', 'leg drag'],
   ['사이드컨트롤', 'side control'],
   ['사이드 컨트롤', 'side control'],
   ['마운트', 'mount'],
@@ -309,15 +311,42 @@ function topicMatches(video, topic, koreanTopic = '') {
   const title = String(video.title || '').normalize('NFC').toLowerCase();
   const compact = title.replace(/[^\p{L}\p{N}]+/gu, '');
   const en = String(topic || '').toLowerCase();
-  if (/knee[\s-]*(slice|cut|slide)/.test(en)) {
-    return /knee[\s-]*(slice|cut|slide)|니\s*(슬라이스|슬라이드|컷)/i.test(title);
+  if (!en && !koreanTopic) return true;
+  if (/knee[\s-]*(slice|cut|slide)/.test(en) || /니\s*(슬라이스|슬라이드|컷)/.test(koreanTopic || '')) {
+    return /knee[\s-]*(slice|cut|slide)|knee through|니\s*(슬라이스|슬라이드|컷|스루)/i.test(title);
   }
-  const stop = new Set(['the', 'and', 'for', 'with', 'bjj', 'jiu', 'jitsu', 'gi', 'no']);
-  const words = en.split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 2 && !stop.has(word));
-  if (words.some((word) => compact.includes(word))) return true;
-  const koWords = String(koreanTopic || '').replace(/^(도복|노기)\s*/, '').split(/\s+/).filter((word) => word.length > 1);
-  if (koWords.some((word) => compact.includes(word.toLowerCase()))) return true;
-  return BJJ_TERM_MAP.some(([ko, translated]) => en.includes(translated) && compact.includes(ko.replace(/\s+/g, '')));
+  const phrase = coreEnglishPhrase(en).replace(/[^\p{L}\p{N}]+/gu, '');
+  if (phrase.length >= 3 && compact.includes(phrase)) return true;
+
+  const ko = String(koreanTopic || '').normalize('NFC').toLowerCase()
+    .replace(/\(.*?\)/g, ' ')
+    .replace(/^(도복|노기)\s*/, '')
+    .replace(/\s*(가드\s*)?패스\s*$/, '')
+    .replace(/[^\p{L}\p{N}]+/gu, '');
+  if (ko.length >= 2 && compact.includes(ko)) return true;
+
+  // 같은 기술의 한국어·영어 별칭
+  for (const [korean, english] of BJJ_TERM_MAP) {
+    const englishCompact = english.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+    const koreanCompact = korean.replace(/\s+/g, '');
+    if (englishCompact === phrase || koreanCompact === ko) {
+      for (const [aliasKo, aliasEn] of BJJ_TERM_MAP) {
+        if (aliasEn !== english) continue;
+        if (compact.includes(aliasKo.replace(/\s+/g, '')) || compact.includes(englishCompact)) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function teachesSameTechnique(video, topic, koreanTopic = '') {
+  if (!topic && !koreanTopic) return true;
+  if (!topicMatches(video, topic, koreanTopic)) return false;
+  const title = String(video.title || '').normalize('NFC');
+  const target = String(topic || '') + ' ' + String(koreanTopic || '');
+  const defense = /\b(defend|defending|defense|defence|counter|counters|countering|escape|escaping|prevent|preventing|guard retention)\b|방어|탈출|이스케이프|카운터/i;
+  if (defense.test(title) && !defense.test(target)) return false;
+  return !OFF_TOPIC_PATTERN.test(title) && !/\b(kids|children)\b|어린이|유소년/i.test(title) && !/\b(comp footage|competition footage)\b/i.test(title);
 }
 
 async function selectYouTube(queries, count, excluded, { excludeNoGi = false, maxPerChannel = 2, relevanceTerms = [], learningChannels = [], prioritySearches = [], coreTopic = '', koreanTopic = '' } = {}) {
@@ -328,6 +357,7 @@ async function selectYouTube(queries, count, excluded, { excludeNoGi = false, ma
 
   async function trySelect(candidate, enforceChannelCap) {
     if (selected.length >= count || selectedIds.has(candidate.video_id)) return;
+    if (!teachesSameTechnique(candidate, coreTopic, koreanTopic)) return;
     if (candidate.members_only) {
       console.error('YouTube 후보 제외 (멤버십 전용): ' + candidate.title);
       return;
@@ -349,6 +379,7 @@ async function selectYouTube(queries, count, excluded, { excludeNoGi = false, ma
     }
     try {
       const verified = await verifyYouTube(candidate);
+      if (!teachesSameTechnique(verified, coreTopic, koreanTopic)) return;
       if (excludeNoGi && isNoGi(`${verified.title} ${verified.url}`)) {
         console.error(`YouTube 후보 제외 (노기 전용): ${verified.title}`);
         return;
@@ -611,6 +642,7 @@ function videoInput(video, monthId, weekNumber, index, prefix, learningChannels 
 
 
 async function discoverBriefingShorts(coreTopic, koreanTopic, learningChannels) {
+  const uniqueQueries = (list) => [...new Set(list.map((q) => String(q || '').replace(/\s+/g, ' ').trim()).filter(Boolean))];
   const shortQueries = uniqueQueries([
     koreanTopic ? `김관장박사장 ${koreanTopic} shorts` : '',
     `JonThomasBJJ ${coreTopic} shorts`,
@@ -627,7 +659,7 @@ async function discoverBriefingShorts(coreTopic, koreanTopic, learningChannels) 
         if (!v?.video_id || seen.has(v.video_id)) continue;
         const sec = parseDurationSeconds(v.duration || '');
         if (sec <= 0 || sec > 120) continue;
-        if (!topicMatches(v, coreTopic, koreanTopic)) continue;
+        if (!teachesSameTechnique(v, coreTopic, koreanTopic)) continue;
         const ok = await verifyYouTube(v);
         if (!ok) continue;
         seen.add(v.video_id);
@@ -808,17 +840,14 @@ async function main() {
   const priorityRank = (video) => (
     matchLearningChannel(video, learningChannels) && topicMatches(video, coreTopic, koreanTopic) ? 1 : 0
   );
+  const longEnough = (video) => (parseDurationSeconds(video.duration || '') >= 120 ? 1 : 0);
   const rankedVideos = [...discoveredVideos].sort((a, b) =>
-    (priorityRank(b) - priorityRank(a)) || ((b.timestamps?.length || 0) - (a.timestamps?.length || 0))
+    (longEnough(b) - longEnough(a)) || (priorityRank(b) - priorityRank(a)) || ((b.timestamps?.length || 0) - (a.timestamps?.length || 0))
   );
   const weekly = rankedVideos.slice(0, 4);
   const principle = rankedVideos.slice(4, 8);
 
   const sourceSites = ['grapplearts.com', 'bjjee.com', 'jiujitsutimes.com', 'bjjfanatics.com/blogs/news'];
-  const redditQueries = [
-    `site:reddit.com/r/bjj ${coreTopic} ${weekFocusEn || ''}`.trim(),
-    `site:reddit.com/r/bjj ${coreTopic}`
-  ];
   const sourceQueries = uniqueQueries([
     ...(weekPrimaryEn ? sourceSites.map((site) => `site:${site} ${weekFocusEn || weekPrimaryEn} bjj`) : []),
     ...sourceSites.map((site) => `site:${site} "${coreTopic}" jiu jitsu`),
@@ -826,16 +855,37 @@ async function main() {
     `"${coreTopic}" jiu jitsu guard passing`,
     weekFocusEn ? `${weekFocusEn} passing jiu jitsu` : ''
   ]);
-  // 매주 Reddit r/bjj 스레드를 최소 1개 확보하려고 먼저 찾고, 실패하면 블로그로 채운다.
-  let redditSources = [];
-  try {
-    redditSources = await selectSources(redditQueries, 1, used.sources, { excludeNoGi: giFocused, maxPerDomain: 1, redditOnly: true });
-  } catch (error) {
-    console.error(`Reddit 원문 확보 실패, 블로그로 대체합니다: ${error.message}`);
+  // 주짓수 사이트의 공개 검색을 먼저 사용하고, 부족하면 기존 웹 검색으로 채운다.
+  let blogSources = await selectDirectSources({
+    topic: coreTopic,
+    weekTerms: englishTerms.filter((term) => term !== coreEnglishPhrase(coreTopic).toLowerCase()),
+    count: 3,
+    excluded: used.sources,
+    excludeNoGi: giFocused
+  });
+  if (blogSources.length < 3) {
+    console.error('직접 검색 원문이 부족해 웹 검색으로 추가 확보합니다.');
+    const excludedSources = new Set([...used.sources, ...blogSources.map((source) => source.url)]);
+    try {
+      const extra = await selectSources(sourceQueries, 3 - blogSources.length, excludedSources, { excludeNoGi: giFocused, maxPerDomain: 1 });
+      blogSources = [...blogSources, ...extra];
+    } catch (error) {
+      console.error('웹 검색 원문 경고: ' + error.message);
+      blogSources = await selectDirectSources({
+        topic: coreTopic, weekTerms: englishTerms, count: 3, excluded: used.sources,
+        excludeNoGi: giFocused, allowReuse: true
+      });
+      if (blogSources.length < 3) throw error;
+    }
   }
-  const blogSources = await selectSources(sourceQueries, 3 - redditSources.length, used.sources, { excludeNoGi: giFocused, maxPerDomain: 1 });
-  const sources = [...redditSources, ...blogSources];
-  const briefingShorts = await discoverBriefingShorts(coreTopic, koreanTopic, learningChannels);
+  const sources = blogSources;
+  const discoveredShorts = await discoverBriefingShorts(coreTopic, koreanTopic, learningChannels);
+  const previousShorts = new Set();
+  for (const week of month.weeks || []) {
+    for (const short of week.mat_briefing?.shorts || []) if (short?.video_id) previousShorts.add(short.video_id);
+  }
+  const freshShorts = discoveredShorts.filter((short) => !previousShorts.has(short.video_id));
+  const briefingShorts = freshShorts.length ? freshShorts : discoveredShorts;
   const selectedMembership = Array.isArray(target.membership_candidates) ? [...target.membership_candidates] : [];
   const coreMembership = technique.membership_core_video;
   if (coreMembership?.video_id && !selectedMembership.some((v) => v.video_id === coreMembership.video_id)) {
