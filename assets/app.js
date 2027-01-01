@@ -619,6 +619,7 @@ function renderStatus() {
 function renderContent() {
   const week = getWeek();
   if (!week) return;
+  window.BJJTraining?.update({ month: state.month, week, sync: (date) => touchClock('weights', date) });
 
   renderLearningChannels();
   renderBriefing(week);
@@ -2752,7 +2753,8 @@ function exportSyncState() {
     logs: readLogs(),
     selftest: readJSONStore(STORAGE.selftest, {}),
     diagnostic: readJSONStore(STORAGE.diagnostic, null),
-    membershipNotes: readMembershipNotes()
+    membershipNotes: readMembershipNotes(),
+    ...(window.BJJTraining ? window.BJJTraining.exportSync() : {})
   };
 }
 
@@ -2828,6 +2830,13 @@ function mergeSyncState(remote) {
     syncState.applying = false;
     return false;
   }
+  try {
+    window.BJJTraining?.mergeWeights(remote, clock);
+  } catch (error) {
+    syncState.applying = false;
+    return false;
+  }
+
   writeClock({
     ...clock,
     drills: drills.clock,
