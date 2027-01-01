@@ -1,6 +1,6 @@
 {
   "month_id": "2027-02",
-  "updated_at": "2027-01-01T08:15:54.804Z",
+  "updated_at": "2027-01-01T08:19:39.994Z",
   "technique": {
     "name_ko": "스매쉬 패스",
     "name_en": "Smash Pass",
@@ -1824,8 +1824,8 @@
       "curriculum_stage": "연습 및 롤링",
       "label": "4주차 · 연습 및 롤링",
       "date_range": "02.22 – 02.28",
-      "subtopic": "저항 있는 드릴과 스파링 문제 해결, 노기(No-Gi) 통합 및 롤링 점검",
-      "status": "planned",
+      "subtopic": "4주차 · 연습 및 롤링 — 저항 있는 드릴, 상대 반응별 문제 해결, 노기 통합, 스파링 적용",
+      "status": "published",
       "tags": [
         "패스 드릴",
         "스파링 적용",
@@ -1833,33 +1833,564 @@
         "훅 제거",
         "사이드 유지"
       ],
-      "planned_focus": [
-        "3분 패스 드릴로 스매쉬 패스 진입 횟수와 사이드 컨트롤 안착 횟수를 세며 목표(6회 시도·4회 안착)를 점검합니다.",
-        "패스 후 상대가 훅(다리로 몸을 감아 거는 컨트롤)을 걸거나 하프가드로 되돌릴 때 제거하고 다시 사이드 컨트롤로 돌아옵니다.",
-        "노기 라운드에서 그립 없이 가슴·어깨 무게와 무릎 위치만으로 같은 경로를 만드는지 확인합니다."
-      ],
-      "membership_candidates": [
-        {
-          "video_id": "8EBppqHrBSo",
-          "title": "[고급반수업#150] 패스드릴1 사이드유지",
-          "channel": "김관장박사장",
-          "url": "https://www.youtube.com/watch?v=8EBppqHrBSo",
-          "playlist_title": "오픈가드 탑공격(★멤버십 전용)",
-          "playlist_url": "https://www.youtube.com/playlist?list=PLF-CC8223rzsZmOCJFJbilBBnQhkY3-xf",
-          "is_membership": true,
-          "exact_match": true
-        },
-        {
+      "action_guide": {
+        "reference_video_title": "노기에서 스매쉬 패스하는 방법 (Legion AJJ)",
+        "start": "상대가 내 오른쪽 다리를 하프가드로 잡고 누워 있을 때, 왼팔은 상대 오른쪽 겨드랑이에 언더훅을 넣고 오른손으로 상대 오른쪽 다리를 잡아 내 왼쪽으로 끌어 넘깁니다. 내 몸도 왼쪽으로 넘어가 사이드 컨트롤로 고정합니다.",
+        "steps": [
+          {
+            "title": "1단계 · 니어 사이드 언더훅으로 평평하게 (1:24)",
+            "text": "상대가 하프가드에서 내 오른쪽 다리를 잡고 옆으로 돌아가려 하면 → 왼팔을 상대 오른쪽 겨드랑이에 깊게 넣고, 오른손으로 상대 오른쪽 다리를 내 왼쪽으로 끌어 모으면서 양발 앞꿈치로 거리를 좁혀 상대를 등 쪽으로 평평하게 누르세요. 흔한 실수: 언더훅을 얕게 넣고 팔 힘으로만 밀어 올리려는 것. 고치기: 왼팔을 겨드랑이 깊숙이 넣고 발 앞꿈치로 몸을 올려 가슴과 어깨로 누릅니다."
+          },
+          {
+            "title": "2단계 · 팔꿈치로 갈비뼈를 조이고 가슴을 턱 아래에 (2:07)",
+            "text": "상대가 등을 바닥에 붙이고 버티면 → 양손을 모아 팔꿈치를 상대 갈비뼈 옆에 조여 호흡 공간을 좁히고, 가슴을 상대 턱 아래에 둔 채 무릎을 내려 쿼터가드로 고정하세요. 상대가 무릎을 밀고 나오려 하면 → 팔꿈치를 조인 상태를 유지하며 앞꿈치로 압박을 더하세요. 흔한 실수: 손만 모으고 가슴을 높이 든 채 팔로 누르는 것. 고치기: 가슴을 턱 아래에 내리고 팔꿈치를 갈비뼈에 조인 뒤 몸 전체로 누릅니다."
+          },
+          {
+            "title": "3단계 · 깊은 언더훅 전 겨드랑이 C-클램프 (4:58)",
+            "text": "상대가 하프가드에서 깊은 언더훅을 파고들려 하면 → 왼손을 상대 오른쪽 겨드랑이에 넣어 C-클램프로 감싸고, 그 손으로 상대 팔이 더 들어오지 못하게 막으세요. 상대가 팔을 빼고 공격하려 하면 → 겨드랑이를 계속 밀어 올리며 상대를 등 쪽으로 눕혀 스매쉬 패스 자리로 돌아갑니다. 흔한 실수: 팔을 위로 꺾는 '마법사' 식으로 잡는 것. 고치기: 손바닥을 겨드랑이에 깊게 넣어 C 모양으로 조이고, 상대 팔이 움직일 공간을 없앱니다."
+          },
+          {
+            "title": "4단계 · 앉은 가드에서 허벅지 안쪽 모아 헤드쿼터스 (8:26)",
+            "text": "상대가 앉은 가드에서 손을 바닥에 짚고 버티면 → 왼손으로 상대 머리를 눌러 옆으로 기울이고, 오른손으로 상대 오른쪽 허벅지를 눌러 몸을 낮추세요. 그다음 상대 두 무릎 안쪽을 맞붙여 다리가 다시 서지 못하게 모으고, 내 갈비뼈 아래쪽을 상대 허벅지 위에 올려 헤드쿼터스 자리를 만듭니다. 흔한 실수: 정면에서 팔 힘으로만 밀며 상대 상체를 손으로 누르려는 것. 고치기: 머리와 허벅지로 옆으로 기울이고, 허벅지 안쪽을 모아 무게를 하체에 싣습니다."
+          },
+          {
+            "title": "5단계 · 정강이를 무릎에 얹고 프레임 깨기 (14:13)",
+            "text": "상대가 니 쉴드나 팔꿈치 프레임을 세우면 → 내 무릎을 상대 무릎 뒤에 두고, 발을 안쪽으로 돌려 정강이를 상대 무릎 위에 얹어 다리가 다시 올라오지 못하게 하세요. 상대가 그 정강이 때문에 팔꿈치를 올리면 → 오른손으로 그 전완을 잡아 내 쪽으로 당기면서 몸을 앞으로 밀어 프레임을 지나 사이드 컨트롤로 고정하세요. 흔한 실수: 프레임을 정면으로 힘으로 밀거나 몸을 높이 든 것. 고치기: 가슴을 낮게 유지하고, 상대가 프레임을 올릴 때 전완을 잡아 당기며 앞으로 이동합니다."
+          },
+          {
+            "title": "6단계 · 두 포지션 스파링으로 사이드 컨트롤 고정 (22:13)",
+            "text": "상대가 저항하는 스파링에서 자리를 지키려 하면 → 첫 라운드는 헤드쿼터스에서 팔 없이 시작해, 상대 반응과 상관없이 곧바로 사이드 컨트롤까지 통과하세요. 둘째 라운드는 하프가드에서 상대가 언더훅을 잡고 나는 니어 사이드 언더훅을 잡은 상태로 시작해, 상대가 깊은 언더훅을 노리면 3단계 C-클램프로 막고 사이드 컨트롤 3초를 세세요. 흔한 실수: 스파링에서 막히면 매번 다른 기술로 도망가는 것. 고치기: 막히면 그 자리에서 1~5단계 중 어디가 빠졌는지 확인하고 내 왼쪽으로 다시 압박합니다."
+          }
+        ],
+        "reactions": [
+          {
+            "if": "상대가 하프가드에서 깊은 언더훅을 잡으려 할 때",
+            "then": "1. 왼손을 상대 오른쪽 겨드랑이에 넣어 C-클램프로 막습니다. 2. 상대를 등 쪽으로 평평하게 누릅니다. 3. 왼팔 니어 사이드 언더훅으로 전환해 스매쉬 자리를 만듭니다.",
+            "why": "깊은 언더훅을 허용하면 상대가 옆으로 돌아 탈출하거나 공격 각도를 얻기 때문입니다."
+          },
+          {
+            "if": "상대가 앉은 가드에서 손을 짚고 버틸 때",
+            "then": "1. 머리와 허벅지를 눌러 옆으로 기울입니다. 2. 두 무릎 안쪽을 맞붙여 다리가 다시 서지 못하게 합니다. 3. 내 갈비뼈 아래쪽을 상대 허벅지 위에 올려 헤드쿼터스로 진입합니다.",
+            "why": "무게를 하체에 싣으면 상대 엉덩이가 움직이지 못합니다."
+          },
+          {
+            "if": "상대가 니 쉴드나 팔꿈치 프레임을 세울 때",
+            "then": "1. 무릎을 상대 무릎 뒤에 둡니다. 2. 정강이를 상대 무릎 위에 얹습니다. 3. 상대 팔꿈치가 올라오면 전완을 잡아 당기며 앞으로 밀어 사이드 컨트롤로 갑니다.",
+            "why": "정강이가 무릎을 누르고 있으면 상대가 다리를 다시 세우지 못하고 프레임만 남습니다."
+          },
+          {
+            "if": "상대가 옆으로 돌아 등을 보이려 할 때",
+            "then": "1. 상대 다리를 내 왼쪽으로 계속 몰아둡니다. 2. 상대 팔꿈치 프레임을 잡아 당기며 가슴을 붙입니다. 3. 내 왼쪽으로 넘어가 사이드 컨트롤 3초를 고정합니다.",
+            "why": "패스 끝을 사이드 컨트롤로 정해 두면 상대 상체가 일어날 공간이 줄어듭니다."
+          }
+        ],
+        "most_important": [
+          "패스의 끝은 사이드 컨트롤입니다. 마운트로 이어지는 장면이 보여도 이번 주에는 사이드 컨트롤 3초 고정을 기준으로 연습합니다.",
+          "상대가 프레임을 올릴 때가 프레임을 지나갈 때입니다. 정강이로 상대 무릎을 묶고 전완을 잡아 당기며 가슴을 낮게 유지하세요."
+        ]
+      },
+      "ai_summary": {
+        "core_principles": [
+          "하프가드에서는 상대 언더훅을 차단하고 니어 사이드 언더훅으로 상대를 평평하게 눕혀야 스매쉬 패스가 유지됩니다.",
+          "팔꿈치를 상대 갈비뼈에 조이고 가슴을 턱 아래에 두면 상대가 움직일 공간이 줄어듭니다.",
+          "무릎 안쪽을 맞붙이는 동작은 상대 다리가 다시 서지 못하게 막는 용도입니다. 상체는 가슴 압박과 언더훅, 전완 당기기로 눕힙니다.",
+          "스매쉬 패스는 시간을 들여 상대를 고정하는 패스입니다. 서둘러 사이드 컨트롤을 놓치지 않고 3초 이상 압박을 유지합니다."
+        ],
+        "key_grips": [
+          "니어 사이드 언더훅 — 왼팔을 상대 오른쪽 겨드랑이에 깊게 넣어 상대 상체를 옆으로 돌리지 못하게 합니다.",
+          "겨드랑이 C-클램프 — 왼손을 상대 오른쪽 겨드랑이에 넣어 깊은 언더훅과 공격 각도를 차단합니다.",
+          "팔꿈치·갈비뼈 조임 — 양팔꿈치를 상대 갈비뼈 옆에 조여 상대 허리와 상체 움직임을 줄입니다.",
+          "정강이 무릎 컨트롤 — 정강이를 상대 무릎 위에 얹어 다리가 다시 올라오지 못하게 막습니다."
+        ],
+        "principle_videos": [
+          {
+            "id": "principle-2027-02-w4-1",
+            "video_id": "jaIj26CLwzk",
+            "title": "[고급반수업#184] 패스 후 훅 걸렸을 때 제거하는 방법",
+            "title_ko": "고급반 수업 #184 — 패스 후 훅이 걸렸을 때 제거하는 방법",
+            "channel": "김관장박사장",
+            "url": "https://www.youtube.com/watch?v=jaIj26CLwzk",
+            "start": 0,
+            "is_membership": true,
+            "tags": [
+              "패스 드릴",
+              "스파링 적용",
+              "노기 통합",
+              "훅 제거",
+              "사이드 유지"
+            ]
+          },
+          {
+            "id": "principle-2027-02-w4-2",
+            "video_id": "wZuYiR8SLWI",
+            "title": "The Unstoppable Smash Pass Flattening Shields",
+            "title_ko": "막을 수 없는 스매쉬 패스: 쉴드를 평평하게 펴는 방법",
+            "channel": "oliverccg",
+            "url": "https://www.youtube.com/watch?v=wZuYiR8SLWI",
+            "start": 0,
+            "tags": [
+              "패스 드릴",
+              "스파링 적용",
+              "노기 통합",
+              "훅 제거",
+              "사이드 유지"
+            ]
+          },
+          {
+            "id": "principle-2027-02-w4-3",
+            "video_id": "ISHxUV8QUHA",
+            "title": "Rafael Lovato Jr  - Side Smash Pass from BJJ Library Seminar",
+            "title_ko": "하파엘 로바토 주니어 — BJJ 라이브러리 세미나 사이드 스매쉬 패스",
+            "channel": "BJJLibrary",
+            "url": "https://www.youtube.com/watch?v=ISHxUV8QUHA",
+            "start": 0,
+            "tags": [
+              "패스 드릴",
+              "스파링 적용",
+              "노기 통합",
+              "훅 제거",
+              "사이드 유지"
+            ]
+          },
+          {
+            "id": "principle-2027-02-w4-4",
+            "video_id": "Vg-SrkZdhGU",
+            "title": "Half guard body lock smash pass",
+            "title_ko": "하프가드 바디락 스매쉬 패스",
+            "channel": "Joshua Hinger",
+            "url": "https://www.youtube.com/watch?v=Vg-SrkZdhGU",
+            "start": 0,
+            "tags": [
+              "패스 드릴",
+              "스파링 적용",
+              "노기 통합",
+              "훅 제거",
+              "사이드 유지"
+            ]
+          }
+        ],
+        "common_mistakes": [
+          "언더훅을 얕게 넣고 팔 힘으로만 상대를 밀어 올리는 것.",
+          "양손만 모으고 가슴을 높이 든 채 팔로 누르는 것.",
+          "C-클램프 대신 팔을 위로 꺾는 방식으로 상대 겨드랑이를 잡는 것.",
+          "무릎 안쪽을 모은 뒤에도 가슴을 높여 상대가 엉덩이를 빼게 두는 것."
+        ],
+        "transition_links": [
+          {
+            "from": "하프가드에서 상대 언더훅이 깊어질 때",
+            "to": "겨드랑이 C-클램프",
+            "note": "먼저 상대 공격을 차단한 뒤 상대를 평평하게 눌러 니어 사이드 언더훅으로 전환합니다."
+          },
+          {
+            "from": "상대가 앉은 가드에서 버틸 때",
+            "to": "머리·허벅지 눌러 헤드쿼터스",
+            "note": "손으로 상대 상체를 접지 않고, 머리와 허벅지를 눌러 옆으로 기울인 뒤 허벅지 안쪽을 모아 무게를 하체에 싣습니다."
+          },
+          {
+            "from": "상대가 니 쉴드나 팔꿈치 프레임을 세울 때",
+            "to": "정강이를 무릎 위에 두고 전완을 잡아 당기며 앞으로",
+            "note": "정강이는 상대 다리가 다시 서지 못하게 막고, 상체는 전완 당기기와 가슴 압박으로 지나갑니다."
+          },
+          {
+            "from": "프레임을 지나간 뒤",
+            "to": "사이드 컨트롤 3초 고정",
+            "note": "이번 주 패스의 끝은 사이드 컨트롤입니다. 마운트와 섞지 않고 3초 이상 압박을 유지합니다."
+          }
+        ]
+      },
+      "nogi_adaptation": {
+        "summary": "노기에서도 니어 사이드 언더훅, 겨드랑이 C-클램프, 가슴을 턱 아래에 두는 압박은 그대로 작동합니다. 손으로 잡는 부분이 미끄러우면 손목 대신 겨드랑이·팔꿈치 뒤·허벅지 안쪽과 가슴 압박으로 바꿉니다.",
+        "grip_swaps": [
+          {
+            "gi": "도복 깃 잡기",
+            "nogi": "왼손을 상대 오른쪽 겨드랑이에 넣는 C-클램프"
+          },
+          {
+            "gi": "도복 바지 무릎 잡기",
+            "nogi": "정강이를 상대 무릎 위에 얹는 컨트롤"
+          },
+          {
+            "gi": "도복 벨트 잡기",
+            "nogi": "팔꿈치를 상대 갈비뼈에 조이고 가슴으로 누르기"
+          },
+          {
+            "gi": "도복 소매 잡기",
+            "nogi": "상대 전완을 손으로 감아 내 쪽으로 당기기"
+          }
+        ],
+        "tips": [
+          "땀 때문에 손 그립이 풀리면 손목 끝을 잡지 말고 팔꿈치 뒤와 겨드랑이를 잡아 가슴 압박을 유지합니다.",
+          "노기에서도 상대 두 무릎 안쪽을 맞붙여 다리가 다시 서지 못하게 하는 원리는 그대로 유지합니다."
+        ]
+      },
+      "mat_briefing": {
+        "goal": "저항 있는 드릴과 두 포지션 스파링에서 스매쉬 패스를 사이드 컨트롤 3초 고정까지 완성하고, 노기에서도 같은 압박을 유지합니다.",
+        "mental_picture": "시작(상대 하프가드에서 내 오른쪽 다리를 잡고 누워 있음, 왼팔 니어 사이드 언더훅) → 이동(오른손으로 상대 오른쪽 다리를 내 왼쪽으로 끌어 모으고, 겨드랑이 C-클램프와 정강이 무릎 컨트롤로 프레임을 지나 내 왼쪽으로 넘어감) → 끝(가슴을 턱 아래에 두고 팔꿈치로 갈비뼈를 조인 사이드 컨트롤 3초 고정).",
+        "entry_gi": "도복에서는 상대 허벅지 옆 깃이나 바지를 잡아 손 숨김 자리를 만들고, 같은 니어 사이드 언더훅과 가슴 압박으로 들어갑니다.",
+        "entry_nogi": "노기에서는 손을 허벅지 아래에 숨기고 왼팔 니어 사이드 언더훅과 가슴 압박으로 들어갑니다.",
+        "key_detail": "가슴을 상대 턱 아래에 두고 팔꿈치로 갈비뼈를 조여 상대가 움직일 공간을 없앱니다.",
+        "sparring_cue": "두 포지션 스파링 각 90초에서 사이드 컨트롤 3초 고정을 총 2회 이상 성공합니다.",
+        "flow_steps": [
+          "① 0:42 · 하프가드에서 상대 언더훅을 막고 왼팔 니어 사이드 언더훅으로 상대를 평평하게 눕힙니다.",
+          "② 2:30 · 팔꿈치를 상대 갈비뼈에 조이고 가슴을 턱 아래에 둔 채 무릎을 내려 쿼터가드로 고정합니다.",
+          "③ 4:58 · 상대가 깊은 언더훅을 노리면 왼손을 겨드랑이에 넣어 C-클램프로 공격을 차단합니다.",
+          "④ 8:26 · 상대가 앉은 가드면 머리와 허벅지를 눌러 옆으로 기울이고, 두 무릎 안쪽을 맞붙여 헤드쿼터스로 진입합니다.",
+          "⑤ 14:13 · 무릎을 상대 무릎 뒤에 두고 정강이를 무릎 위에 얹은 뒤, 상대 팔꿈치 프레임이 올라오면 전완을 잡아 당기며 앞으로 갑니다.",
+          "⑥ 22:13 · 헤드쿼터스와 하프가드 두 포지션 스파링에서 상대 반응과 상관없이 사이드 컨트롤 3초 고정을 셉니다."
+        ],
+        "shorts": [
+          {
+            "video_id": "qxmesBNzPAM",
+            "title": "Smash Pass - Part 2••#bjj #jiujitsu #ufcbjj #smashpass #guardpass",
+            "title_ko": "Smash Pass - Part 2••#bjj #jiujitsu #ufcbjj #smashpass #guardpass",
+            "channel": "Amr Ghoneim BJJ",
+            "url": "https://www.youtube.com/shorts/qxmesBNzPAM",
+            "duration": "",
+            "is_membership": false,
+            "cue": "쇼츠 '스매쉬 패스 2편'에서 이번 주 스매쉬 패스의 이어지는 장면을 확인하세요."
+          }
+        ],
+        "membership_assignment": {
           "video_id": "jaIj26CLwzk",
           "title": "[고급반수업#184] 패스 후 훅 걸렸을 때 제거하는 방법",
           "channel": "김관장박사장",
           "url": "https://www.youtube.com/watch?v=jaIj26CLwzk",
-          "playlist_title": "오픈가드 탑공격(★멤버십 전용)",
-          "playlist_url": "https://www.youtube.com/playlist?list=PLF-CC8223rzsZmOCJFJbilBBnQhkY3-xf",
           "is_membership": true,
-          "exact_match": true
+          "exact_match": true,
+          "watch_focus": "멤버십 과제 영상에서는 패스 후 상대가 훅을 걸 때 제거하는 순서를 집중해서 보세요."
         }
-      ]
+      },
+      "conditioning_program": {
+        "title": "스매쉬 패스 저항과 사이드 압박을 위한 12분 컨디셔닝",
+        "warmup": [
+          {
+            "name": "하프가드 언더훅 팸핑",
+            "prescription": "2세트 × 30초",
+            "purpose": "니어 사이드 언더훅을 넣고 상대 언더훅을 차단하는 길을 엽니다."
+          },
+          {
+            "name": "앉은 가드 머리·허벅지 눌러 기울이기",
+            "prescription": "2세트 × 좌우 8회",
+            "purpose": "헤드쿼터스 진입 때 머리와 허벅지로 옆으로 기울이는 감각을 만듭니다."
+          },
+          {
+            "name": "앞꿈치 스텝과 무릎 뒤 컨트롤",
+            "prescription": "2세트 × 20초",
+            "purpose": "정강이를 상대 무릎 위에 얹기 전에 몸을 낮게 이동하는 준비를 합니다."
+          }
+        ],
+        "strength": [
+          {
+            "name": "푸시업",
+            "prescription": "3세트 × 10~12회, 세트 사이 45초 휴식",
+            "purpose": "가슴을 상대 턱 아래에 두고 팔꿈치로 갈비뼈를 조이는 상체 압박을 버팁니다."
+          },
+          {
+            "name": "월 싯",
+            "prescription": "3세트 × 20~30초, 세트 사이 45초 휴식",
+            "purpose": "사이드 컨트롤에서 가슴 압박을 유지하는 등과 복부 힘을 기릅니다."
+          },
+          {
+            "name": "힙 브리지",
+            "prescription": "3세트 × 12회, 세트 사이 40초 휴식",
+            "purpose": "하프가드에서 엉덩이를 들어 상대를 평평하게 누르는 힘을 만듭니다."
+          },
+          {
+            "name": "플랭크 숄더 탭",
+            "prescription": "3세트 × 20회, 세트 사이 40초 휴식",
+            "purpose": "몸을 낮게 유지하면서 손을 옮겨 겨드랑이 C-클램프와 전완 당기기를 버팁니다."
+          }
+        ],
+        "recovery_tip": "손목과 어깨가 뻐근하면 가슴을 연 뒤 팔꿈치를 갈비뼈에 붙이는 드릴을 가볍게 하고, 다음 라운드 전에 60초 호흡을 고릅니다."
+      },
+      "practice_program": {
+        "id": "2027-02-w4-program",
+        "title": "저항 있는 스매쉬 패스 12분 드릴",
+        "duration_min": 12,
+        "drills": [
+          {
+            "id": "w4-drill-1",
+            "title": "니어 사이드 언더훅과 겨드랑이 C-클램프 · 3분",
+            "detail": "시작: 파트너가 하프가드에서 내 오른쪽 다리를 잡고 누운 상태. 동작: 왼팔 니어 사이드 언더훅과 왼손 겨드랑이 C-클램프를 번갈아 연습합니다. 마무리: 상대를 평평하게 누른 상태에서 가슴을 턱 아래에 둡니다. 세트: 40초씩 3세트. 확인 기준: 상대 언더훅이 깊어지지 않고 상대 어깨가 바닥에 붙습니다."
+          },
+          {
+            "id": "w4-drill-2",
+            "title": "헤드쿼터스 진입과 허벅지 압박 · 3분",
+            "detail": "시작: 파트너가 앉은 가드 또는 등을 대고 누운 상태. 동작: 머리와 허벅지를 눌러 옆으로 기울이고 두 무릎 안쪽을 맞붙여 다리가 다시 서지 못하게 합니다. 마무리: 내 갈비뼈 아래쪽을 상대 허벅지 위에 올립니다. 세트: 45초씩 3세트. 확인 기준: 내 양 무릎이 상대 다리 양쪽에 있고 상대 엉덩이가 움직이지 않습니다."
+          },
+          {
+            "id": "w4-drill-3",
+            "title": "니 쉴드 프레임 깨기에서 사이드 컨트롤 · 3분",
+            "detail": "시작: 헤드쿼터스에서 파트너가 니 쉴드나 팔꿈치 프레임을 세운 상태. 동작: 무릎을 상대 무릎 뒤에 두고 정강이를 무릎 위에 얹은 뒤, 상대 팔꿈치가 올라오면 전완을 잡아 당기며 앞으로 갑니다. 마무리: 내 왼쪽으로 넘어가 사이드 컨트롤 3초를 셉니다. 세트: 좌우 번갈아 4세트. 확인 기준: 프레임을 지나 사이드 컨트롤 3초가 두 번 이상 성립합니다."
+          },
+          {
+            "id": "w4-drill-4",
+            "title": "두 포지션 저항 스파링 · 3분",
+            "detail": "시작: 1라운드는 헤드쿼터스에서 팔 없이, 2라운드는 하프가드에서 상대 언더훅과 내 니어 사이드 언더훅 상태로 시작합니다. 동작: 상대 반응과 상관없이 사이드 컨트롤까지 통과합니다. 마무리: 사이드 컨트롤 3초를 셉니다. 세트: 각 90초. 확인 기준: 3분 동안 사이드 컨트롤 3초 고정을 총 2회 이상 성공합니다."
+          }
+        ],
+        "sparring_mission": "3분 저항 스파링에서 사이드 컨트롤 3초 고정을 2회 이상 성공하고, 막히면 같은 왼쪽 방향으로 다시 압박합니다."
+      },
+      "videos": [
+        {
+          "id": "yt-2027-02-w4-1",
+          "role": "main",
+          "is_primary": true,
+          "video_id": "d-LxiGpBvfg",
+          "title": "HOW TO SMASH PASS IN NO GI",
+          "title_ko": "노기에서 스매쉬 패스하는 방법 (Legion AJJ)",
+          "channel": "Legion AJJ",
+          "language": "영어",
+          "duration": "23:16",
+          "url": "https://www.youtube.com/watch?v=d-LxiGpBvfg",
+          "timestamps": [
+            {
+              "time": "0:00",
+              "label": "도입"
+            },
+            {
+              "time": "0:31",
+              "label": "니어 사이드 언더훅"
+            },
+            {
+              "time": "2:59",
+              "label": "마운트 전환 구간"
+            },
+            {
+              "time": "4:55",
+              "label": "아래 사람의 공격 차단"
+            },
+            {
+              "time": "6:31",
+              "label": "고급 고정 팁"
+            },
+            {
+              "time": "8:26",
+              "label": "거리 있을 때 스매쉬 패스"
+            },
+            {
+              "time": "11:13",
+              "label": "헤드쿼터스 포지션"
+            },
+            {
+              "time": "13:27",
+              "label": "백 테이크 진입 구간"
+            },
+            {
+              "time": "18:13",
+              "label": "컨트롤 유지"
+            },
+            {
+              "time": "20:29",
+              "label": "대체 패스"
+            }
+          ],
+          "reason": "이번 주 메인 영상입니다. 니어 사이드 언더훅, 겨드랑이 C-클램프, 헤드쿼터스, 프레임 깨기, 두 포지션 스파링을 순서대로 확인합니다.",
+          "tags": [
+            "패스 드릴",
+            "스파링 적용",
+            "노기 통합",
+            "훅 제거",
+            "사이드 유지"
+          ]
+        },
+        {
+          "id": "yt-2027-02-w4-2",
+          "role": "reference",
+          "is_primary": false,
+          "reference_note": "참고 영상만: 같은 방향으로 서서 옆으로 눕고, 상대가 shrimp하면 무릎을 잡아 바닥에 누른 뒤 손 컨트롤을 무릎으로 넘기는 드릴입니다.",
+          "video_id": "heO2K0OMQNk",
+          "title": "Smash Pass drill",
+          "title_ko": "스매쉬 패스 드릴",
+          "channel": "Finger Lakes Martial Arts Center",
+          "language": "영어",
+          "duration": "2:11",
+          "url": "https://www.youtube.com/watch?v=heO2K0OMQNk",
+          "timestamps": [
+            {
+              "time": "0:00",
+              "label": "대략 영상 시작"
+            }
+          ],
+          "reason": "스매쉬 패스 드릴의 몸 방향과 손에서 무릎으로 컨트롤을 넘기는 감각을 보충해 줍니다.",
+          "tags": [
+            "패스 드릴",
+            "스파링 적용",
+            "노기 통합",
+            "훅 제거",
+            "사이드 유지"
+          ]
+        },
+        {
+          "id": "yt-2027-02-w4-3",
+          "role": "reference",
+          "is_primary": false,
+          "reference_note": "참고 영상만: 오픈 가드에서 양손 허벅지와 힙 컨트롤, 무릎 스매시 무빙 드릴을 보충합니다.",
+          "video_id": "ilT5WVZUBq4",
+          "title": "BJJ Guard Pass - Guard Pass movement drill & Smash Pass - for BJJ and MMA",
+          "title_ko": "BJJ 가드 패스 — 가드 패스 무빙 드릴과 스매쉬 패스 (BJJ·MMA용)",
+          "channel": "Vighnesh Nathan | MMA Coach",
+          "language": "영어",
+          "duration": "11:25",
+          "url": "https://www.youtube.com/watch?v=ilT5WVZUBq4",
+          "timestamps": [
+            {
+              "time": "0:00",
+              "label": "대략 영상 시작"
+            }
+          ],
+          "reason": "가드 패스 움직임 드릴의 좌우 이동과 손 위치를 확인하는 보충 자료입니다.",
+          "tags": [
+            "패스 드릴",
+            "스파링 적용",
+            "노기 통합",
+            "훅 제거",
+            "사이드 유지"
+          ]
+        },
+        {
+          "id": "yt-2027-02-w4-4",
+          "role": "reference",
+          "is_primary": false,
+          "reference_note": "참고 영상만: 사이드 스매쉬에서 상대 어깨를 눌러 평평하게 만들고 크로스페이스로 각도를 잡는 원리를 보충합니다.",
+          "video_id": "dEy360YBNwo",
+          "title": "Complete Guide To Side Smash Pass Into Dope Mount (NOGI BJJ)",
+          "title_ko": "사이드 스매쉬 패스에서 도프 마운트까지 완전 가이드 (노기 BJJ)",
+          "channel": "MMA Leech",
+          "language": "영어",
+          "duration": "9:47",
+          "url": "https://www.youtube.com/watch?v=dEy360YBNwo",
+          "timestamps": [
+            {
+              "time": "0:00",
+              "label": "대략 영상 시작"
+            }
+          ],
+          "reason": "사이드 스매쉬에서 상대 어깨와 상체를 평평하게 만드는 보충 설명으로 참고합니다.",
+          "tags": [
+            "패스 드릴",
+            "스파링 적용",
+            "노기 통합",
+            "훅 제거",
+            "사이드 유지"
+          ]
+        }
+      ],
+      "translated_sources": [
+        {
+          "id": "src-2027-02-w4-1",
+          "source": "BJJ Fanatics",
+          "source_type": "blog",
+          "author": "작성자 미상",
+          "title": "Smash Pass Study with Craig Jones, Cyborg, and Lachlan Giles",
+          "title_ko": "크레이그 존스, 시보그, 래클런 자일스와 함께하는 스매쉬 패스 연구",
+          "original_url": "https://bjjfanatics.com/blogs/news/smash-pass-study-with-craig-jones-cyborg-and-lachlan-giles",
+          "language": "영어",
+          "published": "2019-05-20",
+          "original_excerpt": "The smash pass has a reputation in the BJJ world as one of the more dominant forms of passing the guard. But there are certainly key elements of positioning and placement of the body that must be present if we hope to be successful with the smash pass.",
+          "translation_ko": [
+            "스매쉬 패스는 주짓수에서 가드를 패스하는 가장 지배적인 방법 중 하나로 알려져 있습니다.",
+            "그러나 성공하려면 몸의 위치와 배치에서 반드시 갖춰야 할 핵심 요소가 있습니다.",
+            "이 글은 크레이그 존스, 시보그, 래클런 자일스의 변형을 통해 스매쉬 패스의 작동 방식을 살펴봅니다."
+          ],
+          "key_comments": [
+            {
+              "label": "하프가드에서 언더훅",
+              "text": "크레이그 존스는 니커트를 넣는 척해 상대 반대쪽 저항을 유도한 뒤 언더훅을 잡고 스프롤로 상대 엉덩이를 접습니다."
+            },
+            {
+              "label": "무릎과 발",
+              "text": "상대 다리를 벌린 뒤 무릎과 발을 조합해 아래 다리를 넘기고 상대 다리를 정리합니다."
+            }
+          ],
+          "tags": [
+            "패스 드릴",
+            "스파링 적용",
+            "노기 통합",
+            "훅 제거",
+            "사이드 유지"
+          ]
+        },
+        {
+          "id": "src-2027-02-w4-2",
+          "source": "BJJ Eastern Europe",
+          "source_type": "blog",
+          "author": "작성자 미상",
+          "title": "How To Survive Being Smashed Repeatedly In Training",
+          "title_ko": "스매쉬 패스를 계속 당할 때 훈련에서 살아남는 방법",
+          "original_url": "https://www.bjjee.com/articles/how-to-survive-being-smashed-repeatedly-in-training/",
+          "language": "영어",
+          "published": "2024-10-22",
+          "original_excerpt": "One good rule of thumb is that if after sparring you are totally out of breath and exhausted, while your smaller partner seems fresh and unwinded, even though you dominated the whole round, you most likely used a lot of force and your partner just focused on surviving uninjured. It should be exactly the other way around.",
+          "translation_ko": [
+            "스파링 후 큰 사람이 숨이 차고 지쳤는데 작은 파트너가 개운해 보인다면, 큰 사람이 힘을 너무 많이 썼을 가능성이 큽니다.",
+            "작은 사람은 다치지 않고 버티는 데 집중했을 뿐입니다.",
+            "반대로 작은 사람이 모든 힘을 쓰고 큰 사람은 기술에 집중해야 합니다."
+          ],
+          "key_comments": [
+            {
+              "label": "힘 조절",
+              "text": "스매쉬 패스를 연습할 때는 상대를 100%로 누르지 말고 기술과 위치로 압박을 유지합니다."
+            },
+            {
+              "label": "생존 훈련",
+              "text": "아래에서 버티는 연습은 호흡을 유지하고 다치지 않는 범위에서 상대 압박을 견디는 데 목적을 둡니다."
+            }
+          ],
+          "tags": [
+            "패스 드릴",
+            "스파링 적용",
+            "노기 통합",
+            "훅 제거",
+            "사이드 유지"
+          ]
+        },
+        {
+          "id": "src-2027-02-w4-3",
+          "source": "BJJ Fanatics",
+          "source_type": "blog",
+          "author": "작성자 미상",
+          "title": "Dealing with Smash Passers",
+          "title_ko": "스매쉬 패서를 상대하는 방법",
+          "original_url": "https://bjjfanatics.com/blogs/news/dealing-with-smash-passers",
+          "language": "영어",
+          "published": "2019-01-31",
+          "original_excerpt": "One great method of defending smashing guard passes is to attack rather than retreat. Continuous retreating in standing passing defense can severely limit you when defending a smashing guard pass.",
+          "translation_ko": [
+            "스매쉬 패스를 방어하는 좋은 방법 중 하나는 물러서기보다 공격하는 것입니다.",
+            "서서 하는 패스 방어에서 계속 뒤로 물러나는 습관은 스매쉬 패스를 막을 때 선택지를 줄입니다.",
+            "패서가 스매쉬 자리로 들어오는 것을 일찍 알아차리고, 안쪽으로 다리를 펌핑해 앉은 버터플라이 가드로 hip escape합니다."
+          ],
+          "key_comments": [
+            {
+              "label": "안쪽 펌핑",
+              "text": "가드를 할 때는 다리를 상대 허벅지 안쪽으로 두고 안쪽 펌핑을 유지합니다."
+            },
+            {
+              "label": "앉은 버터플라이",
+              "text": "상대가 스매쉬 자리로 오기 전에 hip escape로 앉아 버터플라이 가드로 돌아가고, 비후킹 발 앞꿈치로 바닥을 밀어 스위프 힘을 만듭니다."
+            }
+          ],
+          "tags": [
+            "패스 드릴",
+            "스파링 적용",
+            "노기 통합",
+            "훅 제거",
+            "사이드 유지"
+          ]
+        }
+      ],
+      "caption_review": {
+        "main_captions": true,
+        "main_method": "committed:faster-whisper-small(en)",
+        "references": [
+          "heO2K0OMQNk:committed:faster-whisper-small(en)",
+          "ilT5WVZUBq4:committed:faster-whisper-small(en)",
+          "dEy360YBNwo:committed:faster-whisper-small(en)"
+        ],
+        "membership": "skipped",
+        "note": "메인 영상 자막을 초안에 사용했습니다."
+      }
     }
   ],
   "self_test": {
