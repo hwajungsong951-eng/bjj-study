@@ -313,10 +313,27 @@ function priorityRelevance(video, channel, terms) {
   return score;
 }
 
+let roadmapMatchTerms = [];
+function setRoadmapMatchTerms(terms) {
+  roadmapMatchTerms = (Array.isArray(terms) ? terms : []).map((t) => String(t || '').normalize('NFC').toLowerCase().trim()).filter((t) => t.length >= 2);
+}
+
 function topicMatches(video, topic, koreanTopic = '') {
   const title = String(video.title || '').normalize('NFC').toLowerCase();
   const compact = title.replace(/[^\p{L}\p{N}]+/gu, '');
   const en = String(topic || '').toLowerCase();
+  if (roadmapMatchTerms.length) {
+    const compactTitle = compact;
+    return roadmapMatchTerms.some((term) => {
+      const c = term.replace(/[^\p{L}\p{N}]+/gu, '');
+      if (!c || !compactTitle.includes(c)) return false;
+      // X가드·Z가드처럼 짧은 이름은 주짓수 문맥이 함께 있어야 인정합니다.
+      if (/^(x|z)guard$/.test(c) || c.length <= 3) {
+        return /bjj|jiu[\s-]?jitsu|jiujitsu|grappl|guard|nogi|no-gi|주짓수|가드|스윕|sweep/i.test(title) && !/xbox|iphone|jay[\s-]?z|playstation|nintendo/i.test(title);
+      }
+      return true;
+    });
+  }
   if (!en && !koreanTopic) return true;
   if (/knee[\s-]*(slice|cut|slide)/.test(en) || /니\s*(슬라이스|슬라이드|컷)/.test(koreanTopic || '')) {
     return /knee[\s-]*(slice|cut|slide)|knee through|니\s*(슬라이스|슬라이드|컷|스루)/i.test(title);
@@ -324,7 +341,9 @@ function topicMatches(video, topic, koreanTopic = '') {
   let phrase = coreEnglishPhrase(en).replace(/[^\p{L}\p{N}]+/gu, '');
   // 'Smash Pass'처럼 'pass'를 떼면 게임·예능 제목(Smash Bros 등)까지 맞는 단어는 기술명 전체를 봅니다.
   if (AMBIGUOUS_TOPIC_WORDS.has(phrase) && /pass/.test(en)) phrase = en.replace(/[^\p{L}\p{N}]+/gu, '');
-  if (phrase.length >= 3 && compact.includes(phrase)) return true;
+  const shortName = /^(x|z)guard$/.test(phrase) || phrase.length <= 4;
+  const bjjContext = /bjj|jiu[\s-]?jitsu|jiujitsu|grappl|guard|nogi|no-gi|주짓수|가드|그레이시|유도/i.test(title) || compact.includes(phrase + 'guard');
+  if (phrase.length >= 3 && compact.includes(phrase) && (!shortName || bjjContext)) return true;
 
   const ko = String(koreanTopic || '').normalize('NFC').toLowerCase()
     .replace(/\(.*?\)/g, ' ')
@@ -1002,6 +1021,9 @@ async function main() {
   const baseTopic = rawTopic.replace(/&.*$/, '').replace(/\s+/g, ' ').trim() || rawTopic;
   // 따옴표 정확 일치 검색용 핵심 기술명은 'Gi' 접두어를 분리해 검색 결과 누락을 방지한다.
   const coreTopic = baseTopic.replace(/\bgi\b/gi, '').replace(/\s+/g, ' ').trim() || baseTopic;
+  setRoadmapMatchTerms(technique.roadmap?.match_terms);
+  const roadmapTerms = (Array.isArray(technique.roadmap?.search_terms) ? technique.roadmap.search_terms : []).map((t) => String(t || '').trim()).filter(Boolean);
+  if (roadmapTerms.length) console.log('로드맵 검색어: ' + roadmapTerms.join(' | '));
   const searchTopic = giFocused ? `${coreTopic} gi` : (isNoGiPref ? `${coreTopic} no gi` : coreTopic);
 
   const tags = Array.isArray(target.tags) && target.tags.length ? target.tags : [technique.category || 'BJJ'];
@@ -1041,7 +1063,7 @@ async function main() {
     .split(/\s*[&·|]\s*/)[0]
     .replace(/\s+패스$/, '')
     .trim() || coreTopic;
-  youtubeQueries = uniqueQueries([...youtubeQueries, 
+  youtubeQueries = uniqueQueries([...roadmapTerms.map((t) => t + ' bjj'), ...roadmapTerms, ...youtubeQueries, 
     `${koreanTopic} 패스`,
     `${koreanTopic} 주짓수`,
     ...(/leg\s*drag/i.test(coreTopic) ? [`레그드래그 패스`] : []),

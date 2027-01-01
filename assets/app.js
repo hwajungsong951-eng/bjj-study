@@ -427,6 +427,7 @@ async function loadMonth(monthId, updateUrl) {
     setActiveType('all');
 
     renderMonthChips();
+    renderRoadmap();
     renderWeekTabs();
     renderStatus();
     renderContent();
@@ -2919,4 +2920,41 @@ if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', init);
 } else {
   init();
+}
+
+
+/* 올해 로드맵: data/roadmaps/<연도>.json 이 있으면 월 목록을 보여 주고, 보고 있는 달을 강조합니다. */
+async function renderRoadmap() {
+  const section = document.getElementById('roadmapSection');
+  const mount = document.getElementById('roadmapMount');
+  if (!section || !mount) return;
+  const base = String(state.monthId || monthIndexDefault() || '2027-01');
+  const year = Number(base.slice(0, 4));
+  let roadmap = null;
+  for (const y of [year, year - 1]) {
+    try {
+      const res = await fetch('data/roadmaps/' + y + '.json', { cache: 'no-cache' });
+      if (!res.ok) continue;
+      const data = await res.json();
+      if (Array.isArray(data.months) && data.months.some((m) => String(m.month).startsWith(base.slice(0, 4)) || (data.period && base >= data.period.from && base <= data.period.to))) {
+        roadmap = data;
+        break;
+      }
+    } catch { /* 로드맵이 없으면 표시하지 않습니다 */ }
+  }
+  if (!roadmap) { section.hidden = true; return; }
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const label = (id) => { const [y, m] = String(id).split('-').map(Number); return y + '년 ' + m + '월'; };
+  mount.innerHTML = '<p class="roadmap-title">' + esc(roadmap.title || '') + '</p><ol class="roadmap-list">' + roadmap.months.map((m) => {
+    const current = m.month === state.monthId;
+    return '<li class="roadmap-item' + (current ? ' current' : '') + '"' + (current ? ' aria-current="true"' : '') + '>'
+      + '<span class="roadmap-month">' + esc(label(m.month)) + '</span>'
+      + '<span class="roadmap-name">' + esc(m.name_ko) + ' <small>' + esc(m.name_en) + '</small></span>'
+      + '<span class="roadmap-why">' + esc(m.why_now || '') + '</span></li>';
+  }).join('') + '</ol>';
+  section.hidden = false;
+}
+
+function monthIndexDefault() {
+  return state.monthIndex && state.monthIndex.default_month;
 }

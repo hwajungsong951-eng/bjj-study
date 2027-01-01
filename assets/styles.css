@@ -2512,3 +2512,16 @@ body.yt-app-mode .play-btn::after { content: " ↗"; }
   .short-card { grid-template-columns: 92px minmax(0, 1fr); }
   .short-player { width: 92px; }
 }
+
+
+/* 올해 로드맵 */
+.roadmap-title { margin: 0 0 10px; color: var(--muted); font-size: 0.92rem; }
+.roadmap-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.roadmap-item { display: grid; grid-template-columns: 92px minmax(140px, 220px) 1fr; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.roadmap-item.current { border-color: var(--text); background: var(--surface-2); font-weight: 600; }
+.roadmap-month { color: var(--muted); white-space: nowrap; }
+.roadmap-name small { color: var(--muted); font-weight: 400; margin-left: 4px; }
+.roadmap-why { color: var(--muted); font-size: 0.9rem; font-weight: 400; }
+@media (max-width: 640px) {
+  .roadmap-item { grid-template-columns: 1fr; gap: 2px; }
+}

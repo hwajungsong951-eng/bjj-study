@@ -52,13 +52,14 @@ function loadEnv() {
 }
 
 function parseArgs(argv) {
-  const args = { month: null, force: false, dryRun: false, skeletonOnly: false };
+  const args = { month: null, force: false, dryRun: false, skeletonOnly: false, promptPreview: false };
   for (let i = 2; i < argv.length; i += 1) {
     const token = argv[i];
     if (token === '--month') args.month = argv[++i];
     else if (token === '--force') args.force = true;
     else if (token === '--dry-run') args.dryRun = true;
     else if (token === '--skeleton-only') args.skeletonOnly = true;
+    else if (token === '--prompt-preview') args.promptPreview = true;
   }
   return args;
 }
@@ -215,12 +216,36 @@ async function previousMonths(index, targetMonth) {
   return out.sort((a, b) => String(a.month_id).localeCompare(String(b.month_id)));
 }
 
-async function createMonthSkeleton(targetMonth, index) {
+
+/** data/roadmaps/*.json 에서 대상 월 항목을 찾습니다. 없으면 null (모델이 기술을 고르는 기존 방식). */
+function roadmapSubtopic(roadmap, week) {
+  const hit = (roadmap?.weeks || []).find((w) => Number(w.week) === Number(week));
+  return hit && nonEmpty(hit.subtopic) ? hit.subtopic.trim() : '';
+}
+
+async function loadRoadmapEntry(targetMonth) {
+  const dir = path.join(ROOT, 'data', 'roadmaps');
+  if (!existsSync(dir)) return null;
+  const files = (await fs.readdir(dir)).filter((f) => f.endsWith('.json') && !f.startsWith('local-') && !f.startsWith('next-quarter')).sort();
+  for (const file of files) {
+    let data;
+    try { data = await readJSON(path.join(dir, file)); } catch { continue; }
+    const months = Array.isArray(data?.months) ? data.months : [];
+    const hit = months.find((m) => m && m.month === targetMonth && nonEmpty(m.name_en) && nonEmpty(m.name_ko));
+    if (hit) return { ...hit, roadmap_file: 'data/roadmaps/' + file, roadmap_title: data.title || '' };
+  }
+  return null;
+}
+
+async function createMonthSkeleton(targetMonth, index, options = {}) {
+
   const config = existsSync(path.join(ROOT, 'data', 'config.json')) ? await readJSON(path.join(ROOT, 'data', 'config.json')) : {};
   const profile = config.profile || {};
   const previous = await previousMonths(index, targetMonth);
+  const roadmap = await loadRoadmapEntry(targetMonth);
+  if (roadmap) console.error('로드맵 적용: ' + roadmap.roadmap_file + ' · ' + targetMonth + ' · ' + roadmap.name_ko + ' (' + roadmap.name_en + ')');
   const membershipVideos = await collectMembershipVideos();
-  console.log(`멤버십 재생목록 영상 후보 ${membershipVideos.length}개 확인`);
+  console.error(`멤버십 재생목록 영상 후보 ${membershipVideos.length}개 확인`);
 
   const system = `${MONTH_SKELETON_SYSTEM}
 
@@ -231,7 +256,7 @@ async function createMonthSkeleton(targetMonth, index) {
 - 반드시 JSON 객체만 출력합니다. 설명, 마크다운, 코드 펜스는 쓰지 않습니다.
 - 이전 달 기술(previous_months) 다음에 이어지는 논리적인 기술을 고르세요. 이미 다룬 기술과 같은 기술을 다시 고르지 마세요. 선택 이유(selection_rationale)에 이전 달 기술과의 연결을 구체적으로 쓰세요.
 - 학습자 수준·복장·막히는 부분(profile)에 맞추세요.
-- 도복(Gi)과 노기(No-Gi) 모두에서 연습할 수 있는 하나의 기술만 고르세요. 가드 패스를 중심으로 훈련하는 학습자이므로 패스의 후속 기술이나 보완되는 가드 패스·상위 포지션 기술을 우선합니다.
+- 도복(Gi)과 노기(No-Gi) 모두에서 연습할 수 있는 하나의 기술만 고르세요. 학습자의 주 가드는 하프가드이며, 하프가드에서 클로즈드 가드·싱글 레그 X·Z가드·X가드로 이어지는 연결을 중심으로 합니다.
 - name_ko에는 영문을 섞지 않은 짧은 한국어 기술명을, name_en에는 짧고 널리 쓰이는 영어 기술명을 쓰세요(예: Leg Drag). 두 이름 모두 영상 검색에 사용됩니다.
 - 각 weeks 항목의 membership_video_ids에는 membership_candidates 중 그 주 주제와 실제로 관련된 회원 전용 영상의 video_id를 0~2개 넣으세요. 없으면 빈 배열로 두세요.
 ${teachingStyleRules}
@@ -262,8 +287,28 @@ ${teachingStyleRules}
   "membership_why": "이 회원 전용 강의가 이번 달 기술의 어떤 원리를 보여주는지 1~2문장"
 }`;
 
+  const roadmapRule = roadmap ? [
+'',
+'로드맵 고정 규칙 (roadmap 항목이 있으면 아래가 우선합니다):',
+'- 이번 달 기술은 roadmap.name_ko / roadmap.name_en / roadmap.category로 이미 정해져 있습니다. 다른 기술을 고르지 말고 그대로 쓰세요.',
+'- weeks의 각 subtopic은 roadmap.weeks의 같은 주차 subtopic을 그대로 쓰세요.',
+'- selection_rationale은 roadmap.why_now를 바탕으로, 이전 달과의 연결이 드러나게 쓰세요.',
+'- key_concepts는 roadmap.key_concepts의 내용을 바탕으로 구체적인 동작과 이유로 다듬고, nogi_note는 roadmap.nogi_note를 바탕으로 쓰세요.',
+'- 학습자는 블루벨트 0그랄이며 도복과 노기를 병행합니다.'].join(String.fromCharCode(10)) : '';
+
   const user = JSON.stringify({
     target_month: targetMonth,
+    ...(roadmap ? { roadmap: {
+      name_ko: roadmap.name_ko,
+      name_en: roadmap.name_en,
+      category: roadmap.category,
+      why_now: roadmap.why_now,
+      key_concepts: roadmap.key_concepts,
+      gi_note: roadmap.gi_note,
+      nogi_note: roadmap.nogi_note,
+      weeks: roadmap.weeks,
+      search_terms: roadmap.search_terms || []
+    } } : {}),
     profile: {
       current_belt: profile.current_belt,
       current_stripes: profile.current_stripes,
@@ -278,10 +323,12 @@ ${teachingStyleRules}
     membership_candidates: membershipVideos.map((v) => ({ video_id: v.video_id, title: v.title, playlist: v.playlist_title }))
   });
 
-  const { content, model } = await chat([
-    { role: 'system', content: system },
+  const skeletonMessages = [
+    { role: 'system', content: system + '\n' + roadmapRule },
     { role: 'user', content: `다음 정보로 ${targetMonth} 월간 커리큘럼 뼈대를 만들어 주세요.\n\n${user}` }
-  ]);
+  ];
+  if (options.previewOnly) return { messages: skeletonMessages, roadmap };
+  const { content, model } = await chat(skeletonMessages);
   const result = extractJSON(content);
   const t = result.technique || {};
   for (const key of ['name_ko', 'name_en', 'category', 'target_level', 'selection_rationale', 'monthly_goal']) {
@@ -292,6 +339,16 @@ ${teachingStyleRules}
   const weeksIn = Array.isArray(result.weeks) ? result.weeks : [];
   if (weeksIn.length !== 4) throw new Error(`월간 뼈대 weeks는 4개여야 합니다. (${weeksIn.length}개)`);
 
+  if (roadmap) {
+    // 기술명·분류는 로드맵 값으로 고정합니다. 모델이 다른 이름을 써도 덮어씁니다.
+    if (nonEmpty(t.name_en) && t.name_en.trim().toLowerCase() !== roadmap.name_en.toLowerCase()) {
+      console.error('모델이 쓴 기술명 "' + t.name_en + '" 대신 로드맵 기술명 "' + roadmap.name_en + '"을 사용합니다.');
+    }
+    t.name_ko = roadmap.name_ko;
+    t.name_en = roadmap.name_en;
+    if (nonEmpty(roadmap.category)) t.category = roadmap.category;
+  }
+
   const technique = {
     name_ko: t.name_ko.trim(),
     name_en: t.name_en.trim(),
@@ -300,7 +357,16 @@ ${teachingStyleRules}
     selection_rationale: t.selection_rationale.trim(),
     monthly_goal: t.monthly_goal.trim(),
     key_concepts: keyConcepts,
-    ...(nonEmpty(t.nogi_note) ? { nogi_note: t.nogi_note.trim() } : {})
+    ...(nonEmpty(t.nogi_note) ? { nogi_note: t.nogi_note.trim() } : {}),
+    ...(roadmap ? {
+      roadmap: {
+        file: roadmap.roadmap_file,
+        month: roadmap.month,
+        why_now: roadmap.why_now || '',
+        search_terms: Array.isArray(roadmap.search_terms) ? roadmap.search_terms : [],
+        match_terms: Array.isArray(roadmap.match_terms) ? roadmap.match_terms : []
+      }
+    } : {})
   };
 
   const chosenId = nonEmpty(result.membership_core_video_id) ? result.membership_core_video_id.trim() : null;
@@ -361,7 +427,7 @@ ${teachingStyleRules}
       curriculum_stage: stage.stage,
       label: stage.label,
       date_range: weekDateRange(targetMonth, stage.week),
-      subtopic: nonEmpty(w.subtopic) ? w.subtopic.trim() : `${technique.name_ko} ${stage.focus}`,
+      subtopic: roadmapSubtopic(roadmap, stage.week) || (nonEmpty(w.subtopic) ? w.subtopic.trim() : `${technique.name_ko} ${stage.focus}`),
       status: 'planned',
       tags: tags.length ? tags : [stage.stage, technique.category],
       planned_focus: focus.length ? focus : [stage.focus],
@@ -461,6 +527,20 @@ async function main() {
   const targetMonth = args.month || getNextSeoulMonth();
   if (!/^\d{4}-\d{2}$/.test(targetMonth)) {
     throw new Error(`--month는 YYYY-MM 형식이어야 합니다: ${targetMonth}`);
+  }
+
+  if (args.promptPreview) {
+    const index = await readJSON(INDEX_PATH);
+    const preview = await createMonthSkeleton(targetMonth, index, { previewOnly: true });
+    const chars = preview.messages.reduce((n, m) => n + m.content.length, 0);
+    process.stdout.write(JSON.stringify({
+      target_month: targetMonth,
+      roadmap_applied: Boolean(preview.roadmap),
+      roadmap_technique: preview.roadmap ? { name_ko: preview.roadmap.name_ko, name_en: preview.roadmap.name_en, weeks: preview.roadmap.weeks } : null,
+      prompt_chars: chars,
+      messages: preview.messages
+    }, null, 2) + String.fromCharCode(10));
+    return;
   }
 
   const monthPath = path.join(ROOT, 'data', 'months', `${targetMonth}.json`);
