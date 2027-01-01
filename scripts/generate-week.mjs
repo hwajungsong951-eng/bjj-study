@@ -15,6 +15,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { requestCurriculum } from './opencode-chat.mjs';
 import { readLearningChannels, learningPromptContext, learningPromptRules } from './learning-channels.mjs';
 import { teachingStyleRules, actionGuideSchema, matBriefingSchema, conditioningProgramSchema, stageForWeek } from './teaching-style.mjs';
 
@@ -131,61 +132,8 @@ function describeProfile(profile) {
   return parts.length ? parts.join(' · ') : '프로필 정보 없음';
 }
 
-async function chat(messages, maxTokens = 14000) {
-  const baseUrl = (process.env.OPENCODE_GO_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, '');
-  const apiKey = requireEnv('OPENCODE_GO_API_KEY');
-  const model = (process.env.OPENCODE_GO_MODEL || DEFAULT_MODEL).trim();
-  const endpoint = `${baseUrl}/chat/completions`;
-  const body = {
-    model,
-    messages,
-    temperature: 0.35,
-    max_tokens: maxTokens,
-    response_format: { type: 'json_object' }
-  };
-  const headers = {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${apiKey}`,
-    'User-Agent': 'bjj-study-weekly-generator/1.0',
-    'x-opencode-session': SESSION_ID
-  };
-  const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
-    ? AbortSignal.timeout(240000)
-    : undefined;
-
-  let response = await fetch(endpoint, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body),
-    signal
-  });
-
-  if (!response.ok) {
-    const firstText = await response.text();
-    if (response.status === 400 && /response_format|json_object/i.test(firstText)) {
-      delete body.response_format;
-      response = await fetch(endpoint, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(body),
-        signal
-      });
-    } else {
-      throw new Error(`OpenCode Go API 오류 ${response.status}: ${firstText.slice(0, 600)}`);
-    }
-  }
-
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`OpenCode Go API 오류 ${response.status}: ${text.slice(0, 600)}`);
-  }
-
-  const payload = await response.json();
-  const content = payload?.choices?.[0]?.message?.content;
-  if (typeof content !== 'string' || !content.trim()) {
-    throw new Error('API 응답에 message.content가 없습니다. 모델과 엔드포인트를 확인해 주세요.');
-  }
-  return { content, model };
+async function chat(messages) {
+  return requestCurriculum({ messages, sessionId: SESSION_ID, userAgent: 'bjj-study-weekly-generator/1.0' });
 }
 
 function extractJSON(raw) {
@@ -849,14 +797,34 @@ ${JSON.stringify(promptInput, null, 2)}
 7. videos, principle_videos, translated_sources의 tags는 각 항목의 실제 내용에 맞게 서로 다른 고유 태그 2~4개를 부여하세요.
 8. translated_sources의 translation_ko는 광고/홍보 문구를 제외하고 원문의 기술적 핵심을 3~5문단으로 충실하게 번역하며, key_comments는 2~4개로 정리하세요.`;
 
-  const { content, model } = await chat([
-    { role: 'system', content: system },
-    { role: 'user', content: user }
-  ], 14000);
-
-  const result = extractJSON(content);
-  const week = mergeWeek(result, input, monthId, weekNumber);
-  validateMerged(week);
+  let week;
+  let model;
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    const generated = await chat([
+      { role: 'system', content: system },
+      { role: 'user', content: user }
+    ]);
+    model = generated.model;
+    try {
+      const result = extractJSON(generated.content);
+      week = mergeWeek(result, input, monthId, weekNumber);
+      validateMerged(week);
+      const missing = [];
+      if (!week.mat_briefing?.mental_picture) missing.push('mat_briefing.mental_picture');
+      if (!week.action_guide?.steps?.length) missing.push('action_guide.steps');
+      if (!week.conditioning_program?.warmup?.length || !week.conditioning_program?.strength?.length) missing.push('conditioning_program');
+      if (!week.nogi_adaptation) missing.push('nogi_adaptation');
+      const preferredMembership = (input.membership_candidates || []).filter((m) => m.selected_for_week);
+      if (preferredMembership.length && !preferredMembership.some((m) => m.url === week.mat_briefing?.membership_assignment?.url)) {
+        missing.push('mat_briefing.membership_assignment (selected_for_week 영상 사용)');
+      }
+      if (missing.length) throw new Error('필수 학습 내용이 없습니다: ' + missing.join(', '));
+      break;
+    } catch (error) {
+      if (attempt === 2) throw error;
+      console.error(weekNumber + '주차 생성 결과 검증 실패, 다시 생성합니다: ' + error.message);
+    }
+  }
 
   if (args['dry-run']) {
     process.stdout.write(`${JSON.stringify(week, null, 2)}\n`);

@@ -26,11 +26,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { normalizeLearningChannels } from './learning-channels.mjs';
+import { requestCurriculum } from './opencode-chat.mjs';
 import { curriculumStages, teachingStyleRules } from './teaching-style.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_MODEL = 'deepseek-v4-pro';
-const DEFAULT_BASE_URL = 'https://opencode.ai/zen/go/v1';
 const SESSION_ID = process.env.OPENCODE_GO_SESSION_ID || `bjj-month-${process.pid}-${Date.now()}`;
 const INDEX_PATH = path.join(ROOT, 'data', 'months', 'index.json');
 
@@ -107,39 +107,8 @@ function extractJSON(raw) {
   return JSON.parse(text.slice(start, end + 1));
 }
 
-async function chat(messages, maxTokens = 8000) {
-  const baseUrl = (process.env.OPENCODE_GO_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, '');
-  const apiKey = String(process.env.OPENCODE_GO_API_KEY || '').trim();
-  if (!apiKey) throw new Error('OPENCODE_GO_API_KEY가 비어 있어 새 달 커리큘럼을 만들 수 없습니다.');
-  const model = (process.env.OPENCODE_GO_MODEL || DEFAULT_MODEL).trim();
-  const body = { model, messages, temperature: 0.35, max_tokens: maxTokens, response_format: { type: 'json_object' } };
-  const headers = {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${apiKey}`,
-    'User-Agent': 'bjj-study-monthly-generator/1.0',
-    'x-opencode-session': SESSION_ID
-  };
-  const post = () => fetch(`${baseUrl}/chat/completions`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body),
-    signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(300000) : undefined
-  });
-  let response = await post();
-  if (!response.ok) {
-    const firstText = await response.text();
-    if (response.status === 400 && /response_format|json_object/i.test(firstText)) {
-      delete body.response_format;
-      response = await post();
-    } else {
-      throw new Error(`OpenCode Go API 오류 ${response.status}: ${firstText.slice(0, 600)}`);
-    }
-  }
-  if (!response.ok) throw new Error(`OpenCode Go API 오류 ${response.status}: ${(await response.text()).slice(0, 600)}`);
-  const payload = await response.json();
-  const content = payload?.choices?.[0]?.message?.content;
-  if (typeof content !== 'string' || !content.trim()) throw new Error('API 응답에 message.content가 없습니다.');
-  return { content, model };
+async function chat(messages) {
+  return requestCurriculum({ messages, sessionId: SESSION_ID, userAgent: 'bjj-study-monthly-generator/1.0' });
 }
 
 function decodeText(value) {
@@ -258,6 +227,9 @@ async function createMonthSkeleton(targetMonth, index) {
 - 반드시 JSON 객체만 출력합니다. 설명, 마크다운, 코드 펜스는 쓰지 않습니다.
 - 이전 달 기술(previous_months) 다음에 이어지는 논리적인 기술을 고르세요. 이미 다룬 기술과 같은 기술을 다시 고르지 마세요. 선택 이유(selection_rationale)에 이전 달 기술과의 연결을 구체적으로 쓰세요.
 - 학습자 수준·복장·막히는 부분(profile)에 맞추세요.
+- 도복(Gi)과 노기(No-Gi) 모두에서 연습할 수 있는 하나의 기술만 고르세요. 가드 패스를 중심으로 훈련하는 학습자이므로 패스의 후속 기술이나 보완되는 가드 패스·상위 포지션 기술을 우선합니다.
+- name_ko에는 영문을 섞지 않은 짧은 한국어 기술명을, name_en에는 짧고 널리 쓰이는 영어 기술명을 쓰세요(예: Leg Drag). 두 이름 모두 영상 검색에 사용됩니다.
+- 각 weeks 항목의 membership_video_ids에는 membership_candidates 중 그 주 주제와 실제로 관련된 회원 전용 영상의 video_id를 0~2개 넣으세요. 없으면 빈 배열로 두세요.
 ${teachingStyleRules}
 - weeks는 정확히 4개이며 week_number 1~4, 순서는 1주차 베이직 / 2주차 디테일 / 3주차 심화 / 4주차 연습 및 롤링입니다.
 - membership_core_video_id는 membership_candidates 목록에 있는 video_id 중에서만 고르세요. 이번 달 기술의 핵심 원리를 다루는 회원 전용 강의가 있으면 그 영상을 고르고 exact_match를 true로, 가까운 강의뿐이면 false로 쓰세요. 관련된 강의가 전혀 없으면 null로 두세요. 목록에 없는 ID를 만들지 마세요.
@@ -275,7 +247,7 @@ ${teachingStyleRules}
     "nogi_note": "노기에서 같은 원리를 구현하는 방법 1~2문장"
   },
   "weeks": [
-    {"week_number": 1, "subtopic": "이번 주 세부 주제", "tags": ["태그 4~5개"], "planned_focus": ["이번 주 학습 초점 2~3개"]}
+    {"week_number": 1, "subtopic": "이번 주 세부 주제", "tags": ["태그 4~5개"], "planned_focus": ["이번 주 학습 초점 2~3개"], "membership_video_ids": ["후보 목록의 video_id"]}
   ],
   "self_test": {
     "title": "블루벨트 통과 기준 · M월 기술명",
@@ -300,7 +272,7 @@ ${teachingStyleRules}
     curriculum_stages: curriculumStages,
     previous_months: previous,
     membership_candidates: membershipVideos.map((v) => ({ video_id: v.video_id, title: v.title, playlist: v.playlist_title }))
-  }, null, 2);
+  });
 
   const { content, model } = await chat([
     { role: 'system', content: system },
@@ -359,10 +331,27 @@ ${teachingStyleRules}
     }
   }
 
-  const weeks = curriculumStages.map((stage, i) => {
+  const weeks = await Promise.all(curriculumStages.map(async (stage, i) => {
     const w = weeksIn.find((item) => Number(item?.week_number) === stage.week) || weeksIn[i] || {};
     const tags = (Array.isArray(w.tags) ? w.tags : []).filter(nonEmpty).map((s) => s.trim());
     const focus = (Array.isArray(w.planned_focus) ? w.planned_focus : []).filter(nonEmpty).map((s) => s.trim());
+    const weekMembership = [];
+    for (const id of (Array.isArray(w.membership_video_ids) ? w.membership_video_ids : []).slice(0, 2)) {
+      const candidate = membershipVideos.find((v) => v.video_id === id);
+      if (!candidate || weekMembership.some((v) => v.video_id === id)) continue;
+      const verified = await verifyVideo(id);
+      if (!verified) continue;
+      weekMembership.push({
+        video_id: id,
+        title: verified.title,
+        channel: candidate.channel,
+        url: 'https://www.youtube.com/watch?v=' + id,
+        playlist_title: candidate.playlist_title,
+        playlist_url: candidate.playlist_url,
+        is_membership: true,
+        exact_match: true
+      });
+    }
     return {
       week_number: stage.week,
       curriculum_stage: stage.stage,
@@ -371,9 +360,10 @@ ${teachingStyleRules}
       subtopic: nonEmpty(w.subtopic) ? w.subtopic.trim() : `${technique.name_ko} ${stage.focus}`,
       status: 'planned',
       tags: tags.length ? tags : [stage.stage, technique.category],
-      planned_focus: focus.length ? focus : [stage.focus]
+      planned_focus: focus.length ? focus : [stage.focus],
+      membership_candidates: weekMembership
     };
-  });
+  }));
 
   const criteria = (Array.isArray(result.self_test?.criteria) ? result.self_test.criteria : [])
     .filter((c) => nonEmpty(c?.text))
@@ -382,6 +372,8 @@ ${teachingStyleRules}
       mode: ['gi', 'nogi', 'both'].includes(c.mode) ? c.mode : 'both',
       text: c.text.trim()
     }));
+
+  if (!criteria.length) throw new Error('월간 뼈대 self_test.criteria가 비어 있습니다.');
 
   const month = {
     month_id: targetMonth,

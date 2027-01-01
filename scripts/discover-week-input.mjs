@@ -786,6 +786,8 @@ async function main() {
   ]);
   console.log(`검색 프로필: ${giPreference}${giFocused ? ' (도복 중심)' : ''} · 주제: ${subtopic}${weekFocusEn ? ` [${weekFocusEn}]` : ''}`);
   const koreanTopic = String(technique.name_ko || '')
+    .replace(/\([^)]*\)/g, ' ')
+    .trim()
     .replace(/^(도복|노기)\s*/, '')
     .split(/\s*[&·|]\s*/)[0]
     .replace(/\s+패스$/, '')
@@ -834,7 +836,27 @@ async function main() {
   const blogSources = await selectSources(sourceQueries, 3 - redditSources.length, used.sources, { excludeNoGi: giFocused, maxPerDomain: 1 });
   const sources = [...redditSources, ...blogSources];
   const briefingShorts = await discoverBriefingShorts(coreTopic, koreanTopic, learningChannels);
-  const membershipCandidates = await buildMembershipCandidates(learningChannels, coreTopic, koreanTopic);
+  const selectedMembership = Array.isArray(target.membership_candidates) ? [...target.membership_candidates] : [];
+  const coreMembership = technique.membership_core_video;
+  if (coreMembership?.video_id && !selectedMembership.some((v) => v.video_id === coreMembership.video_id)) {
+    selectedMembership.push({
+      video_id: coreMembership.video_id,
+      title: coreMembership.title,
+      channel: coreMembership.channel,
+      url: coreMembership.url,
+      is_membership: true,
+      exact_match: Boolean(coreMembership.exact_match)
+    });
+  }
+  let membershipCandidates;
+  if (Array.isArray(target.membership_candidates)) {
+    membershipCandidates = selectedMembership.map((v, i) => ({
+      ...v,
+      selected_for_week: i < target.membership_candidates.length
+    }));
+  } else {
+    membershipCandidates = await buildMembershipCandidates(learningChannels, coreTopic, koreanTopic);
+  }
 
   const input = {
     month_id: monthId,
@@ -851,11 +873,28 @@ async function main() {
       is_primary: index === 0,
       tags
     })),
-    principle_videos: principle.map((video, index) => ({
-      ...videoInput(video, monthId, weekNumber, index, 'principle', learningChannels),
-      start: 0,
-      tags
-    })),
+    principle_videos: principle.map((video, index) => {
+      const member = membershipCandidates.filter((v) => v.selected_for_week)[0];
+      if (index === 0 && member && member.exact_match !== false) {
+        return {
+          id: 'principle-' + monthId + '-w' + weekNumber + '-1',
+          video_id: member.video_id,
+          title: member.title,
+          title_ko: member.title,
+          channel: member.channel,
+          language: '한국어',
+          url: member.url,
+          start: 0,
+          is_membership: true,
+          tags
+        };
+      }
+      return {
+        ...videoInput(video, monthId, weekNumber, index, 'principle', learningChannels),
+        start: 0,
+        tags
+      };
+    }),
     sources: sources.map((source, index) => ({
       id: `src-${monthId}-w${weekNumber}-${index + 1}`,
       source: source.domain === 'reddit.com' ? 'Reddit · r/bjj' : SOURCE_NAMES[source.domain],
