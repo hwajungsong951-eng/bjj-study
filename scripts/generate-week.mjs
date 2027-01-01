@@ -288,7 +288,11 @@ function preferChapterTimestamps(generatedValue, inputValue) {
     if (matched.length >= 2) return matched;
     return input;
   }
-  return generated || input || fallback;
+  const chosen = generated || input || fallback;
+  return chosen.map((item) => ({
+    time: item.time,
+    label: /^대략/.test(item.label) ? item.label : ('대략 ' + item.label)
+  }));
 }
 
 function normalizeTimestamps(value) {
@@ -730,6 +734,188 @@ ${JSON.stringify(ctx.input.briefing_shorts || [], null, 2)}
   return current;
 }
 
+
+function hasHangul(value) {
+  return /[가-힣]/.test(String(value || ''));
+}
+
+function ensureBriefingShort(week, input) {
+  const candidates = Array.isArray(input.briefing_shorts) ? input.briefing_shorts.filter((item) => item?.video_id && item.is_real_short !== false) : [];
+  if (!candidates.length) return week;
+  const current = Array.isArray(week.mat_briefing?.shorts) ? week.mat_briefing.shorts : [];
+  if (current.length) return week;
+  const pick = candidates[0];
+  week.mat_briefing = week.mat_briefing || {};
+  week.mat_briefing.shorts = [{
+    video_id: pick.video_id,
+    title: pick.title,
+    title_ko: hasHangul(pick.title) ? pick.title : (pick.title_ko || pick.title),
+    channel: pick.channel,
+    url: pick.url || ('https://www.youtube.com/shorts/' + pick.video_id),
+    duration: pick.duration || '',
+    is_membership: false
+  }];
+  console.error('브리핑 쇼츠가 비어 있어 검증된 실제 쇼츠를 연결했습니다: ' + pick.video_id + ' ' + pick.title);
+  return week;
+}
+
+async function translateDisplayedTitles(week) {
+  const targets = [];
+  for (const video of week.videos || []) {
+    if (!hasHangul(video.title_ko)) targets.push({ kind: 'video', id: video.video_id, title: video.title });
+  }
+  for (const video of week.ai_summary?.principle_videos || []) {
+    if (!hasHangul(video.title_ko)) targets.push({ kind: 'principle', id: video.video_id, title: video.title });
+  }
+  for (const short of week.mat_briefing?.shorts || []) {
+    if (!hasHangul(short.title_ko)) targets.push({ kind: 'short', id: short.video_id, title: short.title });
+  }
+  if (!targets.length) return week;
+  try {
+    const generated = await chat([
+      { role: 'system', content: '주짓수 영상 제목을 자연스러운 한국어로 번역합니다. JSON만 출력합니다.' },
+      { role: 'user', content: '다음 제목을 한국어 title_ko로 번역하세요. 영어 원제를 그대로 두지 마세요.\n' + JSON.stringify(targets) + '\n형식: {"titles":[{"id":"video_id","title_ko":"한국어 제목"}]}' }
+    ]);
+    const parsed = extractJSON(generated.content);
+    const map = new Map((parsed.titles || []).filter((item) => item?.id && hasHangul(item.title_ko)).map((item) => [item.id, String(item.title_ko).trim()]));
+    for (const video of week.videos || []) if (map.has(video.video_id)) video.title_ko = map.get(video.video_id);
+    for (const video of week.ai_summary?.principle_videos || []) if (map.has(video.video_id)) video.title_ko = map.get(video.video_id);
+    for (const short of week.mat_briefing?.shorts || []) if (map.has(short.video_id)) short.title_ko = map.get(short.video_id);
+    const left = [];
+    for (const video of [...(week.videos || []), ...(week.ai_summary?.principle_videos || []), ...(week.mat_briefing?.shorts || [])]) {
+      if (!hasHangul(video.title_ko)) left.push(video.title);
+    }
+    if (left.length) console.error('한국어 제목이 아직 없는 영상: ' + left.join(' | '));
+    else console.error('표시 영상 제목을 한국어로 맞췄습니다.');
+  } catch (error) {
+    console.error('제목 번역 경고: ' + error.message);
+  }
+  return week;
+}
+
+function numericScore(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+async function judgeWeek(week, ctx) {
+  const benchmark = benchmarkWeek(ctx.weekNumber);
+  const prompt = `${ctx.monthId} ${ctx.weekNumber}주차 학습 노트와 2026-12 같은 주차를 독립적으로 채점하세요. 초안을 고치지 말고 점수와 오류만 적으세요.
+
+루브릭 각 항목 0~10, 합계 0~100으로 january_score와 december_score를 매기세요.
+항목: 메인 영상 장면 일치, 챕터 타임스탬프 정확성, 단계별 상대 반응, 단계별 실수 교정, 주차 단계 적합성, 좌우·회전 방향 일관성, 역학 정확성, 존댓말, 컨디셔닝의 기술 특화성, 쇼츠와 한국어 제목.
+
+반드시 적을 오류:
+- 좌우 또는 회전 방향이 한 주 안에서 모순되는 문장
+- 역학이 틀린 주장. 예: 무릎 안쪽을 밀면 상체가 접힌다.
+- 메인 영상과 다른 시작 자세·그립·순서
+- 참고 영상이 다른 기술이나 콤비네이션인 경우
+- 영어 제목이 그대로 표시되는 경우
+- 챕터가 없는데 추정 시간을 정확한 시간처럼 쓴 경우
+
+JSON만 출력:
+{"january_score":0,"december_score":0,"errors":["구체적 오류"]}
+
+메인 영상 근거:
+${JSON.stringify({
+  video_id: ctx.input.videos?.[0]?.video_id,
+  title: ctx.mainEvidence.title || ctx.input.videos?.[0]?.title,
+  duration: ctx.input.videos?.[0]?.duration,
+  description: ctx.mainEvidence.description || '',
+  chapters: ctx.mainEvidence.chapters || [],
+  transcript: ctx.mainEvidence.transcript ? ctx.mainEvidence.transcript.slice(0, 4000) : '(자막 없음)'
+}, null, 2)}
+
+12월 기준:
+${JSON.stringify(benchmark, null, 2)}
+
+1월 초안:
+${JSON.stringify(week, null, 2)}`;
+  const generated = await chat([
+    { role: 'system', content: '당신은 독립 심사위원입니다. 작성자가 아닙니다. 후하게 주지 말고, 오류가 있으면 errors에 구체적으로 적습니다. JSON만 출력합니다.' },
+    { role: 'user', content: prompt }
+  ]);
+  const parsed = extractJSON(generated.content);
+  const january = numericScore(parsed.january_score);
+  const december = numericScore(parsed.december_score);
+  const errors = Array.isArray(parsed.errors) ? parsed.errors.map((item) => String(item)).filter(Boolean) : [];
+  return { january, december, errors };
+}
+
+async function reviseFromJudge(week, ctx, verdict) {
+  const prompt = `아래 심사 오류를 모두 고친 전체 주차를 JSON으로 돌려주세요. video_id와 URL은 초안 값만 사용하세요.
+ shorts는 입력 후보의 실제 Shorts만 사용하고, 후보가 있으면 브리핑과 맞는 쇼츠를 1개 넣으세요.
+ 표시 제목 title_ko는 한국어로 쓰세요.
+ 챕터가 없는 영상의 추정 시간 라벨에는 '대략'을 붙이세요.
+ 좌우 기준은 action_guide.start에 고정하고 모든 단계에서 같게 쓰세요.
+ 각 단계 text에 "상대가 …하면 → …하세요."와 "흔한 실수: … 고치기: …"를 유지하세요.
+ 멤버십 등급은 주짓수정직원입니다.
+
+심사 결과: ${JSON.stringify(verdict, null, 2)}
+
+메인 영상 근거:
+${JSON.stringify({
+  title: ctx.mainEvidence.title || ctx.input.videos?.[0]?.title,
+  description: ctx.mainEvidence.description || '',
+  chapters: ctx.mainEvidence.chapters || []
+}, null, 2)}
+
+쇼츠 후보:
+${JSON.stringify(ctx.input.briefing_shorts || [], null, 2)}
+
+현재 초안:
+${JSON.stringify(week, null, 2)}
+
+출력은 생성 스키마와 같은 전체 주차 객체이거나 {"week": 전체 주차 객체} 입니다.`;
+  const generated = await chat([
+    { role: 'system', content: '당신은 심사 오류를 고치는 편집자입니다. JSON만 출력합니다.' },
+    { role: 'user', content: prompt }
+  ]);
+  const parsed = extractJSON(generated.content);
+  const source = parsed.week && typeof parsed.week === 'object' ? parsed.week : parsed;
+  const revised = mergeWeek(source, ctx.input, ctx.monthId, ctx.weekNumber);
+  validateMerged(revised);
+  return revised;
+}
+
+async function judgeAndRevise(draft, ctx) {
+  let current = draft;
+  const margin = 3;
+  const maxRevisions = 2;
+  let revisions = 0;
+  while (true) {
+    let verdict;
+    try {
+      verdict = await judgeWeek(current, ctx);
+    } catch (error) {
+      console.error(ctx.weekNumber + '주차 독립 심사 실패: ' + error.message);
+      return current;
+    }
+    const mechanical = mechanicalIssues(current);
+    const errors = [...verdict.errors, ...mechanical];
+    const january = verdict.january;
+    const december = verdict.december;
+    const passed = errors.length === 0 && january !== null && december !== null && january >= december + margin;
+    console.error('JUDGE_SCORE week=' + ctx.weekNumber + ' january=' + january + ' december=' + december + ' margin=' + margin + ' errors=' + errors.length + ' passed=' + passed);
+    if (errors.length) console.error('JUDGE_ERRORS week=' + ctx.weekNumber + ' ' + errors.slice(0, 8).join(' | '));
+    if (passed) return current;
+    if (revisions >= maxRevisions) {
+      console.error(ctx.weekNumber + '주차 독립 심사 수정 한도에 도달했습니다.');
+      return current;
+    }
+    revisions += 1;
+    try {
+      current = await reviseFromJudge(current, ctx, { ...verdict, errors });
+      current = ensureBriefingShort(current, ctx.input);
+      current = await translateDisplayedTitles(current);
+      console.error(ctx.weekNumber + '주차 심사 반영 수정 ' + revisions + '회 완료');
+    } catch (error) {
+      console.error(ctx.weekNumber + '주차 심사 반영 수정 실패: ' + error.message);
+      return current;
+    }
+  }
+}
+
 function validateMerged(week) {
   const problems = [];
   if (week.videos.length !== 4) problems.push('videos가 4개가 아닙니다.');
@@ -865,6 +1051,7 @@ async function main() {
       tags: video.tags
     })),
     briefing_shorts: Array.isArray(input.briefing_shorts) ? input.briefing_shorts : [],
+    membership_context: Array.isArray(input.membership_context) ? input.membership_context : (input.membership_candidates || []).slice(0, 20).map((item) => ({ title: item.title, video_id: item.video_id || '' })),
     main_video_evidence: {
       video_id: input.videos?.[0]?.video_id,
       title: mainEvidence.title || input.videos?.[0]?.title,
@@ -994,7 +1181,7 @@ ${JSON.stringify(promptInput, null, 2)}
 11. 좌우와 위/아래는 한 주 안에서 하나로 고정하세요. action_guide.start에 기준 방향을 밝히고, 모든 단계에서 같은 손·발·무릎·회전 방향을 쓰세요. 역학이 틀린 문장을 쓰지 마세요.
 12. 화면에는 단계의 title과 text만 보입니다. 각 step.text 안에 반드시 두 문장을 넣으세요. (1) "상대가 …하면 → …하세요." 형태의 반응. (2) "흔한 실수: … 고치기: …" 형태의 가장 흔한 실수 하나와 교정.
 13. 모든 한국어 설명은 '~합니다 / ~하세요' 존댓말로 끝내세요. '~한다 / ~된다' 평서형으로 끝내지 마세요.
-14. mat_briefing.shorts는 briefing_shorts 후보 중에서 이번 주 브리핑 장면과 실제로 맞는 실제 Shorts만 고르세요. 후보가 없거나 맞지 않으면 빈 배열로 두세요. 이전 주차 쇼츠를 반복하지 마세요.
+14. mat_briefing.shorts는 briefing_shorts 후보 중에서 이번 주 브리핑 장면과 실제로 맞는 실제 Shorts를 고르세요. 후보가 있으면 가장 가까운 쇼츠를 1개 넣으세요. 후보가 전혀 없을 때만 빈 배열로 두세요. 이전 주차 쇼츠를 반복하지 마세요.
 15. conditioning_program은 이번 달 기술의 실제 움직임에 맞추세요. 레그 드래그라면 고관절 가동성, 스프로울하며 다리를 끌어당기는 당김, 목·자세 유지를 워밍업과 근력에 각각 구체적으로 넣고 세트·횟수와 기술 동작과의 연결을 쓰세요.
 16. 김관장박사장 멤버십 등급은 주짓수정직원입니다. 주짓수정직원 등급 전용 영상도 시청할 수 있으므로 등급 때문에 제외하지 마세요.
 17. 품질 기준은 2026-12 수작업 주차입니다. 그보다 더 구체적이어야 합니다.`;
@@ -1031,6 +1218,13 @@ ${JSON.stringify(promptInput, null, 2)}
   week = await critiqueUntilBetter(week, {
     input, monthId, weekNumber, technique, mainEvidence
   });
+  week = ensureBriefingShort(week, input);
+  week = await translateDisplayedTitles(week);
+  week = await judgeAndRevise(week, {
+    input, monthId, weekNumber, technique, mainEvidence
+  });
+  week = ensureBriefingShort(week, input);
+  week = await translateDisplayedTitles(week);
 
   if (args['dry-run']) {
     process.stdout.write(`${JSON.stringify(week, null, 2)}\n`);

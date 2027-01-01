@@ -64,7 +64,7 @@ jobs:
     needs: validate
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     env:
       OPENCODE_GO_API_KEY: ${{ secrets.OPENCODE_GO_API_KEY }}
       OPENCODE_GO_BASE_URL: ${{ secrets.OPENCODE_GO_BASE_URL }}

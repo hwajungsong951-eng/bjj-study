@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { normalizeLearningChannels, activeLearningChannels, matchLearningChannel } from './learning-channels.mjs';
 import { selectDirectSources, coreEnglishPhrase } from './direct-sources.mjs';
 import { fetchVideoEvidence, isRealShort } from './youtube-evidence.mjs';
+import { requestCurriculum } from './opencode-chat.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const HEADERS = {
@@ -373,10 +374,12 @@ function isCombinationOrOtherFocus(title, topic, koreanTopic) {
     if (!re.test(t)) return false;
     if (re.test(target)) return false;
     if (targetIsKneeCut && /knee/.test(re.source) && !/shield/.test(re.source)) return false;
+    // 레그 드래그로 니 쉴드·프레임을 넘는 영상은 같은 기술로 본다. 니컷이 함께 있으면 콤비네이션이다.
+    if (/shield/.test(re.source) && /leg\s*drag|레그\s*드래그|레그드래그/i.test(t) && !/knee[\s-]*(cut|slice|slide)|니\s*(슬라이스|슬라이드|컷)/i.test(t)) return false;
     return true;
   });
   if (!otherHit) return false;
-  return /\bto\b|&|\band\b|\/|\+|,|에서|으로|전환/i.test(t);
+  return /\bto\b|\bwith\b|\bvs\b|\bv\b|&|\band\b|\/|\||\+|,|에서|으로|전환/i.test(t);
 }
 
 const STAGE_PATTERNS = {
@@ -700,47 +703,106 @@ async function discoverBriefingShorts(coreTopic, koreanTopic, learningChannels, 
   const shortQueries = uniqueQueries([
     koreanTopic ? `김관장박사장 ${koreanTopic} #shorts` : '',
     koreanTopic ? `${koreanTopic} ${koStage} #shorts` : '',
+    `레그드래그 #shorts`,
+    `레그드래그 패스 쇼츠`,
+    `런주짓수 레그드래그 #shorts`,
+    `친근한 주짓쌤 레그드래그 #shorts`,
     `JonThomasBJJ ${coreTopic} #shorts`,
     `Jordan Teaches Jiujitsu ${coreTopic} #shorts`,
+    `Prism Jiu Jitsu ${coreTopic} #shorts`,
     `${coreTopic} ${enStage} #shorts`,
-    `${coreTopic} bjj #shorts`
+    `${coreTopic} pass #shorts`,
+    `${coreTopic} bjj shorts`
   ]);
+  const channelTabs = [
+    ['JonThomasBJJ', 'https://www.youtube.com/@jonthomasbjj/shorts'],
+    ['김관장박사장', 'https://www.youtube.com/@kimparkbjj/shorts'],
+    ['Jordan Teaches Jiujitsu', 'https://www.youtube.com/@JordanTeachesJiujitsu/shorts'],
+    ['런주짓수', 'https://www.youtube.com/results?search_query=' + encodeURIComponent('런주짓수 레그드래그 shorts')],
+    ['친근한 주짓쌤', 'https://www.youtube.com/results?search_query=' + encodeURIComponent('친근한 주짓쌤 레그드래그 shorts')],
+    ['Prism Jiu Jitsu', 'https://www.youtube.com/results?search_query=' + encodeURIComponent('Prism Jiu Jitsu leg drag shorts')]
+  ];
   const found = [];
   const seen = new Set();
-  for (const q of shortQueries) {
-    if (found.length >= 6) break;
+
+  async function consider(v) {
+    if (!v?.video_id || seen.has(v.video_id) || excluded.has(v.video_id)) return;
+    seen.add(v.video_id);
+    if (!teachesSameTechnique({ ...v, title: v.title || '' }, coreTopic, koreanTopic) && !/leg\s*drag|레그\s*드래그|레그드래그/i.test(String(v.title || ''))) return;
+    if (/방어|막는|defense|defend|콤비네이션|combination|combo|연계|토레안도|toreando/i.test(String(v.title || ''))) {
+      console.error('쇼츠 후보 제외 (방어·연계): ' + (v.title || v.video_id));
+      return;
+    }
+    if (!(await isRealShort(v.video_id))) {
+      console.error('쇼츠 후보 제외 (실제 Shorts 아님): ' + (v.title || v.video_id));
+      return;
+    }
+    const evidence = await fetchVideoEvidence(v.video_id);
+    const seconds = evidence.length_seconds || parseDurationSeconds(v.duration || '');
+    if (seconds > 180) return;
+    let ok = null;
+    try { ok = await verifyYouTube({ ...v, url: v.url || `https://www.youtube.com/watch?v=${v.video_id}` }); } catch { ok = null; }
+    if (!ok) return;
+    found.push({
+      video_id: v.video_id,
+      title: ok.title || v.title,
+      channel: ok.channel || v.channel,
+      url: `https://www.youtube.com/shorts/${v.video_id}`,
+      duration: seconds ? formatShortDuration(seconds) : (v.duration || ''),
+      description_snippet: evidence.description.slice(0, 400),
+      is_real_short: true,
+      is_membership: false
+    });
+    console.error('실제 쇼츠 후보: ' + (ok.title || v.title) + ' — ' + (ok.channel || v.channel));
+  }
+
+  for (const [channel, url] of channelTabs) {
+    if (found.length >= 8) break;
     try {
-      const results = await searchYouTube(q);
-      for (const v of results) {
-        if (!v?.video_id || seen.has(v.video_id) || excluded.has(v.video_id)) continue;
-        seen.add(v.video_id);
-        if (!teachesSameTechnique(v, coreTopic, koreanTopic)) continue;
-        if (!(await isRealShort(v.video_id))) {
-          console.error('쇼츠 후보 제외 (실제 Shorts 아님): ' + v.title);
-          continue;
-        }
-        const evidence = await fetchVideoEvidence(v.video_id);
-        const seconds = evidence.length_seconds || parseDurationSeconds(v.duration || '');
-        if (seconds > 180) continue;
-        let ok = null;
-        try { ok = await verifyYouTube(v); } catch { ok = null; }
-        if (!ok) continue;
-        found.push({
-          video_id: v.video_id,
-          title: ok.title || v.title,
-          channel: ok.channel || v.channel,
-          url: `https://www.youtube.com/shorts/${v.video_id}`,
-          duration: seconds ? formatShortDuration(seconds) : (v.duration || ''),
-          description_snippet: evidence.description.slice(0, 400),
-          is_real_short: true,
-          is_membership: false
-        });
-        console.error('실제 쇼츠 후보: ' + (ok.title || v.title) + ' — ' + (ok.channel || v.channel));
-        if (found.length >= 6) break;
+      const { text } = await fetchText(url);
+      const shorts = parseShortsLockups(text, channel);
+      for (const v of shorts) {
+        if (found.length >= 8) break;
+        await consider(v);
+      }
+    } catch (error) {
+      console.error('쇼츠 탭 경고 (' + channel + '): ' + error.message);
+    }
+  }
+
+  for (const q of shortQueries) {
+    if (found.length >= 8) break;
+    try {
+      const { text } = await fetchText(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`);
+      const shorts = parseShortsLockups(text, '');
+      const videos = parseYouTubeResults(text);
+      for (const v of [...shorts, ...videos]) {
+        if (found.length >= 8) break;
+        await consider(v);
       }
     } catch { /* skip failed short search */ }
   }
   return found;
+}
+
+function parseShortsLockups(html, channel) {
+  const data = extractJSONAssignment(html, 'var ytInitialData = ');
+  const out = [];
+  const seen = new Set();
+  (function walk(node) {
+    if (!node || typeof node !== 'object') return;
+    if (node.shortsLockupViewModel) {
+      const item = node.shortsLockupViewModel;
+      const id = item?.onTap?.innertubeCommand?.reelWatchEndpoint?.videoId;
+      const title = item?.overlayMetadata?.primaryText?.content || '';
+      if (/^[A-Za-z0-9_-]{11}$/.test(id || '') && !seen.has(id)) {
+        seen.add(id);
+        out.push({ video_id: id, title, channel, url: `https://www.youtube.com/watch?v=${id}`, duration: '' });
+      }
+    }
+    for (const value of Object.values(node)) walk(value);
+  })(data);
+  return out;
 }
 
 function formatShortDuration(seconds) {
@@ -833,6 +895,66 @@ async function buildMembershipCandidates(learningChannels, coreTopic, koreanTopi
   return out;
 }
 
+
+async function checkReferencesWithModel({ weekNumber, coreTopic, koreanTopic, main, references, pool, membershipContext }) {
+  if (!process.env.OPENCODE_GO_API_KEY) {
+    console.error('참고 영상 모델 점검 생략: API 키 없음');
+    return null;
+  }
+  const candidates = (pool || []).map((video) => ({
+    video_id: video.video_id,
+    title: video.title,
+    channel: video.channel,
+    duration: video.duration,
+    description: String(video.description_snippet || '').slice(0, 280)
+  }));
+  const prompt = `이번 달 기술은 ${coreTopic} / ${koreanTopic} 입니다. ${weekNumber}주차 참고 영상이 같은 기술만 다루는지 판정하세요.
+콤비네이션 패스, 니컷/니슬라이스 중심, 토레안도 중심, 방어 중심, 다른 기술 중심 영상은 참고에서 제외하세요.
+레그 드래그로 니 쉴드나 프레임을 넘는 영상은 같은 기술로 볼 수 있습니다. 니컷 콤비네이션은 제외합니다.
+메인 영상은 바꾸지 마세요.
+
+메인: ${JSON.stringify({ video_id: main.video_id, title: main.title })}
+현재 참고: ${JSON.stringify(references.map((v) => ({ video_id: v.video_id, title: v.title, channel: v.channel })))}
+후보: ${JSON.stringify(candidates)}
+멤버십 재생목록 맥락: ${JSON.stringify(membershipContext)}
+
+JSON만 출력하세요.
+{"keep_reference_ids": ["유지할 참고 video_id"], "replacement_ids": ["같은 기술인 대체 video_id"], "rejected": [{"video_id": "", "reason": ""}]}`;
+  const generated = await requestCurriculum({
+    messages: [
+      { role: 'system', content: '당신은 주짓수 영상 선별자입니다. 같은 기술만 남깁니다. JSON만 출력합니다.' },
+      { role: 'user', content: prompt }
+    ],
+    sessionId: 'bjj-ref-check-' + weekNumber,
+    userAgent: 'bjj-study-discovery/1.0'
+  });
+  const text = String(generated.content || '');
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  const parsed = JSON.parse(text.slice(start, end + 1));
+  const byId = new Map((pool || []).map((video) => [video.video_id, video]));
+  const keep = [];
+  for (const id of [...(parsed.keep_reference_ids || []), ...(parsed.replacement_ids || [])]) {
+    const video = byId.get(id);
+    if (!video || video.video_id === main.video_id) continue;
+    if (keep.some((item) => item.video_id === video.video_id)) continue;
+    if (/knee[\s-]*(cut|slice|slide)|니\s*(슬라이스|슬라이드|컷)|콤비네이션|combination/i.test(video.title || '')) continue;
+    keep.push(video);
+    if (keep.length >= 3) break;
+  }
+  if (keep.length < 3) {
+    for (const video of references) {
+      if (keep.length >= 3) break;
+      if (!keep.some((item) => item.video_id === video.video_id)) keep.push(video);
+    }
+  }
+  console.error(weekNumber + '주차 참고 모델 점검: ' + keep.map((v) => v.title).join(' | '));
+  if (Array.isArray(parsed.rejected) && parsed.rejected.length) {
+    console.error('참고 제외: ' + parsed.rejected.map((item) => (item.video_id || '') + ' ' + (item.reason || '')).join(' | '));
+  }
+  return [main, ...keep.slice(0, 3)];
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const monthId = String(args.month || '');
@@ -848,6 +970,15 @@ async function main() {
 
   const technique = month.technique || {};
   const used = usedLinks(month);
+  if (args.force) {
+    const keep = new Set();
+    for (const week of month.weeks || []) {
+      if (Number(week.week_number) < weekNumber) continue;
+      for (const video of week.videos || []) if (video?.video_id) keep.add(video.video_id);
+      for (const video of week.ai_summary?.principle_videos || []) if (video?.video_id) keep.add(video.video_id);
+    }
+    for (const id of keep) used.videos.delete(id);
+  }
   const configPath = resolve(ROOT, 'data/config.json');
   const config = existsSync(configPath) ? JSON.parse(await readFile(configPath, 'utf8')) : {};
   const learning = normalizeLearningChannels(config.learning_channels);
@@ -880,7 +1011,7 @@ async function main() {
     3: [`${coreTopic} vs knee shield`, `${coreTopic} knee shield`, `${coreTopic} against frames`, `${coreTopic} when opponent defends`],
     4: [`${coreTopic} drills`, `${coreTopic} drilling`, `${coreTopic} sparring`, `${coreTopic} live rolling`]
   };
-  const youtubeQueries = uniqueQueries([
+  let youtubeQueries = uniqueQueries([
     ...(stageQueries[weekNumber] || []),
     weekFocusEn ? `${coreTopic} ${weekFocusEn} ${giQuery} BJJ` : '',
     weekPrimaryEn ? `${coreTopic} ${weekPrimaryEn} ${giQuery} jiu jitsu` : '',
@@ -901,6 +1032,16 @@ async function main() {
     .split(/\s*[&·|]\s*/)[0]
     .replace(/\s+패스$/, '')
     .trim() || coreTopic;
+  youtubeQueries = uniqueQueries([...youtubeQueries, 
+    `${koreanTopic} 패스`,
+    `${koreanTopic} 주짓수`,
+    `레그드래그 패스`,
+    ...(Number(weekNumber) === 1 ? [`${koreanTopic} 기본`, '레그드래그 기초'] : []),
+    ...(Number(weekNumber) === 2 ? [`${koreanTopic} 디테일`, '레그드래그 그립'] : []),
+    ...(Number(weekNumber) === 3 ? [`${koreanTopic} 니쉴드`, '레그드래그 니쉴드', '레그드래그 프레임'] : []),
+    ...(Number(weekNumber) === 4 ? [`${koreanTopic} 드릴`, '레그드래그 드릴', '레그드래그 스파링'] : [])
+  ]);
+
   const prioritySearches = learningChannels.map((channel) => ({
     channel,
     topic: channel.language === 'ko' ? koreanTopic : searchTopic
@@ -909,8 +1050,8 @@ async function main() {
     console.error('우선 채널 검색: ' + prioritySearches.map(({ channel, topic }) => (channel.search_hint || channel.name) + ' ' + topic).join(' | '));
   }
   const relevanceTerms = [coreTopic, ...englishTerms.slice(0, 3)].filter(Boolean);
-  const discoveredVideos = await selectYouTube(youtubeQueries, 14, used.videos, {
-    excludeNoGi: giFocused, maxPerChannel: 2, relevanceTerms,
+  const discoveredVideos = await selectYouTube(youtubeQueries, 24, used.videos, {
+    excludeNoGi: giFocused, maxPerChannel: 3, relevanceTerms,
     learningChannels, prioritySearches, coreTopic, koreanTopic
   });
   // 관련성이 있는 우선 채널을 먼저, 그다음 챕터/타임스탬프가 풍부한 영상을 주간 추천 영상(상위 4개)에 배치한다.
@@ -921,13 +1062,61 @@ async function main() {
   const rankedVideos = [...discoveredVideos].sort((a, b) =>
     (longEnough(b) - longEnough(a)) || (priorityRank(b) - priorityRank(a)) || ((b.timestamps?.length || 0) - (a.timestamps?.length || 0))
   );
-  // 메인 영상은 이번 주 단계(베이직·디테일·심화·연습 및 롤링)에 가장 잘 맞는 영상으로 고른다.
-  const byStage = [...rankedVideos].sort((a, b) => (stageScore(b, weekNumber) - stageScore(a, weekNumber)));
-  const mainVideo = byStage[0];
-  console.error(`${weekNumber}주차 메인 영상: ${mainVideo.title} — ${mainVideo.channel} (단계 점수 ${stageScore(mainVideo, weekNumber)})`);
-  const weekly = [mainVideo, ...rankedVideos.filter((v) => v.video_id !== mainVideo.video_id).slice(0, 3)];
+  // 메인 영상은 약 4분 이상이고, 가능하면 실제 챕터가 있는 단계 적합 영상으로 고른다.
+  const secondsOf = (video) => parseDurationSeconds(video.duration || '');
+  const chapterCount = (video) => (video.timestamps || []).filter((t) => t && t.time && !/^0?0:00$/.test(String(t.time).trim())).length;
+  const kneeCutTitle = (video) => /knee[\s-]*(cut|slice|slide)|니\s*(슬라이스|슬라이드|컷)/i.test(String(video.title || ''));
+  const shieldText = (video) => /knee[\s-]*shield|니\s*쉴드|니쉴드|프레임/i.test(String(video.title || ''));
+  const mainEligible = (video, minSeconds) => {
+    const sec = secondsOf(video);
+    if (sec > 0 && sec < minSeconds) return false;
+    if (Number(weekNumber) === 3 && kneeCutTitle(video)) return false;
+    if (Number(weekNumber) === 3 && !shieldText(video)) return false;
+    return true;
+  };
+  const mainScore = (video) => {
+    let score = stageScore(video, weekNumber);
+    const chapters = chapterCount(video);
+    if (chapters >= 2) score += 8;
+    else if ((video.timestamps || []).length >= 3) score += 3;
+    const sec = secondsOf(video);
+    if (sec >= 240) score += 5;
+    if (sec >= 420) score += 2;
+    if (sec > 0 && sec < 120) score -= 12;
+    return score;
+  };
+  let mainPool = rankedVideos.filter((video) => mainEligible(video, 240));
+  if (!mainPool.length && Number(weekNumber) === 3) {
+    mainPool = rankedVideos.filter((video) => {
+      const sec = secondsOf(video);
+      return !(sec > 0 && sec < 240) && !kneeCutTitle(video);
+    });
+    if (mainPool.length) console.error('3주차 니쉴드 제목 후보가 없어 니컷이 아닌 4분 이상 영상으로 완화합니다.');
+  }
+  if (!mainPool.length) {
+    mainPool = rankedVideos.filter((video) => {
+      const sec = secondsOf(video);
+      return !(sec > 0 && sec < 180) && !(Number(weekNumber) === 3 && kneeCutTitle(video));
+    });
+    console.error('4분 이상 메인 후보가 없어 3분 이상 후보로 완화합니다.');
+  }
+  if (!mainPool.length) mainPool = rankedVideos.filter((video) => secondsOf(video) >= 180 || secondsOf(video) === 0);
+  const byStage = [...mainPool].sort((a, b) => mainScore(b) - mainScore(a));
+  const mainVideo = byStage[0] || rankedVideos[0];
+  console.error(`${weekNumber}주차 메인 영상: ${mainVideo.title} — ${mainVideo.channel} (단계 점수 ${mainScore(mainVideo)}, 길이 ${mainVideo.duration}, 챕터 ${chapterCount(mainVideo)})`);
+  const referencePool = rankedVideos.filter((video) => video.video_id !== mainVideo.video_id && !isCombinationOrOtherFocus(video.title, coreTopic, koreanTopic) && !kneeCutTitle(video));
+  let weeklyRefs = referencePool.slice(0, 3);
+  if (weeklyRefs.length < 3) {
+    const extra = rankedVideos.filter((video) => video.video_id !== mainVideo.video_id && !weeklyRefs.some((r) => r.video_id === video.video_id) && !kneeCutTitle(video));
+    weeklyRefs = [...weeklyRefs, ...extra].slice(0, 3);
+  }
+  let weekly = [mainVideo, ...weeklyRefs];
   const weeklyIds = new Set(weekly.map((v) => v.video_id));
-  const principle = rankedVideos.filter((v) => !weeklyIds.has(v.video_id)).slice(0, 4);
+  let principle = rankedVideos.filter((v) => !weeklyIds.has(v.video_id) && !kneeCutTitle(v)).slice(0, 4);
+  if (principle.length < 4) {
+    const extra = rankedVideos.filter((v) => !weeklyIds.has(v.video_id) && !principle.some((p) => p.video_id === v.video_id));
+    principle = [...principle, ...extra].slice(0, 4);
+  }
 
   const sourceSites = ['grapplearts.com', 'bjjee.com', 'jiujitsutimes.com', 'bjjfanatics.com/blogs/news'];
   const sourceQueries = uniqueQueries([
@@ -990,6 +1179,34 @@ async function main() {
     membershipCandidates = await buildMembershipCandidates(learningChannels, coreTopic, koreanTopic);
   }
 
+  const membershipContext = (membershipCandidates || []).slice(0, 30).map((item) => ({
+    title: item.title,
+    video_id: item.video_id || '',
+    playlist_title: item.playlist_title || ''
+  }));
+  try {
+    const checked = await checkReferencesWithModel({
+      weekNumber,
+      coreTopic,
+      koreanTopic,
+      main: weekly[0],
+      references: weekly.slice(1),
+      pool: rankedVideos,
+      membershipContext
+    });
+    if (checked) {
+      weekly = checked;
+      const ids = new Set(weekly.map((video) => video.video_id));
+      principle = rankedVideos.filter((video) => !ids.has(video.video_id)).slice(0, 4);
+      if (principle.length < 4) {
+        const extra = rankedVideos.filter((video) => !ids.has(video.video_id) && !principle.some((item) => item.video_id === video.video_id));
+        principle = [...principle, ...extra].slice(0, 4);
+      }
+    }
+  } catch (error) {
+    console.error('참고 영상 모델 점검 경고: ' + error.message);
+  }
+
   const input = {
     month_id: monthId,
     week_number: weekNumber,
@@ -999,6 +1216,7 @@ async function main() {
     tags,
     briefing_shorts: briefingShorts,
     membership_candidates: membershipCandidates,
+    membership_context: membershipContext,
     videos: weekly.map((video, index) => ({
       ...videoInput(video, monthId, weekNumber, index, 'yt', learningChannels),
       role: index === 0 ? 'main' : 'reference',
