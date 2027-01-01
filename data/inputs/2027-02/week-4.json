@@ -1,0 +1,419 @@
+{
+  "month_id": "2027-02",
+  "week_number": 4,
+  "label": "4주차 · 연습 및 롤링",
+  "date_range": "02.22 – 02.28",
+  "subtopic": "저항 있는 드릴과 스파링 문제 해결, 노기(No-Gi) 통합 및 롤링 점검",
+  "tags": [
+    "패스 드릴",
+    "스파링 적용",
+    "노기 통합",
+    "훅 제거",
+    "사이드 유지"
+  ],
+  "briefing_shorts": [
+    {
+      "video_id": "qxmesBNzPAM",
+      "title": "Smash Pass - Part 2••#bjj #jiujitsu #ufcbjj #smashpass #guardpass",
+      "channel": "Amr Ghoneim BJJ",
+      "url": "https://www.youtube.com/shorts/qxmesBNzPAM",
+      "duration": "",
+      "description_snippet": "",
+      "is_real_short": true,
+      "is_membership": false
+    },
+    {
+      "video_id": "KgXqxmvf1lI",
+      "title": "Smash Pass to Truck to the Back",
+      "channel": "AiGrappling",
+      "url": "https://www.youtube.com/shorts/KgXqxmvf1lI",
+      "duration": "",
+      "description_snippet": "",
+      "is_real_short": true,
+      "is_membership": false
+    },
+    {
+      "video_id": "4_8VDIeB9rg",
+      "title": "The Unstoppable Smash Pass Flattening Shields",
+      "channel": "Salace BJJ",
+      "url": "https://www.youtube.com/shorts/4_8VDIeB9rg",
+      "duration": "",
+      "description_snippet": "",
+      "is_real_short": true,
+      "is_membership": false
+    },
+    {
+      "video_id": "u5hrFOWwnlg",
+      "title": "The Unstoppable Smash Pass Flattening Knee Shields",
+      "channel": "Jimmy Pedro",
+      "url": "https://www.youtube.com/shorts/u5hrFOWwnlg",
+      "duration": "",
+      "description_snippet": "",
+      "is_real_short": true,
+      "is_membership": false
+    },
+    {
+      "video_id": "p6iJJFsFdiY",
+      "title": "The Unstoppable Over Under Smash Passing Guards",
+      "channel": "Pingvi Mastre",
+      "url": "https://www.youtube.com/shorts/p6iJJFsFdiY",
+      "duration": "",
+      "description_snippet": "",
+      "is_real_short": true,
+      "is_membership": false
+    },
+    {
+      "video_id": "ePSHdwoJqIA",
+      "title": "Smash Pass #guardpass #bjj #jiujitsu",
+      "channel": "The Grapple Lab",
+      "url": "https://www.youtube.com/shorts/ePSHdwoJqIA",
+      "duration": "",
+      "description_snippet": "",
+      "is_real_short": true,
+      "is_membership": false
+    },
+    {
+      "video_id": "Dq2OOQrfjvE",
+      "title": "Smash Pass from Headquarters #bjj #jiujitsu #mma #grappling # #martialarts #guardpass #smashpass",
+      "channel": "Fenrir Jiu-Jitsu Academy",
+      "url": "https://www.youtube.com/shorts/Dq2OOQrfjvE",
+      "duration": "",
+      "description_snippet": "",
+      "is_real_short": true,
+      "is_membership": false
+    },
+    {
+      "video_id": "1hR9UV58uGw",
+      "title": "BJJ No Gi Smash Pass",
+      "channel": "stuartcooperfilms",
+      "url": "https://www.youtube.com/shorts/1hR9UV58uGw",
+      "duration": "",
+      "description_snippet": "",
+      "is_real_short": true,
+      "is_membership": false
+    }
+  ],
+  "membership_candidates": [
+    {
+      "video_id": "jaIj26CLwzk",
+      "title": "[고급반수업#184] 패스 후 훅 걸렸을 때 제거하는 방법",
+      "channel": "김관장박사장",
+      "url": "https://www.youtube.com/watch?v=jaIj26CLwzk",
+      "playlist_title": "오픈가드 탑공격(★멤버십 전용)",
+      "playlist_url": "https://www.youtube.com/playlist?list=PLF-CC8223rzsZmOCJFJbilBBnQhkY3-xf",
+      "is_membership": true,
+      "exact_match": true,
+      "selected_for_week": true
+    },
+    {
+      "video_id": "jkEzWq32TTQ",
+      "title": "[고급반수업#77] 황명세 세미나 내용 스매쉬패스 1",
+      "channel": "김관장박사장",
+      "url": "https://www.youtube.com/watch?v=jkEzWq32TTQ",
+      "is_membership": true,
+      "exact_match": true,
+      "selected_for_week": true
+    }
+  ],
+  "membership_context": [
+    {
+      "title": "[고급반수업#184] 패스 후 훅 걸렸을 때 제거하는 방법",
+      "video_id": "jaIj26CLwzk",
+      "playlist_title": "오픈가드 탑공격(★멤버십 전용)"
+    },
+    {
+      "title": "[고급반수업#77] 황명세 세미나 내용 스매쉬패스 1",
+      "video_id": "jkEzWq32TTQ",
+      "playlist_title": ""
+    }
+  ],
+  "videos": [
+    {
+      "id": "yt-2027-02-w4-1",
+      "video_id": "d-LxiGpBvfg",
+      "title": "HOW TO SMASH PASS IN NO GI",
+      "title_ko": "HOW TO SMASH PASS IN NO GI",
+      "channel": "Legion AJJ",
+      "language": "영어",
+      "duration": "23:16",
+      "url": "https://www.youtube.com/watch?v=d-LxiGpBvfg",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "Introduction"
+        },
+        {
+          "time": "0:31",
+          "label": "Near side underhook"
+        },
+        {
+          "time": "2:59",
+          "label": "Mount transition"
+        },
+        {
+          "time": "4:55",
+          "label": "Stopping bottom player"
+        },
+        {
+          "time": "6:31",
+          "label": "Advanced pinning tips"
+        },
+        {
+          "time": "8:26",
+          "label": "Distance smash passing"
+        },
+        {
+          "time": "11:13",
+          "label": "Headquarters position"
+        },
+        {
+          "time": "13:27",
+          "label": "Back take entry"
+        },
+        {
+          "time": "18:13",
+          "label": "Maintaining control"
+        },
+        {
+          "time": "20:29",
+          "label": "Alternative passing"
+        }
+      ],
+      "tags": [
+        "패스 드릴",
+        "스파링 적용",
+        "노기 통합",
+        "훅 제거",
+        "사이드 유지"
+      ],
+      "role": "main",
+      "is_primary": true
+    },
+    {
+      "id": "yt-2027-02-w4-2",
+      "video_id": "heO2K0OMQNk",
+      "title": "Smash Pass drill",
+      "title_ko": "Smash Pass drill",
+      "channel": "Finger Lakes Martial Arts Center",
+      "language": "영어",
+      "duration": "2:11",
+      "url": "https://www.youtube.com/watch?v=heO2K0OMQNk",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "영상 시작"
+        }
+      ],
+      "tags": [
+        "패스 드릴",
+        "스파링 적용",
+        "노기 통합",
+        "훅 제거",
+        "사이드 유지"
+      ],
+      "role": "reference",
+      "is_primary": false
+    },
+    {
+      "id": "yt-2027-02-w4-3",
+      "video_id": "ilT5WVZUBq4",
+      "title": "BJJ Guard Pass - Guard Pass movement drill & Smash Pass - for BJJ and MMA",
+      "title_ko": "BJJ Guard Pass - Guard Pass movement drill & Smash Pass - for BJJ and MMA",
+      "channel": "Vighnesh Nathan | MMA Coach",
+      "language": "영어",
+      "duration": "11:25",
+      "url": "https://www.youtube.com/watch?v=ilT5WVZUBq4",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "영상 시작"
+        }
+      ],
+      "tags": [
+        "패스 드릴",
+        "스파링 적용",
+        "노기 통합",
+        "훅 제거",
+        "사이드 유지"
+      ],
+      "role": "reference",
+      "is_primary": false
+    },
+    {
+      "id": "yt-2027-02-w4-4",
+      "video_id": "dEy360YBNwo",
+      "title": "Complete Guide To Side Smash Pass Into Dope Mount (NOGI BJJ)",
+      "title_ko": "Complete Guide To Side Smash Pass Into Dope Mount (NOGI BJJ)",
+      "channel": "MMA Leech",
+      "language": "영어",
+      "duration": "9:47",
+      "url": "https://www.youtube.com/watch?v=dEy360YBNwo",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "영상 시작"
+        }
+      ],
+      "tags": [
+        "패스 드릴",
+        "스파링 적용",
+        "노기 통합",
+        "훅 제거",
+        "사이드 유지"
+      ],
+      "role": "reference",
+      "is_primary": false
+    }
+  ],
+  "principle_videos": [
+    {
+      "id": "principle-2027-02-w4-1",
+      "video_id": "jaIj26CLwzk",
+      "title": "[고급반수업#184] 패스 후 훅 걸렸을 때 제거하는 방법",
+      "title_ko": "[고급반수업#184] 패스 후 훅 걸렸을 때 제거하는 방법",
+      "channel": "김관장박사장",
+      "language": "한국어",
+      "url": "https://www.youtube.com/watch?v=jaIj26CLwzk",
+      "start": 0,
+      "is_membership": true,
+      "tags": [
+        "패스 드릴",
+        "스파링 적용",
+        "노기 통합",
+        "훅 제거",
+        "사이드 유지"
+      ]
+    },
+    {
+      "id": "principle-2027-02-w4-2",
+      "video_id": "wZuYiR8SLWI",
+      "title": "The Unstoppable Smash Pass Flattening Shields",
+      "title_ko": "The Unstoppable Smash Pass Flattening Shields",
+      "channel": "oliverccg",
+      "language": "영어",
+      "duration": "6:17",
+      "url": "https://www.youtube.com/watch?v=wZuYiR8SLWI",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "영상 시작"
+        }
+      ],
+      "tags": [
+        "패스 드릴",
+        "스파링 적용",
+        "노기 통합",
+        "훅 제거",
+        "사이드 유지"
+      ],
+      "start": 0
+    },
+    {
+      "id": "principle-2027-02-w4-3",
+      "video_id": "ISHxUV8QUHA",
+      "title": "Rafael Lovato Jr  - Side Smash Pass from BJJ Library Seminar",
+      "title_ko": "Rafael Lovato Jr  - Side Smash Pass from BJJ Library Seminar",
+      "channel": "BJJLibrary",
+      "language": "영어",
+      "duration": "9:11",
+      "url": "https://www.youtube.com/watch?v=ISHxUV8QUHA",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "영상 시작"
+        }
+      ],
+      "tags": [
+        "패스 드릴",
+        "스파링 적용",
+        "노기 통합",
+        "훅 제거",
+        "사이드 유지"
+      ],
+      "start": 0
+    },
+    {
+      "id": "principle-2027-02-w4-4",
+      "video_id": "Vg-SrkZdhGU",
+      "title": "Half guard body lock smash pass",
+      "title_ko": "Half guard body lock smash pass",
+      "channel": "Joshua Hinger",
+      "language": "영어",
+      "duration": "3:04",
+      "url": "https://www.youtube.com/watch?v=Vg-SrkZdhGU",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "영상 시작"
+        }
+      ],
+      "tags": [
+        "패스 드릴",
+        "스파링 적용",
+        "노기 통합",
+        "훅 제거",
+        "사이드 유지"
+      ],
+      "start": 0
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-2027-02-w4-1",
+      "source": "BJJ Fanatics",
+      "source_type": "blog",
+      "author": "작성자 미상",
+      "title": "Smash Pass Study with Craig Jones, Cyborg, and Lachlan Giles",
+      "title_ko": "Smash Pass Study with Craig Jones, Cyborg, and Lachlan Giles",
+      "original_url": "https://bjjfanatics.com/blogs/news/smash-pass-study-with-craig-jones-cyborg-and-lachlan-giles",
+      "language": "영어",
+      "published": "2019-05-20",
+      "original_text": "Gordon Ryan did a fantastic job of labeling the three types of passing as part of his newest instructional release. He referred to these as loose passing, tight passing, and passing using submissions. I think for a lot of people this sort put passing under a new lens, and made the themes easier to digest. Ryan developed unique ways of chaining each of these passing methods together, and it made quite a bit of sense. If you’ve never seen Ryan’s video on the subject, you can check it out here. Makes sense, right? When you’re looking to pass the guard, what method do you prefer? As Ryan suggests, chaining all of the different passing methods together is certainly a great way to get the job done, but usually we’re drawn to particular passes based on the instruction we receive, body type, and preference. One Of The Best Passing Instructionals Ever Made. Click Learn More below! LEARN MORE The smash pass has a reputation in the BJJ world as one of the more dominant forms of passing the guard. Done properly, the bottom player becomes somewhat immobilized as the pass progresses and they ma find it quite difficult to do much of anything about it. But there are certainly key elements of positioning and placement of the body that must be present if we hope to be successful with the smash pass. It may seem that the smash pass lends itself more readily to larger BJJ players, and of course having some weight behind it will certainly not hurt, but it’s really all about how we position our bodies and sound technique that make the pass work. I’ve always struggled with the smash pass and its positioning. I seem to always allow the bottom player to have too much freedom in the hips. I tend to lose them during my attempts to find the best way to keep them pinned as I work. But enough about my troubles… Let’s see how some of the best players in the game approach this monster of a pass. We’ll take a look at three different variations of the smash pass and break them down to see what the inner workings look like. Hopefully we’ll all get a little more clarity and get a look at how to make this pass stick a little better in our own passing endeavors. This first one is brought to us by Craig Jones. Check this out! Beginning in a common passing position with his right knee up the middle, Jones initiates a knee cut by pinching his knees and juking to his left. This cause his partner to give some resistance in the opposite direction. This is the perfect time for Jones to begin the sequence. He acquires an under hook and begins to sprawl out to his right, folding his partners hips and smashing the legs together. Jones stays tight on the hips and heavy on the legs as to not allow any movement or hip escaping. To begin flattening his partner, Jones secures the bottom elbow and begins to lift it upward. The path to the mount is a bit obstructed by the top knee, so this next detail is critical. With his partner’s legs split, Jones is able to walk his leg using his knee and foot in combination to push the bottom leg over. This movement will eventually cause the top leg to move as well. Once the top leg has been removed, Jones can bring his shin tight to his partners rib cage and step his opposite leg over his partner’s body unobstructed. Having the under hook in place allows Jones to achieve a high mount position, which will always be favorable if its available. If time is of the essence and the pass needs to be expedited a bit, Jones can place his right instep in front of his partners top leg, stretching him a bit. He then replaces his instep with his hand, acquires a grip on the shoulder, and makes a swift movement to the opposite side of the body for a quick guard pass. This also opens up a pathway to the back, which is never a bad thing. One more quick idea to consider here. As Craig initiates the guard pass, his partner may choose to immediately turn away. This quickly puts the back within reach. Be aware of this and take advantage! In this next segment on the smash pass we find ourselves being treated to some instruction from the legend himself, Cyborg. In this scenario, Cyborg begins his smash pass from the De La Riva Guard Let’s take a look! At the onset of the technique, Cyborg addresses two very important key elements of passing the guard. This is great lesson in itself. Controlling the posture, and controlling the distance will always be relevant to guard passing in any setting. In this case the posture is being controlled by a grip on the collar, and the distance is being managed by his partner’s foot, opposite of the DLR hook. Before he can advance, Cyborg breaks the grip on his collar using a heart shaped clamp on his partner sleeve, and keeps the cuff of the sleeve for himself, and then secures a grip on the pants near the calf on the bottom side of the leg. He then trades his sleeve grip for one at the collar. Cyborg will now backstep to remove the hip from his foot, and then return, now squatting down on the foot. After he sits, he uses a quick pushing motion to make his partner’s knee travel to the other side of his arm that’s gripping the collar. This captures the knee in between his ribcage, elbow, and thigh. He then drives his body tot eh right, releasing his foot and straddles his partner’s legs, with his left knee pinching the back of his partners calf. With an under hook acquired, a post on the mat with his head and hand, and a kickstand with his right leg, Cyborg now looks to slide his back knee forward and then backstep with his front leg. This allows him to travel to the rear of his partner and back to side control. There’s some great movement at work here. Cyborg is not a small guy, but he’s known for his ability to move like one. I love the change in position of the legs to complete the pass. The way he keeps the hips at bay and then moves back to the other side is an excellent detail of this variation. Lachlan Giles provides us with our next variation. In this video he shows us two different ways initiate the pass, as well as two different ways to finish it. Check it out. Giles begins in an open guard scenario and initiates the first entry by dropping to his partner’s level. From here he begins driving his head forward in to his partner’s chest. As his partner begins to tilt, this is the perfect time for Giles to apply pressure with his right hand to the bottom knee and position his chest over his partners legs. As they descend, Giles lands in position, straddling his partners legs, and making sure his weight is positioned on top of the legs. He warns of being on top of the hips, as this will give your partner increased mobility and the chance to use hooks to being dismantling your chances of advancement. Develop A Killer Guard Passing Game and Destroy the Competition! Click Learn More! LEARN MORE Giles now continues by posting his head on the floor and securing the bottom elbow. Acquiring the bottom elbow will keep his partner from getting up and also prevent him from push",
+      "tags": [
+        "패스 드릴",
+        "스파링 적용",
+        "노기 통합",
+        "훅 제거",
+        "사이드 유지"
+      ]
+    },
+    {
+      "id": "src-2027-02-w4-2",
+      "source": "BJJ Eastern Europe",
+      "source_type": "blog",
+      "author": "작성자 미상",
+      "title": "How To Survive Being Smashed Repeatedly In Training",
+      "title_ko": "How To Survive Being Smashed Repeatedly In Training",
+      "original_url": "https://www.bjjee.com/articles/how-to-survive-being-smashed-repeatedly-in-training/",
+      "language": "영어",
+      "published": "2024-10-22",
+      "original_text": "Helio Gracie is one of the most important figures in history of Brazilian Jiu-Jitsu. His lineage and legacy are undisputed and unparalleled. He is the person most responsible for popularizing and spreading bjj all over the globe. Helio believed superior technique could overcome all other disadvantages. Still, great technique doesn’t prevent your legs looking like a polka dot dress – just check out this snap by Emilia Tuukkanen: Signs of a well-spent weekend #bjjproblems A photo posted by Emilia Tuukkanen (@emiliatuukkanen) on May 15, 2016 at 12:28am PDT Tuukkanen is a Finish born bjj black belt. In a recent posting she urged others to do what makes them happy but this may come at a steep price if you’re of smaller stature or female! So what are some things Emilia would recommend to survive being smashed? She recently told bjjstyle : “Being smashed in BJJ is something I can bet almost every girl and smaller guy has experienced. It can be annoying, humiliating and anti-motivating – as well as dangerous . Being beat up by someone using only force and muscle without any technique is very discouraging and not at all what BJJ is about.” And it’s no secret she hates smashing because it hinders the development: One reason I hate getting smashed so much is that is it such a waste of my precious training time. The only thing it helps develop is my ability to breath with horrible amounts of weight and pressure on me and my ability to hold back tears after feeling humiliated. Neither one of us is getting better at jiu jitsu with that kind of sparring, and smashing is a huge risk to my health, since the smaller one gets easily injured (broken ribs, toes, fingers, or any injury from over-powered submissions). So how can we turn it into a good thing? One good rule of thumb is that if after sparring you are totally out of breath and exhausted, while your smaller partner seems fresh and unwinded, even though you dominated the whole round, you most likely used a lot of force and your partner just focused on surviving uninjured. It should be exactly the other way around, the small one using their everything while the bigger one concentrates on using just technique. The big one should not be the one dying after rolling with small guy. Read more…",
+      "tags": [
+        "패스 드릴",
+        "스파링 적용",
+        "노기 통합",
+        "훅 제거",
+        "사이드 유지"
+      ]
+    },
+    {
+      "id": "src-2027-02-w4-3",
+      "source": "BJJ Fanatics",
+      "source_type": "blog",
+      "author": "작성자 미상",
+      "title": "Dealing with Smash Passers",
+      "title_ko": "Dealing with Smash Passers",
+      "original_url": "https://bjjfanatics.com/blogs/news/dealing-with-smash-passers",
+      "language": "영어",
+      "published": "2019-01-31",
+      "original_text": "Attack When They Smash For Better Success! I have always had a harder time defending against smashing passes than I have with fast, standing passes. With enough dexterity and hip movement, you can make your standing guard pass defense pretty sophisticated. When it comes to smashing guard passing however, defending requires a more intricate understanding of both guard playing and guard passing and a lot of experience. Retain Your Guard, and Learn To Work To Take The Back! Click Learn More! LEARN MORE If a guard passer passer smashes the legs and hips of the guard player on the mat, it can be difficult to move and redraw the legs back to the guard. This can be exceptionally difficult if the guard passer is heavy or skilled at applying a lot of downward pressure. Learning how to defend this guard pass, especially at the early stages of Jiu Jitsu development, is vital. One great method of defending smashing guard passes is to attack rather than retreat. Continuous retreating in standing passing defense can severely limit you when defending a smashing guard pass. It is extremely important to recognize that the guard passer is attempting to smash before it is too late. In the following video, Gordon Ryan goes through one way of defending a smashing guard pass using a hook sweep from butterfly guard. Although this is a basic butterfly hook sweep, it works very well against opponents of all sizes and skill level. One thing you constantly notice good guard players do is pummel the legs to the inside. Pummeling to the inside is important when defending guard and when attacking legs. When playing guard, especially if the passer is seated, it is important to keep your legs to the inside of their thighs. Learn the secrets to one of the best guards in modern jiu jitsu! Click Learn More! LEARN MORE When you notice the guard player begin to advance to the smashing position, you need to recognize what they are doing and hip escape appropriately. You should ideally shrimp out enough to where you are seated upright. If you pummel correctly and hip escape to the seated position, you will find yourself in butterfly guard, which is an excellent guard for sweeping and transitioning to superior positions. One important tip when doing this sweep is to use the toes of the non-hooking foot to push of the ground. If you allow that leg to sit lazily with your knee on the ground, you would be severely limited the sweep potential and open yourself up to back-step passing. For more from Mikey Musumeci , check out his first BJJ instructional Power Switch Guard Retention and Genius Back Takes ! You can get it here today! BUY NOW",
+      "tags": [
+        "패스 드릴",
+        "스파링 적용",
+        "노기 통합",
+        "훅 제거",
+        "사이드 유지"
+      ]
+    }
+  ]
+}
