@@ -1,0 +1,451 @@
+{
+  "month_id": "2027-02",
+  "week_number": 3,
+  "label": "3주차 · 심화",
+  "date_range": "02.15 – 02.21",
+  "subtopic": "니 쉴드·프레임 돌파와 리커버리 시 니 슬라이스·레그 드래그 전환",
+  "tags": [
+    "니 쉴드",
+    "프레임 제거",
+    "니 슬라이스 전환",
+    "레그 드래그 전환",
+    "리커버리 대응"
+  ],
+  "briefing_shorts": [
+    {
+      "video_id": "HTGHa8R1vG8",
+      "title": "버터플라이 가드를 스매쉬로 죽이며 반대로 패스 #주짓수 #jiujitsu #bjj",
+      "channel": "갱스오브신촌",
+      "url": "https://www.youtube.com/shorts/HTGHa8R1vG8",
+      "duration": "",
+      "description_snippet": "",
+      "is_real_short": true,
+      "is_membership": false
+    },
+    {
+      "video_id": "T2cH55OM5pI",
+      "title": "스매쉬 패스 #Smashpass #주짓수 #화서주짓수 #수원주짓수 #agapbjj #bjj #jiujitsu #친근한주짓쌤",
+      "channel": "친근한 주짓쌤",
+      "url": "https://www.youtube.com/shorts/T2cH55OM5pI",
+      "duration": "",
+      "description_snippet": "",
+      "is_real_short": true,
+      "is_membership": false
+    },
+    {
+      "video_id": "r89K4CxFhhA",
+      "title": "Smash Pass: Hips HIGH 🥋 #shorts",
+      "channel": "Kanglog BJJ",
+      "url": "https://www.youtube.com/shorts/r89K4CxFhhA",
+      "duration": "",
+      "description_snippet": "",
+      "is_real_short": true,
+      "is_membership": false
+    },
+    {
+      "video_id": "VJv3GCAGPWQ",
+      "title": "[달인콕tv]초등학생 선수의 점프 스매쉬 #shorts",
+      "channel": "달인콕TV",
+      "url": "https://www.youtube.com/shorts/VJv3GCAGPWQ",
+      "duration": "",
+      "description_snippet": "",
+      "is_real_short": true,
+      "is_membership": false
+    },
+    {
+      "video_id": "m9ic_XroRqU",
+      "title": "장지수 : 스매쉬선수 늘화이팅 #smash",
+      "channel": "금재집",
+      "url": "https://www.youtube.com/shorts/m9ic_XroRqU",
+      "duration": "",
+      "description_snippet": "",
+      "is_real_short": true,
+      "is_membership": false
+    },
+    {
+      "video_id": "vxhcoZBTeMg",
+      "title": "#shorts 귀가 시원해지는 불꽃 스매쉬🔥",
+      "channel": "달인콕TV",
+      "url": "https://www.youtube.com/shorts/vxhcoZBTeMg",
+      "duration": "",
+      "description_snippet": "",
+      "is_real_short": true,
+      "is_membership": false
+    },
+    {
+      "video_id": "fdpgSKA5y6Y",
+      "title": "각도 스매쉬📐#badminton #badmintonlovers #쇼츠 #트레이닝복 #sports #요넥스 #배드민턴 #스매시 #smash #attack #power #yonex",
+      "channel": "마다빅맨 MADABIGMAN",
+      "url": "https://www.youtube.com/shorts/fdpgSKA5y6Y",
+      "duration": "",
+      "description_snippet": "",
+      "is_real_short": true,
+      "is_membership": false
+    },
+    {
+      "video_id": "bduedHI6FPQ",
+      "title": "The smash pass that CRUSHES half guard 🥋 #shorts",
+      "channel": "Kanglog BJJ",
+      "url": "https://www.youtube.com/shorts/bduedHI6FPQ",
+      "duration": "",
+      "description_snippet": "",
+      "is_real_short": true,
+      "is_membership": false
+    }
+  ],
+  "membership_candidates": [
+    {
+      "video_id": "0Guzf5gdcx8",
+      "title": "[기초반수업#242] 스매쉬패스 리커버리할 때 니컷 패스",
+      "channel": "김관장박사장",
+      "url": "https://www.youtube.com/watch?v=0Guzf5gdcx8",
+      "playlist_title": "오픈가드 탑공격(★멤버십 전용)",
+      "playlist_url": "https://www.youtube.com/playlist?list=PLF-CC8223rzsZmOCJFJbilBBnQhkY3-xf",
+      "is_membership": true,
+      "exact_match": true,
+      "selected_for_week": true
+    },
+    {
+      "video_id": "jkEzWq32TTQ",
+      "title": "[고급반수업#77] 황명세 세미나 내용 스매쉬패스 1",
+      "channel": "김관장박사장",
+      "url": "https://www.youtube.com/watch?v=jkEzWq32TTQ",
+      "is_membership": true,
+      "exact_match": true,
+      "selected_for_week": true
+    }
+  ],
+  "membership_context": [
+    {
+      "title": "[기초반수업#242] 스매쉬패스 리커버리할 때 니컷 패스",
+      "video_id": "0Guzf5gdcx8",
+      "playlist_title": "오픈가드 탑공격(★멤버십 전용)"
+    },
+    {
+      "title": "[고급반수업#77] 황명세 세미나 내용 스매쉬패스 1",
+      "video_id": "jkEzWq32TTQ",
+      "playlist_title": ""
+    }
+  ],
+  "videos": [
+    {
+      "id": "yt-2027-02-w3-1",
+      "video_id": "kuuHOIXSEw4",
+      "title": "Smash Pass to Mount (Lachlan Giles)",
+      "title_ko": "Smash Pass to Mount (Lachlan Giles)",
+      "channel": "Absolute MMA St Kilda - Melbourne",
+      "language": "영어",
+      "duration": "10:52",
+      "url": "https://www.youtube.com/watch?v=kuuHOIXSEw4",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "Initial passing pressure"
+        },
+        {
+          "time": "0:47",
+          "label": "Squaring up and body drop"
+        },
+        {
+          "time": "1:55",
+          "label": "Countering hip movement"
+        },
+        {
+          "time": "3:03",
+          "label": "Trapping the bottom leg"
+        },
+        {
+          "time": "4:28",
+          "label": "Controlling the knee line"
+        },
+        {
+          "time": "5:30",
+          "label": "Transitioning to knee trap"
+        },
+        {
+          "time": "6:31",
+          "label": "Tightening chest pressure"
+        },
+        {
+          "time": "7:29",
+          "label": "Securing side control"
+        },
+        {
+          "time": "8:22",
+          "label": "Finalizing the pass"
+        }
+      ],
+      "tags": [
+        "니 쉴드",
+        "프레임 제거",
+        "니 슬라이스 전환",
+        "레그 드래그 전환",
+        "리커버리 대응"
+      ],
+      "role": "main",
+      "is_primary": true
+    },
+    {
+      "id": "yt-2027-02-w3-2",
+      "video_id": "wcgiyOd0IKc",
+      "title": "How Mantis Guard Defends the Smash Pass in BJJ",
+      "title_ko": "How Mantis Guard Defends the Smash Pass in BJJ",
+      "channel": "RVV BJJ",
+      "language": "영어",
+      "duration": "4:47",
+      "url": "https://www.youtube.com/watch?v=wcgiyOd0IKc",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "Intro – Why the Smash Pass Threatens Mantis Guard"
+        },
+        {
+          "time": "0:45",
+          "label": "The Knee Drift and Kick-Out Risk"
+        },
+        {
+          "time": "1:30",
+          "label": "Driving the Knee Into the Hip to Stop the Pass"
+        },
+        {
+          "time": "2:15",
+          "label": "Managing Forearm Pressure and Grip Fatigue"
+        },
+        {
+          "time": "3:10",
+          "label": "Neck and Head Control Options"
+        },
+        {
+          "time": "3:35",
+          "label": "Framing With the Humerus Bone"
+        },
+        {
+          "time": "4:15",
+          "label": "Redirecting and Elevating to Escape"
+        }
+      ],
+      "tags": [
+        "니 쉴드",
+        "프레임 제거",
+        "니 슬라이스 전환",
+        "레그 드래그 전환",
+        "리커버리 대응"
+      ],
+      "role": "reference",
+      "is_primary": false
+    },
+    {
+      "id": "yt-2027-02-w3-3",
+      "video_id": "djOPJWmQmT0",
+      "title": "Modern Guard Passing: Leg Drags & Smash Passing",
+      "title_ko": "Modern Guard Passing: Leg Drags & Smash Passing",
+      "channel": "Jason Rau | No-Gi Jiu-Jitsu Coach",
+      "language": "영어",
+      "duration": "14:59",
+      "url": "https://www.youtube.com/watch?v=djOPJWmQmT0",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "Intro"
+        },
+        {
+          "time": "1:08",
+          "label": "Thigh drag"
+        },
+        {
+          "time": "5:49",
+          "label": "Smash pass"
+        },
+        {
+          "time": "8:28",
+          "label": "Live rolling"
+        }
+      ],
+      "tags": [
+        "니 쉴드",
+        "프레임 제거",
+        "니 슬라이스 전환",
+        "레그 드래그 전환",
+        "리커버리 대응"
+      ],
+      "role": "reference",
+      "is_primary": false
+    },
+    {
+      "id": "yt-2027-02-w3-4",
+      "video_id": "su31plcU_bM",
+      "title": "Passing the Collar Sleeve: The Smash Pass",
+      "title_ko": "Passing the Collar Sleeve: The Smash Pass",
+      "channel": "oliverccg",
+      "language": "영어",
+      "duration": "7:10",
+      "url": "https://www.youtube.com/watch?v=su31plcU_bM",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "영상 시작"
+        }
+      ],
+      "tags": [
+        "니 쉴드",
+        "프레임 제거",
+        "니 슬라이스 전환",
+        "레그 드래그 전환",
+        "리커버리 대응"
+      ],
+      "role": "reference",
+      "is_primary": false
+    }
+  ],
+  "principle_videos": [
+    {
+      "id": "principle-2027-02-w3-1",
+      "video_id": "0Guzf5gdcx8",
+      "title": "[기초반수업#242] 스매쉬패스 리커버리할 때 니컷 패스",
+      "title_ko": "[기초반수업#242] 스매쉬패스 리커버리할 때 니컷 패스",
+      "channel": "김관장박사장",
+      "language": "한국어",
+      "url": "https://www.youtube.com/watch?v=0Guzf5gdcx8",
+      "start": 0,
+      "is_membership": true,
+      "tags": [
+        "니 쉴드",
+        "프레임 제거",
+        "니 슬라이스 전환",
+        "레그 드래그 전환",
+        "리커버리 대응"
+      ]
+    },
+    {
+      "id": "principle-2027-02-w3-2",
+      "video_id": "EQgl-QhHKnk",
+      "title": "Passing the Collar Sleeve: The Smash Pass",
+      "title_ko": "Passing the Collar Sleeve: The Smash Pass",
+      "channel": "Gordon Dalpra",
+      "language": "영어",
+      "duration": "2:50",
+      "url": "https://www.youtube.com/watch?v=EQgl-QhHKnk",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "영상 시작"
+        }
+      ],
+      "tags": [
+        "니 쉴드",
+        "프레임 제거",
+        "니 슬라이스 전환",
+        "레그 드래그 전환",
+        "리커버리 대응"
+      ],
+      "start": 0
+    },
+    {
+      "id": "principle-2027-02-w3-3",
+      "video_id": "_wQk7sX2yWo",
+      "title": "Guard Passing from Headquarters Series - Smash Pass",
+      "title_ko": "Guard Passing from Headquarters Series - Smash Pass",
+      "channel": "TAPS BJJ",
+      "language": "영어",
+      "duration": "2:58",
+      "url": "https://www.youtube.com/watch?v=_wQk7sX2yWo",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "영상 시작"
+        }
+      ],
+      "tags": [
+        "니 쉴드",
+        "프레임 제거",
+        "니 슬라이스 전환",
+        "레그 드래그 전환",
+        "리커버리 대응"
+      ],
+      "start": 0
+    },
+    {
+      "id": "principle-2027-02-w3-4",
+      "video_id": "PDfJ-LZ1RGA",
+      "title": "SMASH PASS! The detail that makes the difference! by Joe Solecki",
+      "title_ko": "SMASH PASS! The detail that makes the difference! by Joe Solecki",
+      "channel": "Joe Solecki",
+      "language": "영어",
+      "duration": "4:29",
+      "url": "https://www.youtube.com/watch?v=PDfJ-LZ1RGA",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "영상 시작"
+        }
+      ],
+      "tags": [
+        "니 쉴드",
+        "프레임 제거",
+        "니 슬라이스 전환",
+        "레그 드래그 전환",
+        "리커버리 대응"
+      ],
+      "start": 0
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-2027-02-w3-1",
+      "source": "BJJ Fanatics",
+      "source_type": "blog",
+      "author": "작성자 미상",
+      "title": "Smashing the De La Riva With Cyborg",
+      "title_ko": "Smashing the De La Riva With Cyborg",
+      "original_url": "https://bjjfanatics.com/blogs/news/smashing-the-de-la-riva-with-cyborg",
+      "language": "영어",
+      "published": "2018-11-26",
+      "original_text": "Smash The Legs...And Pass The Guard! The De La Riva guard is one of the most effective open guard positions in Brazilian Jiu Jitsu. There are numerous sweeps, attack, and even back takes when played this form of guard. Although this guard is utilized at every level in competition, it becomes extremely prevalent at higher ranks. Defending this guard can be tricky and dangerous especially if the defender’s posture is broken down by the many grips used. Give Unrelenting Pressure When You Pass! Click Learn More Below! LEARN MORE Although passing this guard is difficult, the same elements of any guard pass still apply such as posture, balance, and head positioning. There are two themes of guard passes for the de la riva guard: leg drag style passing and smash passing. In the following video, black belt legend Roberto “Cyborg” Abreu shows us a very effective smash pass to counter the de la riva guard. As Cyborg mentions, it is important to keep the attacker flat because most de la riva guard attacks require the guard player to be extremely mobile. Head positioning is particularly important when defending the de la riva guard because if one leans too far forward, the guard player can elevate them and sweep them. Make Them Want You To Pass! Click To Learn More! LEARN MORE The passing position Cyborg enters after stepping over the leg is a common top position we call headquarters at our academy. There are numerous pass options that range from both loose passing and smash passing. In order to make Cyborg’s smash pass more effective, fake a knee slice pass on the opposite side so that the guard player can push their leg in the direction you actually want to smash to. When trying any smash pass, it is important to strongly pin the hips of the guard player on the ground so as to prevent them from hip escaping or rotating. Any amount of space here is dangerous so always look for strong shoulder pressure against the head and even under hooks if the opportunity presents itself. Add to your passing game with Bernardo Faria's DVD \" Battle Tested Pressure Passing \". Check it out here ! BUY NOW",
+      "tags": [
+        "니 쉴드",
+        "프레임 제거",
+        "니 슬라이스 전환",
+        "레그 드래그 전환",
+        "리커버리 대응"
+      ]
+    },
+    {
+      "id": "src-2027-02-w3-2",
+      "source": "BJJ Eastern Europe",
+      "source_type": "blog",
+      "author": "작성자 미상",
+      "title": "How To Survive Being Smashed Repeatedly In Training",
+      "title_ko": "How To Survive Being Smashed Repeatedly In Training",
+      "original_url": "https://www.bjjee.com/articles/how-to-survive-being-smashed-repeatedly-in-training/",
+      "language": "영어",
+      "published": "2024-10-22",
+      "original_text": "Helio Gracie is one of the most important figures in history of Brazilian Jiu-Jitsu. His lineage and legacy are undisputed and unparalleled. He is the person most responsible for popularizing and spreading bjj all over the globe. Helio believed superior technique could overcome all other disadvantages. Still, great technique doesn’t prevent your legs looking like a polka dot dress – just check out this snap by Emilia Tuukkanen: Signs of a well-spent weekend #bjjproblems A photo posted by Emilia Tuukkanen (@emiliatuukkanen) on May 15, 2016 at 12:28am PDT Tuukkanen is a Finish born bjj black belt. In a recent posting she urged others to do what makes them happy but this may come at a steep price if you’re of smaller stature or female! So what are some things Emilia would recommend to survive being smashed? She recently told bjjstyle : “Being smashed in BJJ is something I can bet almost every girl and smaller guy has experienced. It can be annoying, humiliating and anti-motivating – as well as dangerous . Being beat up by someone using only force and muscle without any technique is very discouraging and not at all what BJJ is about.” And it’s no secret she hates smashing because it hinders the development: One reason I hate getting smashed so much is that is it such a waste of my precious training time. The only thing it helps develop is my ability to breath with horrible amounts of weight and pressure on me and my ability to hold back tears after feeling humiliated. Neither one of us is getting better at jiu jitsu with that kind of sparring, and smashing is a huge risk to my health, since the smaller one gets easily injured (broken ribs, toes, fingers, or any injury from over-powered submissions). So how can we turn it into a good thing? One good rule of thumb is that if after sparring you are totally out of breath and exhausted, while your smaller partner seems fresh and unwinded, even though you dominated the whole round, you most likely used a lot of force and your partner just focused on surviving uninjured. It should be exactly the other way around, the small one using their everything while the bigger one concentrates on using just technique. The big one should not be the one dying after rolling with small guy. Read more…",
+      "tags": [
+        "니 쉴드",
+        "프레임 제거",
+        "니 슬라이스 전환",
+        "레그 드래그 전환",
+        "리커버리 대응"
+      ]
+    },
+    {
+      "id": "src-2027-02-w3-3",
+      "source": "BJJ Fanatics",
+      "source_type": "blog",
+      "author": "작성자 미상",
+      "title": "How To Smash The Half Guard",
+      "title_ko": "How To Smash The Half Guard",
+      "original_url": "https://bjjfanatics.com/blogs/news/how-to-smash-the-half-guard",
+      "language": "영어",
+      "published": "2017-11-10",
+      "original_text": "The half guard is one of the first guards that many Brazilian Jiu Jitus practitioners are introduced to, therefore, it has become an extremely common guard. You could say that at almost every bjj academy there are probably several students who favor half guard. This position has been demonstrated effectively at the highest levels of competition by several athletes. Some of the best half guard players include Tom DeBlass, Bernardo Faria, and Lucas Leite. All of these men have been able to accomplish unbelievable feats in bjj competition. There accolades speak for themselves. So, we know that the half guard is an excellent position to play, but how do we pass the half guard? There are several ways that you can smash the half guard, some people in Brazilian Jiu Jitsu competitions have emphasized forcing your opponent to half guard in order to pass. Some people that love to pass the half guard are Marcelo Garcia, Rodolfo Viera, Xande Ribeiro, and Leandro Lo. All of these practitioners have won the Mundials at black Belt several times. So is it better to learn how to play the half guard or should you learn how to smash the half? It would be wise to learn both sides of the puzzle, learn how to play and it will make you better at passing and learn how to pass and it will make you better at playing. Why force half guard though? Well, in today’s Brazilian Jiu Jitsu, there are so many modern techniques that can be quite complicated such as the Berimbolo, Worm Guard, and other “Modern” Jiu Jitsu positions. How can you beat these? Force your opponent into half guard. With many of these new fancy positions your opponent may need to be young, flexible, and agile to play these moves, if you force them to play half guard it can nullify much of their bjj. Some great ways to pass and smash the half guard are to use the old school pressure applications of an under hook and cross face, there are also several other ways to incorporate pressure based passing from the half guard such as using the reverse under hook or reverse cross face, and you can also use the collars and the sleeve to pass the half guard. Ultimately many of these passes will involve using the knee slice and freeing your trapped leg. Using the Under Hook and Cross Face to Smash the Half Guard The under hook and the cross face can be an absolutely lethal combination when trying to pass the guard. The under hook and cross face have been one of the most common ways of passing the half guard for years. This is considered the “old school” smash pass. When stuck in half guard you want to under hook your opponent on the same side of your leg that is trapped. So if they have their legs locked around your right leg you will use your right hand to under hook. The under hook allows you to flatten your opponent out and distribute your weight while still having good base. Getting the under hook in half guard also nullifies many of your opponent’s sweeps. Many people would use the under hook from bottom half guard to come up to their knees and get into the dog fight position so if you can get an under hook you can stop them from ever getting up The cross face supplements the under hook because the combination of the under hook and cross face will allow you to go chest to chest with your opponent and completely flatten them. It allows you to smash them and distribute your weight properly. The cross face is when you put one hand under your opponent’s head and use your shoulder to turn their face away from you. Basically, it is a method of misaligning your opponent’s spine. The idea of a cross face is that if you are passing your opponents guard you want to make them look away from you that way they cannot turn into you and recover guard. If you are using the under hook and the cross face it can be next to impossible for your opponent to stop your half guard pass. Getting the under hook and the cross face is half the battle. Check out this video of Legend, Marcelo Garcia showing how to smash the half guard with an under hook and cross face. The Reverse Under Hook and Reverse Cross Face The under hook and the cross face may be the best way to pass the half guard but what if you are going against a very tough opponent where you cannot get the under hook or cross face? Well, there is a simple method of passing if you can’t get the under hook on your opponent. It all starts with a back step. Basically if your opponent is playing half guard and has managed to get the under hook you should back step so that they are forced to play the reverse half guard. The reverse half guard is one of the best places to pass. Once you back step your opponent’s half guard you can nullify many of their attacks. So, once you have initiated a back step you are going to have two options for passing your opponents guard. One of them is going to be the reverse under hook. The reverse under hook is when you back step and dig the arm that is closest to your opponent under their arm pit and jack them up so that all your weight is on their arm pit, triceps, and face. It is kind of difficult to explain the mechanics on this article so check the video below out to see what we mean. It is a highlight video of the king of half guard passing, Marcelo Garcia, watch how he back steps. Another method to pass your opponent’s half guard if they have the under hook is by back stepping and use the cross face. When you back step your opponent’s half guard you can put one of the worst cross face’s in bjj on them. Basically you just do a back step and dig the arm closest to your opponent’s head under their head and use your shoulder to make them look away from you. Again, this can be difficult to explain on this article so check out the video below on how to use the cross face on a back step from half guard. Using the Collars and the Sleeve to Pass the Half Guard Another incredible way to pass the half guard, assuming that you are training in a kimono, is to use the collar and the sleeve. There are two different ways to apply this type of passing, the first is to use the cross collar and the other is to use the same side lapel. Forcing half can be an excellent way to nullify tricky guards like the De La Riva and with the collar and sleeve this is much easier than getting the under hook and cross face. Check out this video below where Lucas Lepri shows and excellent sequence on how to beat De La Riva by knee slicing with the collar and sleeve and forcing half. If you like using the cross collar so you can set up different chokes as you pass the half guard you can check out Black Belt World Champion, Romulo Barral’s amazing sequence below where he shows a cross collar choke from the half guard. You can also use this sequence to pass. So now you’ve decided that you may want to force the half guard as a method of passing the guard.. Well you’re in luck, here at BJJ Fanatics we have amazing world class instructional DVD’s on how to do just about anything. If you want to pass the half guard",
+      "tags": [
+        "니 쉴드",
+        "프레임 제거",
+        "니 슬라이스 전환",
+        "레그 드래그 전환",
+        "리커버리 대응"
+      ]
+    }
+  ]
+}
