@@ -18,6 +18,15 @@
       "category": "가드 패스",
       "level_tag": "Blue 0 · Gi/No-Gi",
       "file": "data/months/2027-01.json"
+    },
+    {
+      "id": "2027-02",
+      "label": "2027년 2월",
+      "technique_ko": "스매쉬 패스",
+      "technique_en": "Smash Pass",
+      "category": "가드 패스",
+      "level_tag": "Blue 0 · Gi/No-Gi",
+      "file": "data/months/2027-02.json"
     }
   ]
 }
