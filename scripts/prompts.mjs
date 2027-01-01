@@ -171,6 +171,8 @@ export function buildJudgeReviseMessages({ monthId, weekNumber, draft, issues, e
     JSON.stringify(benchmark ?? goldExample(weekNumber)),
     '초안:',
     JSON.stringify(draft),
+    '고정 항목: ai_summary.core_principles는 비어 있지 않은 문자열 정확히 4개로 유지하세요. 초안의 ai_summary.principle_videos 4개와 같은 순서로 대응합니다.',
+    '코드가 선택한 영상, 멤버십 영상, 쇼츠는 추가·삭제·교체하거나 순서를 바꾸지 마세요. ai_summary.principle_videos의 video_id와 URL을 그대로 유지하고, 한국어 제목은 title_ko에 쓰세요.',
     '출력 형식: {"errors":["남은 문제"], "week": 초안과 같은 구조의 전체 주차}. 문제가 없으면 week에 초안을 그대로 넣습니다.'
   ].join('\n');
   return [{ role: 'system', content: system }, { role: 'user', content: user }];

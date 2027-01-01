@@ -590,6 +590,62 @@ function mergeWeek(result, input, monthId, weekNumber) {
   };
 }
 
+// 심사·수정은 글만 고칩니다. 원리와 코드가 고른 원리 영상의 개수·짝·순서는 유지합니다.
+function mergeRevision(source, draft, input, monthId, weekNumber) {
+  const isObject = (value) => value && typeof value === 'object' && !Array.isArray(value);
+  const original = draft.ai_summary;
+  const revisedSource = { ...source };
+  const summary = isObject(source.ai_summary)
+    ? { ...source.ai_summary }
+    : structuredClone(original);
+
+  const candidate = summary.core_principles !== undefined
+    ? summary.core_principles
+    : source.core_principles;
+  const validCore = Array.isArray(candidate) && candidate.length === 4
+    && candidate.every((item) => typeof item === 'string' && item.trim());
+
+  const nested = Array.isArray(summary.principle_videos) ? summary.principle_videos : [];
+  const top = Array.isArray(source.principle_videos) ? source.principle_videos : [];
+  const findGenerated = (list, video, index) => {
+    const identified = list.find((item) => isObject(item) && item.video_id === video.video_id);
+    if (identified) return identified;
+    return list.find((item) => isObject(item) && !item.video_id && Number(item.principle_index) === index + 1)
+      || (isObject(list[index]) && !list[index].video_id && list[index].principle_index == null ? list[index] : null);
+  };
+
+  const videos = original.principle_videos.map((video, index) => {
+    const kept = structuredClone(video);
+    if (validCore) {
+      const generated = findGenerated(nested, video, index) || findGenerated(top, video, index);
+      if (generated) {
+        if (typeof generated.title_ko === 'string' && generated.title_ko.trim()) kept.title_ko = generated.title_ko.trim();
+        const start = generated.start;
+        if (((typeof start === 'number') || (typeof start === 'string' && start.trim()))
+            && Number.isFinite(Number(start)) && Number(start) >= 0) {
+          kept.start = Math.floor(Number(start));
+        }
+        if (strings(generated.tags).length) kept.tags = strings(generated.tags);
+      }
+    }
+    return kept;
+  });
+
+  if (validCore) {
+    summary.core_principles = candidate.map((item) => item.trim());
+  } else {
+    summary.core_principles = structuredClone(original.core_principles);
+    console.error(weekNumber + '주차 수정본의 핵심 원리 개수 또는 형식이 올바르지 않아 초안의 핵심 원리와 원리 영상 4쌍을 복원합니다.');
+  }
+  summary.principle_videos = videos;
+  revisedSource.ai_summary = summary;
+  revisedSource.principle_videos = videos.map((video, index) => ({ ...video, principle_index: index + 1 }));
+
+  const revised = mergeWeek(revisedSource, { ...input, principle_videos: videos }, monthId, weekNumber);
+  revised.ai_summary.principle_videos = videos;
+  return revised;
+}
+
 function benchmarkWeek(weekNumber) {
   try {
     const dec = JSON.parse(readFileSync(resolve(ROOT, 'data/months/2026-12.json'), 'utf8'));
@@ -733,7 +789,7 @@ ${JSON.stringify(ctx.input.briefing_shorts || [], null, 2)}
       ]);
       const parsed = extractJSON(generated.content);
       const revisedSource = parsed.week && typeof parsed.week === 'object' ? parsed.week : parsed;
-      const revised = mergeWeek(revisedSource, ctx.input, ctx.monthId, ctx.weekNumber);
+      const revised = mergeRevision(revisedSource, current, ctx.input, ctx.monthId, ctx.weekNumber);
       validateMerged(revised);
       const after = mechanicalIssues(revised);
       if (isOnlyStart(revised.videos?.[0]?.timestamps) && (ctx.mainEvidence.chapters || []).length >= 2) {
@@ -998,7 +1054,7 @@ ${JSON.stringify(compactWeek(week), null, 2)}
   }
   if (!source.ai_summary) source.ai_summary = week.ai_summary;
   if (!source.practice_program) source.practice_program = week.practice_program;
-  const revised = mergeWeek(source, ctx.input, ctx.monthId, ctx.weekNumber);
+  const revised = mergeRevision(source, week, ctx.input, ctx.monthId, ctx.weekNumber);
   validateMerged(revised);
   return revised;
 }
@@ -1268,7 +1324,19 @@ async function main() {
 
   if (args['prompt-preview']) {
     const chars = draftMessages.reduce((n, m) => n + m.content.length, 0);
-    process.stdout.write(JSON.stringify({ model: process.env.OPENCODE_GO_MODEL || DEFAULT_MODEL, prompt_chars: chars, estimated_prompt_tokens: Math.round(chars / 2.2), messages: draftMessages }, null, 2) + '\n');
+    const previewWeek = month.weeks.find((item) => Number(item.week_number) === weekNumber && item.ai_summary);
+    const previewDraft = previewWeek || {
+      week_number: weekNumber,
+      subtopic: input.subtopic,
+      ai_summary: {
+        core_principles: input.principle_videos.map((_, index) => '핵심 원리 ' + (index + 1)),
+        principle_videos: input.principle_videos
+      }
+    };
+    const judgeReviseMessages = buildJudgeReviseMessages({
+      monthId, weekNumber, draft: previewDraft, issues: [], evidence, benchmark: goldExample(weekNumber)
+    });
+    process.stdout.write(JSON.stringify({ model: process.env.OPENCODE_GO_MODEL || DEFAULT_MODEL, prompt_chars: chars, estimated_prompt_tokens: Math.round(chars / 2.2), messages: draftMessages, judge_revise_messages: judgeReviseMessages }, null, 2) + '\n');
     return;
   }
 
@@ -1311,7 +1379,7 @@ async function main() {
       const generated = await ask(buildJudgeReviseMessages({ monthId, weekNumber, draft: week, issues, evidence, benchmark: goldExample(weekNumber) }));
       const parsed = extractJSON(generated.content);
       const revisedSource = parsed.week && typeof parsed.week === 'object' ? parsed.week : parsed;
-      const revised = finish(mergeWeek(revisedSource, input, monthId, weekNumber));
+      const revised = finish(mergeRevision(revisedSource, week, input, monthId, weekNumber));
       validateMerged(revised);
       const after = check(revised);
       if (after.length <= issues.length) week = revised;
