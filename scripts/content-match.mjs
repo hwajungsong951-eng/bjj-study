@@ -357,3 +357,59 @@ export function fallbackPrincipleCardsToMain(week, root, results, input = {}) {
   }
   return flags;
 }
+
+// 핵심 원리(개념)와 주차 공용 개념 클립을 검사합니다.
+function conceptWindowText(lines, start, radius) {
+  const from = Math.max(0, start - radius);
+  const to = start + radius;
+  const picked = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const next = lines[i + 1] ? lines[i + 1].seconds : lines[i].seconds + 20;
+    if (next > from && lines[i].seconds <= to) picked.push(lines[i].text);
+  }
+  return picked.join(' ').toLowerCase();
+}
+
+export function validateConceptSection(week, root, { radius = 20, monthClipIds = null } = {}) {
+  const summary = week?.ai_summary || {};
+  const issues = [];
+  const concepts = Array.isArray(summary.concepts) ? summary.concepts : [];
+  const clips = Array.isArray(summary.concept_clips) ? summary.concept_clips : [];
+  const main = (week.videos || []).find((v) => v.role === 'main' || v.is_primary) || week.videos?.[0];
+  if (concepts.length < 1 || concepts.length > 3) issues.push('핵심 원리 개념은 1~3개여야 합니다. 지금 ' + concepts.length + '개입니다.');
+  concepts.forEach((c, i) => {
+    for (const key of ['title', 'explanation', 'feel_check', 'misunderstanding']) {
+      if (typeof c?.[key] !== 'string' || !c[key].trim()) issues.push('개념 ' + (i + 1) + '에 ' + key + '가 없습니다.');
+    }
+    if (!Array.isArray(c?.steps) || !c.steps.length) issues.push('개념 ' + (i + 1) + '에 연결되는 단계 번호가 없습니다.');
+  });
+  if (clips.length < 2 || clips.length > 3) issues.push('핵심 원리 클립은 주차마다 2~3개여야 합니다. 지금 ' + clips.length + '개입니다.');
+  const clipResults = [];
+  let outsideMain = 0;
+  clips.forEach((clip, i) => {
+    const id = String(clip?.video_id || '');
+    const start = Number(clip?.start);
+    const row = { index: i + 1, video_id: id, start };
+    const fail = (reason) => { clipResults.push({ ...row, ok: false, reason }); issues.push('개념 클립 ' + (i + 1) + '(' + (id || '없음') + ', start ' + (Number.isFinite(start) ? start : '없음') + '): ' + reason); };
+    if (!id) return fail('video_id가 없습니다.');
+    if (monthClipIds && monthClipIds.has(id)) return fail('같은 달의 다른 주차에서 이미 쓴 클립입니다.');
+    if (!Number.isFinite(start) || start < 0) return fail('start가 0 이상의 초가 아닙니다.');
+    if (!Array.isArray(clip.concepts) || !clip.concepts.length || clip.concepts.some((n) => !(Number(n) >= 1 && Number(n) <= concepts.length))) return fail('어느 개념을 보여 주는지(concepts)가 없거나 범위를 벗어납니다.');
+    if (typeof clip.note_ko !== 'string' || !clip.note_ko.trim()) return fail('어떤 개념을 보여 주는지 적은 한 줄 설명이 없습니다.');
+    if (clip.is_short && !String(clip.url || '').includes('/shorts/')) return fail('쇼츠 URL이 /shorts/ 형식이 아닙니다.');
+    if (clip.is_membership) return fail('회원 전용 영상은 자막이 없어 개념 클립의 유일한 근거가 될 수 없습니다.');
+    const lines = loadTranscriptLines(root, id);
+    if (!lines) return fail('자막이 없어 개념을 설명하는지 확인할 수 없습니다.');
+    const text = conceptWindowText(lines, start, radius);
+    const terms = (Array.isArray(clip.key_terms) && clip.key_terms.length
+      ? clip.key_terms
+      : clip.concepts.flatMap((n) => concepts[Number(n) - 1]?.key_terms || [])).map((t) => String(t).toLowerCase());
+    const hit = terms.filter((t) => text.includes(t));
+    const ok = terms.length > 0 && (hit.length >= 2 || hit.length / terms.length >= 0.5);
+    if (main && id !== main.video_id) outsideMain += 1;
+    if (!ok) return fail('start 앞뒤 ' + radius + '초 자막에 개념 핵심 용어가 부족합니다. 필요한 용어: ' + terms.join(', ') + ' / 확인된 용어: ' + (hit.join(', ') || '없음'));
+    clipResults.push({ ...row, ok: true, matched: hit });
+  });
+  if (clips.length && outsideMain < 1) issues.push('개념 클립 중 메인 영상이 아닌 클립이 최소 1개 있어야 합니다.');
+  return { ok: issues.length === 0, issues, clips: clipResults };
+}

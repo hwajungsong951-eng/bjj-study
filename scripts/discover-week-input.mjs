@@ -1172,6 +1172,65 @@ async function main() {
     principle = [...principle, ...extra].slice(0, 4);
   }
 
+  // 핵심 원리 개념 클립 후보: 로드맵 핵심 개념을 설명하는 쇼츠와 짧은 설명 영상을 모읍니다.
+  const roadmapMonth = (() => {
+    try {
+      const roadmap = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'roadmaps', monthId.slice(0, 4) + '.json'), 'utf8'));
+      return (roadmap.months || []).find((m) => m.month === monthId) || null;
+    } catch { return null; }
+  })();
+  const conceptQueries = uniqueQueries([
+    coreEnglishPhrase(coreTopic) + ' why it works bjj',
+    coreEnglishPhrase(coreTopic) + ' concept explained',
+    coreEnglishPhrase(coreTopic) + ' shorts',
+    weekFocusEn ? weekFocusEn + ' explained bjj' : '',
+    ...((roadmapMonth?.key_concepts || []).slice(0, 2).map((_, i) => coreEnglishPhrase(coreTopic) + (i ? ' details explained' : ' mechanics')))
+  ]);
+  const conceptSeen = new Set();
+  const conceptPool = [];
+  for (const query of conceptQueries) {
+    try {
+      for (const video of await searchYouTube(query)) {
+        if (!video?.video_id || conceptSeen.has(video.video_id)) continue;
+        conceptSeen.add(video.video_id);
+        conceptPool.push(video);
+      }
+    } catch (error) {
+      console.error('개념 클립 검색 경고: ' + error.message);
+    }
+  }
+  const monthConceptClips = new Set();
+  try {
+    const monthFile = path.join(ROOT, 'data', 'months', monthId + '.json');
+    if (fs.existsSync(monthFile)) {
+      const monthData = JSON.parse(fs.readFileSync(monthFile, 'utf8'));
+      for (const w of monthData.weeks || []) {
+        if (Number(w.week_number) === Number(weekNumber)) continue;
+        for (const clip of w.ai_summary?.concept_clips || []) if (clip?.video_id) monthConceptClips.add(clip.video_id);
+      }
+    }
+  } catch {}
+  const conceptClipCandidates = [];
+  const conceptRanked = [...conceptPool, ...rankedVideos.filter((v) => v.video_id !== mainVideo.video_id)]
+    .filter((v) => !monthConceptClips.has(v.video_id) && !v.is_membership);
+  for (const video of conceptRanked) {
+    if (conceptClipCandidates.length >= 6) break;
+    if (conceptClipCandidates.some((c) => c.video_id === video.video_id)) continue;
+    let verified;
+    try { verified = await verifyYouTube(video); } catch { continue; }
+    let isShort = false;
+    try { isShort = await isRealShort(video.video_id); } catch {}
+    conceptClipCandidates.push({
+      video_id: video.video_id,
+      title: verified.title,
+      channel: verified.channel,
+      duration: video.duration || '',
+      is_short: isShort,
+      url: isShort ? 'https://www.youtube.com/shorts/' + video.video_id : 'https://www.youtube.com/watch?v=' + video.video_id
+    });
+  }
+  console.error(weekNumber + '주차 개념 클립 후보 ' + conceptClipCandidates.length + '개');
+
   const sourceSites = ['grapplearts.com', 'bjjee.com', 'jiujitsutimes.com', 'bjjfanatics.com/blogs/news'];
   const sourceQueries = uniqueQueries([
     ...(weekPrimaryEn ? sourceSites.map((site) => `site:${site} ${weekFocusEn || weekPrimaryEn} bjj`) : []),
@@ -1342,6 +1401,7 @@ async function main() {
       is_primary: index === 0,
       tags
     })),
+    concept_clip_candidates: conceptClipCandidates,
     principle_videos: principle.map((video, index) => {
       const member = membershipCandidates.filter((v) => v.selected_for_week)[0];
       if (index === 0 && member && member.exact_match !== false) {

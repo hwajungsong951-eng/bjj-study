@@ -12,14 +12,14 @@
  */
 
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import fs, { existsSync, readFileSync } from 'node:fs';
+import path, { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { requestCurriculum } from './opencode-chat.mjs';
 import { readLearningChannels, learningPromptContext, learningPromptRules } from './learning-channels.mjs';
 import { fetchVideoEvidence, isRealShort } from './youtube-evidence.mjs';
 import { collectWeekTranscripts, collectWeekTranscriptsPreferCommitted } from './transcripts.mjs';
-import { reviewWeekSelection, validatePrincipleCards, principleIssueLines, fallbackPrincipleCardsToMain } from './content-match.mjs';
+import { reviewWeekSelection, validatePrincipleCards, principleIssueLines, fallbackPrincipleCardsToMain, validateConceptSection } from './content-match.mjs';
 import { earlierMembershipUses } from './membership-history.mjs';
 import { stageForWeek, buildDraftMessages, buildJudgeReviseMessages, goldExample } from './prompts.mjs';
 
@@ -422,6 +422,60 @@ function normalizeActionGuide(value) {
   };
 }
 
+
+// 핵심 원리 개념과 주차 공용 개념 클립을 정리합니다. 후보에 없는 ID는 버리고, 메타데이터는 후보에서 채웁니다.
+function normalizeConceptSection(result, input, monthId, weekNumber) {
+  const summary = result.ai_summary && typeof result.ai_summary === 'object' ? result.ai_summary : {};
+  const rawConcepts = Array.isArray(summary.concepts) ? summary.concepts : (Array.isArray(result.concepts) ? result.concepts : []);
+  const concepts = rawConcepts.filter((c) => c && typeof c === 'object').slice(0, 3).map((c) => ({
+    title: String(c.title || '').trim(),
+    explanation: String(c.explanation || '').trim(),
+    feel_check: String(c.feel_check || '').trim(),
+    misunderstanding: String(c.misunderstanding || '').trim(),
+    steps: (Array.isArray(c.steps) ? c.steps : []).map(Number).filter((n) => Number.isInteger(n) && n > 0),
+    key_terms: (Array.isArray(c.key_terms) ? c.key_terms : []).map((t) => String(t).trim()).filter(Boolean)
+  }));
+  const pool = [...(input.concept_clip_candidates || []), ...(input.videos || []), ...(input.principle_videos || [])].filter((v) => v?.video_id);
+  const rawClips = Array.isArray(summary.concept_clips) ? summary.concept_clips : (Array.isArray(result.concept_clips) ? result.concept_clips : []);
+  const clips = [];
+  for (const clip of rawClips) {
+    if (!clip || typeof clip !== 'object' || clips.length >= 3) continue;
+    const id = String(clip.video_id || '').trim();
+    const source = pool.find((v) => v.video_id === id);
+    if (!source) continue;
+    const start = Number(clip.start);
+    const isShort = Boolean(source.is_short || String(source.url || '').includes('/shorts/'));
+    clips.push({
+      video_id: id,
+      title: source.title || source.title_ko || '',
+      title_ko: typeof clip.title_ko === 'string' && clip.title_ko.trim() ? clip.title_ko.trim() : (source.title_ko || source.title || ''),
+      channel: source.channel || '',
+      url: isShort ? 'https://www.youtube.com/shorts/' + id : 'https://www.youtube.com/watch?v=' + id,
+      start: Number.isFinite(start) && start >= 0 ? Math.floor(start) : -1,
+      is_short: isShort,
+      ...(source.is_membership ? { is_membership: true } : {}),
+      concepts: (Array.isArray(clip.concepts) ? clip.concepts : [clip.concept]).map(Number).filter((n) => Number.isInteger(n) && n > 0),
+      note_ko: String(clip.note_ko || '').trim(),
+      key_terms: (Array.isArray(clip.key_terms) ? clip.key_terms : []).map((t) => String(t).trim()).filter(Boolean)
+    });
+  }
+  return { concepts, clips };
+}
+
+function monthConceptClipIds(monthId, weekNumber) {
+  const used = new Set();
+  try {
+    const file = path.join(ROOT, 'data', 'months', monthId + '.json');
+    if (!fs.existsSync(file)) return used;
+    const month = JSON.parse(fs.readFileSync(file, 'utf8'));
+    for (const w of month.weeks || []) {
+      if (Number(w.week_number) === Number(weekNumber)) continue;
+      for (const clip of w.ai_summary?.concept_clips || []) if (clip?.video_id) used.add(clip.video_id);
+    }
+  } catch {}
+  return used;
+}
+
 function mergeWeek(result, input, monthId, weekNumber) {
   const aiVideos = Array.isArray(result.videos) ? result.videos : [];
   const aiSources = Array.isArray(result.translated_sources) ? result.translated_sources : [];
@@ -580,6 +634,10 @@ function mergeWeek(result, input, monthId, weekNumber) {
       core_principles: corePrinciples,
       ...(keyGrips.length ? { key_grips: keyGrips } : {}),
       principle_videos: principleVideos,
+      ...(() => {
+        const section = normalizeConceptSection(result, input, monthId, weekNumber);
+        return section.concepts.length || section.clips.length ? { concepts: section.concepts, concept_clips: section.clips } : {};
+      })(),
       common_mistakes: commonMistakes,
       transition_links: transitions
     },
@@ -664,6 +722,16 @@ function mergeRevision(source, draft, input, monthId, weekNumber) {
 
   const revised = mergeWeek(revisedSource, { ...input, principle_videos: videos }, monthId, weekNumber);
   revised.ai_summary.principle_videos = videos;
+  const revisedConcepts = Array.isArray(summary.concepts) ? summary.concepts : null;
+  const revisedClips = Array.isArray(summary.concept_clips) ? summary.concept_clips : null;
+  if (revisedConcepts || revisedClips) {
+    const section = normalizeConceptSection({ ai_summary: { concepts: revisedConcepts || draft.ai_summary.concepts || [], concept_clips: revisedClips || draft.ai_summary.concept_clips || [] } }, { ...input, concept_clip_candidates: [...(input.concept_clip_candidates || []), ...(draft.ai_summary.concept_clips || [])] }, monthId, weekNumber);
+    if (section.concepts.length) revised.ai_summary.concepts = section.concepts;
+    if (section.clips.length) revised.ai_summary.concept_clips = section.clips;
+  } else {
+    if (Array.isArray(draft.ai_summary.concepts)) revised.ai_summary.concepts = structuredClone(draft.ai_summary.concepts);
+    if (Array.isArray(draft.ai_summary.concept_clips)) revised.ai_summary.concept_clips = structuredClone(draft.ai_summary.concept_clips);
+  }
   return revised;
 }
 
@@ -1333,6 +1401,12 @@ async function main() {
       const text = v.video_id && existsSync(file) ? readFileSync(file, 'utf8') : '';
       return { video_id: v.video_id, available: Boolean(text), transcript: text ? text.slice(0, 3500) : '(자막 없음 — 제목만으로 내용을 판단하지 마세요.)' };
     }),
+    concept_clip_transcripts: (input.concept_clip_candidates || []).map((v) => {
+      const file = resolve(ROOT, 'data', 'transcripts', String(v.video_id || '') + '.txt');
+      const text = v.video_id && existsSync(file) ? readFileSync(file, 'utf8') : '';
+      return { video_id: v.video_id, title: v.title, channel: v.channel, is_short: Boolean(v.is_short), available: Boolean(text), transcript: text ? text.slice(0, 3500) : '(자막 없음 — 개념 클립으로 쓰지 마세요.)' };
+    }),
+    month_concept_clip_ids_used: [...monthConceptClipIds(monthId, weekNumber)],
     membership_transcript: transcripts.membership ? { video_id: transcripts.membership.video_id, available: transcripts.membership.available, method: transcripts.membership.method, transcript: transcripts.membership.available ? transcripts.membership.transcript : '(' + (transcripts.membership.note || '자막 없음') + ')' } : null
   };
   const draftInput = {
@@ -1391,6 +1465,8 @@ async function main() {
     const principleResults = validatePrincipleCards(w, ROOT, { radius: 20, allowedIds: allowedPrincipleIds });
     issues.push(...principleIssueLines(principleResults));
     w.__principleResults = principleResults;
+    const conceptCheck = validateConceptSection(w, ROOT, { radius: 20, monthClipIds: monthConceptClipIds(monthId, weekNumber) });
+    issues.push(...conceptCheck.issues.map((issue) => '핵심 원리 개념: ' + issue));
     return issues;
   };
 
@@ -1431,6 +1507,19 @@ async function main() {
     console.error(weekNumber + '주차 원리 카드 메인 영상 대체: ' + JSON.stringify(principleFallback));
   }
   delete week.__principleResults;
+  // 개념 클립이 수정 뒤에도 실패하면 실패한 클립을 빼고, 남은 클립이 2개 미만이면 검토 표시만 남깁니다.
+  let conceptCheck = validateConceptSection(week, ROOT, { radius: 20, monthClipIds: monthConceptClipIds(monthId, weekNumber) });
+  const conceptFallback = [];
+  if (!conceptCheck.ok && Array.isArray(week.ai_summary?.concept_clips)) {
+    const bad = new Set(conceptCheck.clips.filter((row) => !row.ok).map((row) => row.video_id));
+    const kept = week.ai_summary.concept_clips.filter((clip) => !bad.has(clip.video_id));
+    if (bad.size && kept.length >= 2) {
+      conceptFallback.push(...week.ai_summary.concept_clips.filter((clip) => bad.has(clip.video_id)).map((clip) => ({ video_id: clip.video_id, start: clip.start, reason: '자막 검사 실패로 제외' })));
+      week.ai_summary.concept_clips = kept;
+      conceptCheck = validateConceptSection(week, ROOT, { radius: 20, monthClipIds: monthConceptClipIds(monthId, weekNumber) });
+    }
+  }
+  if (!conceptCheck.ok) console.error(weekNumber + '주차 핵심 원리 개념 검토 필요: ' + conceptCheck.issues.join(' | '));
   const selectionNotes = reviewWeekSelection(week, ROOT, [week.subtopic, input.subtopic].filter(Boolean).join(' '));
 
   week.caption_review = {
@@ -1441,6 +1530,8 @@ async function main() {
     note: (!captionStatus.main_missing || mainEvidence.transcript) ? '메인 영상 자막을 초안에 사용했습니다.' : '메인 영상 자막 없음 — 최종 검토에서 자막·장면을 직접 확인하세요.',
     principle_validation: principleResults,
     principle_fallback: principleFallback,
+    concept_validation: conceptCheck,
+    concept_fallback: conceptFallback,
     content_selection: selectionNotes
   };
   if (!week.caption_review.main_captions) console.error('::warning::' + weekNumber + '주차 초안은 메인 영상 자막 없이 작성되었습니다.');

@@ -60,12 +60,14 @@ function collectSelected(monthId) {
       for (const v of input.videos || []) add(v, n, v.role === 'main' || v.is_primary ? 'main' : 'reference');
       for (const v of input.principle_videos || []) add(v, n, 'principle');
       for (const v of input.briefing_shorts || []) add(v, n, 'short');
+      for (const v of input.concept_clip_candidates || []) add(v, n, 'concept');
     }
     if (week.status === 'published') {
       if (!weeks.includes(n)) weeks.push(n);
       for (const v of week.videos || []) add(v, n, v.role === 'main' || v.is_primary ? 'main' : 'reference');
       for (const v of week.ai_summary?.principle_videos || []) add(v, n, 'principle');
       for (const v of week.mat_briefing?.shorts || []) add(v, n, 'short');
+      for (const v of week.ai_summary?.concept_clips || []) add(v, n, 'concept');
     }
   }
   return { month, weeks, videos: [...videos.values()] };

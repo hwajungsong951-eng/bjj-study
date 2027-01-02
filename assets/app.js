@@ -935,6 +935,51 @@ function principleTextWithMainTimes(value, main) {
   return out + escapeHTML(text.slice(last));
 }
 
+// 핵심 원리: 단계 순서가 아니라 기술이 통하는 이유를 개념으로 설명하고, 주차마다 공용 클립 2~3개를 붙입니다.
+function conceptClipURL(clip, start) {
+  const id = String(clip.video_id || '');
+  if (clip.is_short || String(clip.url || '').includes('/shorts/')) return 'https://www.youtube.com/shorts/' + encodeURIComponent(id);
+  return youtubeWatchURL(id, start);
+}
+
+function renderConceptSection(week) {
+  const summary = week.ai_summary || {};
+  const concepts = Array.isArray(summary.concepts) ? summary.concepts : [];
+  const cards = concepts.map((concept, index) => {
+    const steps = Array.isArray(concept.steps) && concept.steps.length
+      ? `<p class="concept-steps"><b>이번 주 단계와 연결</b> ${concept.steps.map((n) => escapeHTML(String(n)) + '단계').join(', ')}</p>`
+      : '';
+    return `<li class="concept-card">
+      <h4 class="concept-title"><span class="concept-number">개념 ${index + 1}</span>${escapeHTML(concept.title || '')}</h4>
+      <p class="concept-explanation">${escapeHTML(concept.explanation || '')}</p>
+      ${concept.feel_check ? `<p class="concept-feel"><b>매트에서 확인</b> ${escapeHTML(concept.feel_check)}</p>` : ''}
+      ${concept.misunderstanding ? `<p class="concept-misread"><b>흔한 오해</b> ${escapeHTML(concept.misunderstanding)}</p>` : ''}
+      ${steps}
+    </li>`;
+  }).join('');
+  const clips = (Array.isArray(summary.concept_clips) ? summary.concept_clips : []).filter((clip) => clip?.video_id).map((clip) => {
+    const id = String(clip.video_id);
+    const start = Math.max(0, Number(clip.start) || 0);
+    const timeText = formatPlaybackTime(start);
+    const title = clip.title_ko || clip.title || 'YouTube 영상';
+    const label = `${clip.is_short ? '쇼츠' : '영상'} · 이 영상 ${timeText}부터`;
+    return `<div class="concept-clip">
+      <button class="principle-video" type="button" data-principle-play data-video-id="${escapeHTML(id)}" data-video-title="${escapeHTML(title)}" data-start="${start}" aria-label="${escapeHTML(title)} ${timeText}부터 재생">
+        <img class="principle-thumb" src="https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.classList.add('is-broken')">
+        <span class="principle-video-copy">
+          <b>${label}</b>
+          <small>${escapeHTML(clip.channel || 'YouTube')} · ${escapeHTML(title)}</small>
+          ${clip.note_ko ? `<span class="principle-shows">${escapeHTML(clip.note_ko)}</span>` : ''}
+        </span>
+        <span class="principle-play" aria-hidden="true">▶</span>
+      </button>
+      <a class="principle-yt-link" href="${escapeHTML(conceptClipURL(clip, start))}" target="_blank" rel="noopener noreferrer">YouTube에서 ${timeText}부터 열기 ↗</a>
+    </div>`;
+  }).join('');
+  return `<ol class="concept-list">${cards}</ol>
+    ${clips ? `<div class="concept-clips"><h4 class="concept-clips-title">개념을 보여 주는 영상</h4>${clips}</div>` : ''}`;
+}
+
 function renderSummary(week) {
   const summary = week.ai_summary || {};
   const program = week.practice_program || { title: '연습 프로그램 준비 중', duration_min: 0, drills: [], sparring_mission: '' };
@@ -1069,7 +1114,7 @@ function renderSummary(week) {
           <div class="summary-block">
             <h3>핵심 원리</h3>
             ${renderMonthlyMembershipCore(false)}
-            <ol class="principle-list">${principles}</ol>
+            ${Array.isArray(summary.concepts) && summary.concepts.length ? renderConceptSection(week) : `<ol class="principle-list">${principles}</ol>`}
           </div>
           ${gripGuide}
           ${renderNogiAdaptation(week)}

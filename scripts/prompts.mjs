@@ -44,6 +44,13 @@ export const WRITING_RULES = `원리 영상 연결 규칙:
 14. 후보 자막 어디에도 그 원리가 없으면 메인 영상 video_id와, 원리 글에 적힌 메인 영상 시간 또는 메인 자막에서 그 내용이 시작되는 시간을 start로 씁니다.
 15. shows_ko는 고른 영상의 그 자막 구간에 실제로 나오는 내용만 한국어 한 줄로 씁니다.
 
+핵심 원리(개념) 규칙:
+16. ai_summary.concepts에 이번 주 기술이 왜 통하는지 설명하는 개념을 1~3개 씁니다. 단계 순서나 단계별 실행 가이드, flow_steps를 다시 쓰지 않습니다. 개수는 정확히 이해하는 데 필요한 만큼만 쓰고, 적고 깊게 씁니다.
+17. 각 개념은 title(개념을 한 문장으로), explanation(원리·역학·개념을 구체적으로 설명하는 존댓말), feel_check(매트에서 어떻게 느껴지는지 확인하는 한 줄), misunderstanding(흔한 오해 한 줄), steps(연결되는 이번 주 단계 번호만, 단계 내용은 반복하지 않음), key_terms(자막에서 찾을 영어 핵심 용어)를 가집니다.
+18. 주차 단계에 맞춥니다. 1주차 베이직은 기술의 핵심 개념, 2주차 디테일은 더 세밀한 역학, 3주차 심화는 상대의 대응이 왜 통하고 어떤 개념이 그것을 이기는지, 4주차 연습 및 롤링은 언제 무엇을 고를지 판단하는 개념입니다. 같은 달의 이전 주차 개념을 반복하지 않습니다.
+19. ai_summary.concept_clips는 개념마다가 아니라 그 주 핵심 원리 전체에 대해 2~3개입니다. 이 클립들이 함께 개념들을 설명해야 합니다. 각 클립은 video_id, start(초, 정수, 그 영상 자막 줄의 시간), concepts(보여 주는 개념 번호 배열), note_ko(어느 개념을 보여 주는지 적은 한 줄), key_terms(그 구간 자막에 실제로 나오는 용어)를 가집니다.
+20. 개념 클립은 concept_clip_candidates, 메인 영상, 참고 영상, 원리 영상 후보 중에서 고르고, 자막이 있는 영상만 씁니다. start 앞뒤 20초 자막에 해당 개념이 실제로 설명되어야 합니다. 가능하면 쇼츠나 짧은 설명 영상을 우선하고, 메인 영상이 아닌 클립을 최소 1개 넣습니다. month_concept_clip_ids_used에 있는 ID는 같은 달 다른 주차에서 이미 썼으므로 쓰지 않습니다. 회원 전용 영상은 쓰지 않습니다.
+
 작성 규칙:
 - 중학생에게 설명하듯 쉽고 정확한 존댓말(~합니다/~하세요)로 씁니다. ~한다/~된다/~해요 말투는 쓰지 않습니다.
 - action_guide.steps는 5~6개입니다. 각 step.text 안에 두 가지를 반드시 넣습니다: "상대가 …하면 → …하세요." 그리고 "흔한 실수: … 고치기: …".
@@ -107,6 +114,9 @@ export const OUTPUT_SCHEMA = {
     drills: [{ title: '드릴명 · N분', detail: '시작, 동작, 마무리, 세트, 확인 기준' }],
     sparring_mission: '측정 가능한 목표'
   },
+  ai_summary_concepts_note: 'ai_summary 안에 concepts(1~3개)와 concept_clips(주차 공용 2~3개)를 씁니다.',
+  concepts_example: [{ title: '개념 제목', explanation: '왜 통하는지 설명', feel_check: '매트에서 확인 한 줄', misunderstanding: '흔한 오해 한 줄', steps: [2, 3], key_terms: ['english term'] }],
+  concept_clips_example: [{ video_id: '후보 자막에 있는 video_id', start: 0, concepts: [1], note_ko: '개념 1 · 이 구간이 보여 주는 내용', key_terms: ['english term'] }],
   principle_videos: [{ principle_index: 1, video_id: '후보 자막에 있는 video_id', start: 0, shows_ko: '그 시작 지점에서 이 원리가 어떻게 보이는지 한 줄', title_ko: '한국어 제목' }],
   videos: [{ video_id: '입력과 동일', title_ko: '한국어 제목', reference_note: '참고 영상만: 보충 내용 한 줄', reason: '볼 점 1~2문장', timestamp_labels: [{ time: '입력 챕터 시간', label: '한국어 구간 설명' }] }],
   translated_sources: [{ original_url: '입력과 동일', title_ko: '한국어 제목', original_excerpt: '원문 1~2문장', translation_ko: ['문단 1', '문단 2', '문단 3'], key_comments: [{ label: '라벨', text: '연습 포인트' }] }]
@@ -180,7 +190,7 @@ export function buildJudgeReviseMessages({ monthId, weekNumber, draft, issues, e
     '초안:',
     JSON.stringify(draft),
     '고정 항목: ai_summary.core_principles는 비어 있지 않은 문자열 정확히 4개로 유지하세요. 초안의 ai_summary.principle_videos 4개와 같은 순서로 대응합니다.',
-    '코드가 선택한 주간 영상, 멤버십 영상, 쇼츠는 추가·삭제·교체하거나 순서를 바꾸지 마세요. 원리 카드는 예외입니다. 코드 검사에 원리 카드 불일치가 있으면, 그 원리의 video_id와 start(초)와 shows_ko를 후보 자막에 맞게 고치세요. 후보는 메인·참고·원리 영상뿐입니다. 어느 후보도 그 원리를 보여 주지 않으면 메인 영상과 그 원리의 시간으로 두세요. 불일치가 없는 원리 카드는 그대로 두세요.',
+    '코드가 선택한 주간 영상, 멤버십 영상, 쇼츠는 추가·삭제·교체하거나 순서를 바꾸지 마세요. 원리 카드와 핵심 원리 개념·개념 클립은 예외입니다. 코드 검사에 핵심 원리 개념 문제가 있으면 concepts와 concept_clips를 규칙 16~20에 맞게 고치세요. 코드 검사에 원리 카드 불일치가 있으면, 그 원리의 video_id와 start(초)와 shows_ko를 후보 자막에 맞게 고치세요. 후보는 메인·참고·원리 영상뿐입니다. 어느 후보도 그 원리를 보여 주지 않으면 메인 영상과 그 원리의 시간으로 두세요. 불일치가 없는 원리 카드는 그대로 두세요.',
     '출력 형식: {"errors":["남은 문제"], "week": 초안과 같은 구조의 전체 주차}. 문제가 없으면 week에 초안을 그대로 넣습니다.'
   ].join('\n');
   return [{ role: 'system', content: system }, { role: 'user', content: user }];
