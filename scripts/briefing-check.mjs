@@ -336,6 +336,51 @@ export function validateExpertCoachDepth(week) {
   return { ok: issues.length === 0, issues };
 }
 
+export function validateCoachBrief(week) {
+  const issues = [];
+  const cb = week?.coach_brief;
+  const reactions = Array.isArray(week?.action_guide?.reactions) ? week.action_guide.reactions : [];
+  if (reactions.length < 3) {
+    issues.push('[R20] action_guide.reactions(상대 반응 분기)는 매주 최소 3~5개여야 합니다. 지금 ' + reactions.length + '개입니다.');
+  }
+  reactions.forEach((r, i) => {
+    if (!r?.if || !r?.then || !r?.why) {
+      issues.push('[R20] 상대 반응 분기 ' + (i + 1) + '에 상황(if)·대응(then)·이유(why)가 모두 있어야 합니다.');
+    }
+  });
+  if (!cb || typeof cb !== 'object' || Array.isArray(cb)) {
+    issues.push('[R19] coach_brief(언제·왜, 기초와 기본, 수준 맞춤)가 없습니다.');
+    return { ok: false, issues };
+  }
+  const ww = cb.when_and_why;
+  if (!ww || typeof ww !== 'object') {
+    issues.push('[R19] coach_brief.when_and_why가 없습니다.');
+  } else {
+    for (const k of ['situation', 'trigger', 'why_choose_over_alternatives']) {
+      if (typeof ww[k] !== 'string' || !ww[k].trim()) issues.push('[R19] coach_brief.when_and_why.' + k + '가 없습니다.');
+    }
+  }
+  const fund = Array.isArray(cb.fundamentals) ? cb.fundamentals : [];
+  if (fund.length < 2) {
+    issues.push('[R21] coach_brief.fundamentals(기초와 기본)는 최소 2개 이상 있어야 합니다.');
+  } else {
+    fund.forEach((f, i) => {
+      for (const k of ['skill', 'why_needed', 'check', 'build']) {
+        if (typeof f?.[k] !== 'string' || !f[k].trim()) issues.push('[R21] 기초와 기본 ' + (i + 1) + '에 ' + k + '가 없습니다.');
+      }
+    });
+  }
+  const lg = cb.level_guide;
+  if (!lg || typeof lg !== 'object') {
+    issues.push('[R22] coach_brief.level_guide(블루벨트 0그랄·하프가드 수준 맞춤)가 없습니다.');
+  } else {
+    for (const k of ['half_guard_link', 'master_now', 'postpone']) {
+      if (typeof lg[k] !== 'string' || !lg[k].trim()) issues.push('[R22] coach_brief.level_guide.' + k + '가 없습니다.');
+    }
+  }
+  return { ok: issues.length === 0, issues };
+}
+
 export function groupIssuesByRequirement(issues) {
   const byReq = {};
   for (const issue of issues) {

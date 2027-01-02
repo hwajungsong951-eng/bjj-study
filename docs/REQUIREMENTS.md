@@ -1,5 +1,8 @@
 # bjj-study 콘텐츠·기능 요구사항 체크리스트
 
+> **미션 (모든 규칙의 최상위 원칙):**
+> 화중 님(블루벨트 0그랄 · 하프가드 주력)의 수준에 맞춰 기술을 설명하고, 핵심 디테일을 짚어 주며, "롤링에서 상대가 이렇게 나오면 → 이렇게 대응"까지 알려 주어 **기초와 기본을 탄탄하게** 만들어 주는 블랙벨트 개인 코치. **영상은 그 설명을 돕는 보조 자료일 뿐입니다.**
+
 모든 주차 생성(Phase A/B), 자동 검사, 최종 검토는 이 문서를 단일 기준으로 삼습니다.
 
 | ID | 규칙 (한 줄 요약) | 자동 검사 |
@@ -22,3 +25,7 @@
 | R16 | 사용자 프로필(블루벨트 0그랄, 하프가드 메인 + Z/SLX/X/클로즈드 가드 연계, 월·수·금 10:00 90분 수업, 80→75kg 1년 완만 감량)에 맞춥니다. | `manual` |
 | R17 | YouTube Premium 무광고 재생(`youtube.com/embed` 및 "YouTube 앱으로 열기")과 PWA 오프라인·최신 캐시 갱신을 유지합니다. | `manual` |
 | R18 | 진짜 전문 지식을 갖춘 블랙벨트 코치가 중학생을 가르치듯 쉽게 화중 님(블루벨트 0그랄·하프가드 주력)에게 설명합니다. 모든 섹션(단계·개념·머릿속 이미지·노기·연습 프로그램)에서 왜 통하는지(생체역학·지렛대·베이스·체중 배분·프레임·각도·그립·타이밍), 상대 반응과 카운터, 블루벨트 흔한 실수와 실패 이유, 하프가드 게임 연계, 도복·노기 그립 차이를 쉬운 말·짧은 문장·구체적 신체 단서로 쓰고, 방법·이유 없는 막연한 말("자세를 잘 유지하세요" 등)과 이유 없는 단계는 금지합니다. | `briefing-check.mjs:validateExpertCoachDepth` + Flash Judge |
+| R19 | **언제·왜(`coach_brief.when_and_why`)**: 롤링의 어떤 상황에서 이 기술이 나오는지(`situation`), 시작 신호(`trigger`), 다른 선택지 대신 이것을 고르는 이유(`why_choose_over_alternatives`)를 구체적으로 설명합니다. | `briefing-check.mjs:validateCoachBrief` + Flash Judge |
+| R20 | **상대 반응 분기(`action_guide.reactions`)**: 매주 최소 3~5개, "롤링에서 상대가 이렇게 나오면 → 이렇게 대응" 형식과 이유(`why`)로 전형적 방어·카운터 및 실패 시 대처까지 다룹니다. | `briefing-check.mjs:validateCoachBrief` + Flash Judge |
+| R21 | **기초와 기본 먼저(`coach_brief.fundamentals`)**: 이 기술이 의존하는 기본기(자세·베이스·프레임·힙 무브먼트·그립·압박 중 해당 항목), 갖추었는지 확인하는 법(`check`), 다지는 법(`build`)을 제시합니다. | `briefing-check.mjs:validateCoachBrief` + Flash Judge |
+| R22 | **수준 맞춤(`coach_brief.level_guide`)**: 블루벨트 0그랄·하프가드 주력 관점에서 지금 반드시 익힐 것(`master_now`)과 나중에 미뤄도 되는 것(`postpone`)을 구분하며, 영상을 단순 의역·요약한 섹션은 심사에서 탈락시킵니다. | `briefing-check.mjs:validateCoachBrief` + Flash Judge |

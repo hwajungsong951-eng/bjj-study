@@ -19,7 +19,7 @@ import { requestCurriculum } from './opencode-chat.mjs';
 import { readLearningChannels, learningPromptContext, learningPromptRules } from './learning-channels.mjs';
 import { fetchVideoEvidence, isRealShort } from './youtube-evidence.mjs';
 import { collectWeekTranscripts, collectWeekTranscriptsPreferCommitted } from './transcripts.mjs';
-import { validateBriefing, validateCoachStyle, validateMentalImage, validateNogiAdaptation, validatePracticeProgram, validateExpertCoachDepth, groupIssuesByRequirement } from './briefing-check.mjs';
+import { validateBriefing, validateCoachStyle, validateMentalImage, validateNogiAdaptation, validatePracticeProgram, validateExpertCoachDepth, validateCoachBrief, groupIssuesByRequirement } from './briefing-check.mjs';
 import { loadTranscriptNotes } from './transcript-notes.mjs';
 import { reviewWeekSelection, validatePrincipleCards, principleIssueLines, fallbackPrincipleCardsToMain, validateConceptSection } from './content-match.mjs';
 import { earlierMembershipUses } from './membership-history.mjs';
@@ -434,6 +434,35 @@ function normalizeConditioning(value) {
   };
 }
 
+function normalizeCoachBrief(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const clean = (v) => (typeof v === 'string' ? v.trim() : '');
+  const ww = value.when_and_why && typeof value.when_and_why === 'object' ? {
+    situation: clean(value.when_and_why.situation),
+    trigger: clean(value.when_and_why.trigger),
+    why_choose_over_alternatives: clean(value.when_and_why.why_choose_over_alternatives)
+  } : null;
+  const fundamentals = Array.isArray(value.fundamentals)
+    ? value.fundamentals.filter((f) => f && typeof f === 'object').slice(0, 5).map((f) => ({
+        skill: clean(f.skill),
+        why_needed: clean(f.why_needed),
+        check: clean(f.check),
+        build: clean(f.build)
+      })).filter((f) => f.skill && f.why_needed)
+    : [];
+  const lg = value.level_guide && typeof value.level_guide === 'object' ? {
+    half_guard_link: clean(value.level_guide.half_guard_link),
+    master_now: clean(value.level_guide.master_now),
+    postpone: clean(value.level_guide.postpone)
+  } : null;
+  if (!ww && !fundamentals.length && !lg) return null;
+  return {
+    ...(ww ? { when_and_why: ww } : {}),
+    ...(fundamentals.length ? { fundamentals } : {}),
+    ...(lg ? { level_guide: lg } : {})
+  };
+}
+
 function normalizeActionGuide(value) {
   const clean = (item) => typeof item === 'string' ? item.trim() : '';
   const guide = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
@@ -714,6 +743,7 @@ function mergeWeek(result, input, monthId, weekNumber) {
   }
   const matBriefing = normalizeBriefing(result.mat_briefing, input.briefing_shorts, input.membership_candidates);
   const actionGuide = normalizeActionGuide(result.action_guide);
+  const coachBrief = normalizeCoachBrief(result.coach_brief);
   const conditioningProgram = normalizeConditioning(result.conditioning_program);
   const stageMeta = stageForWeek(weekNumber);
   const subtopic = typeof result.subtopic === 'string' && result.subtopic.trim()
@@ -728,6 +758,7 @@ function mergeWeek(result, input, monthId, weekNumber) {
     subtopic,
     status: 'published',
     tags,
+    ...(coachBrief ? { coach_brief: coachBrief } : {}),
     action_guide: actionGuide,
     ai_summary: {
       core_principles: corePrinciples,
@@ -904,6 +935,7 @@ function mechanicalIssues(week, input = {}) {
   issues.push(...validateNogiAdaptation(week, ROOT).issues);
   issues.push(...validatePracticeProgram(week).issues);
   issues.push(...validateExpertCoachDepth(week).issues);
+  issues.push(...validateCoachBrief(week).issues);
   if (!week.nogi_adaptation?.grip_swaps?.length) issues.push('nogi_adaptation.grip_swaps가 없습니다.');
   const titles = [...(week.videos || []), ...(week.ai_summary?.principle_videos || []), ...(week.translated_sources || [])];
   const english = titles.filter((t) => !hasHangul(t.title_ko));

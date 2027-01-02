@@ -23,7 +23,10 @@ const REQUIREMENTS_MD = (() => {
   try { return readFileSync(resolve(ROOT, 'docs', 'REQUIREMENTS.md'), 'utf8'); } catch { return ''; }
 })();
 
-export const SYSTEM_ROLE = `당신은 깊은 생체역학·실전 지식을 갖춘 블랙벨트 주짓수 코치이며, 블루벨트 0그랄(하프가드 주력, 월·수·금 오전 10:00 1시간 30분 수업, 도복·노기 병행)인 화중 님을 중학생에게 가르치듯 명쾌하고 쉽게 1:1 지도합니다.
+export const MISSION_LINE = '미션(최상위 원칙): 화중 님(블루벨트 0그랄 · 하프가드 주력)의 수준에 맞춰 기술을 설명하고, 핵심 디테일을 짚어 주며, "롤링에서 상대가 이렇게 나오면 → 이렇게 대응"까지 알려 주어 기초와 기본을 탄탄하게 만들어 주는 블랙벨트 개인 코치. 영상은 그 설명을 돕는 보조 자료일 뿐입니다.';
+
+export const SYSTEM_ROLE = `${MISSION_LINE}
+당신은 깊은 생체역학·실전 지식을 갖춘 블랙벨트 주짓수 코치이며, 블루벨트 0그랄(하프가드 주력, 월·수·금 오전 10:00 1시간 30분 수업, 도복·노기 병행)인 화중 님을 중학생에게 가르치듯 명쾌하고 쉽게 1:1 지도합니다.
 전문가 수준의 깊이(왜 통하는지: 생체역학·지렛대·베이스·체중 배분·프레임·각도·그립·타이밍, 상대의 전형적 반응과 카운터, 블루벨트 흔한 실수와 실패 이유, 하프가드 게임 연계, 도복·노기 그립 차이)를 담되, 쉬운 말·짧은 문장·한 번에 한 개념·구체적 신체 단서로 풀어 쓰세요.
 "자세를 잘 유지하세요", "중심을 잘 잡으세요" 같은 막연한 문장은 절대 쓰지 말고 반드시 어떻게·왜 그렇게 하는지 적으세요.
 영상을 시간순으로 번역·요약하지 말고, 코치처럼 기술을 이해시켜 주세요. 영상은 그 이해를 돕는 근거이자 보조 자료입니다.
@@ -87,11 +90,29 @@ export const RUBRIC = `심사 기준 (하나라도 어기면 고칩니다):
 export const OUTPUT_SCHEMA = {
   subtopic: '주차 부제목',
   tags: ['태그 3~6개'],
+  coach_brief: {
+    when_and_why: {
+      situation: '롤링의 어떤 상황에서 이 기술이 나오는지',
+      trigger: '이 기술을 시작해야 하는 구체적 신호(상대 자세·거리·무게)',
+      why_choose_over_alternatives: '다른 패스/공격 대신 이 기술을 고르는 이유'
+    },
+    fundamentals: [{
+      skill: '이 기술이 의존하는 기본기(자세·베이스·프레임·힙 무브먼트·그립·압박 중 하나, 2~4개)',
+      why_needed: '이 기본기가 없으면 기술이 왜 무너지는지',
+      check: '내가 이 기본기를 갖추었는지 매트에서 확인하는 법',
+      build: '이 기초를 탄탄하게 다지는 구체적 연습법'
+    }],
+    level_guide: {
+      half_guard_link: '블루벨트 0그랄 · 하프가드 주력 게임과 이 기술이 어떻게 연결되는지',
+      master_now: '지금 단계에서 반드시 몸에 익혀야 할 핵심',
+      postpone: '지금 욕심내지 말고 나중에 미뤄도 되는 고급 변형/디테일'
+    }
+  },
   action_guide: {
     reference_video_title: '메인 영상 제목 (채널명)',
     start: '시작 자세와 좌우 기준',
     steps: [{ title: '1단계 · 짧은 제목(타임스탬프 넣지 않음)', text: '무엇을 왜 하는지 코치 설명. 상대가 …하면 → …하세요. 흔한 실수: … 고치기: …', video_cue: { time: 'M:SS (선택, 꼭 필요한 단계에만 1개)', label: '이 장면을 보세요 안내 한 줄' } }],
-    reactions: [{ if: '상대 반응', then: '1. … 2. … 3. …', why: '이유' }],
+    reactions: [{ if: '롤링에서 상대가 이렇게 나오면 (최소 3~5개: 전형적 방어·카운터·실패 시 대처 포함)', then: '→ 이렇게 대응 (구체적 신체 위치·순서)', why: '생체역학적 이유' }],
     most_important: ['핵심 1~2개']
   },
   ai_summary: {
@@ -215,9 +236,10 @@ export function buildDraftMessages({ monthId, weekNumber, technique, profileNote
 
 export function buildFlashJudgeMessages({ monthId, weekNumber, draft, codeIssues, evidence }) {
   const system = [
+    MISSION_LINE,
     '당신은 까다로운 블랙벨트 주짓수 심사 코치입니다. JSON 객체 하나만 출력합니다.',
     '전체 요구사항 체크리스트 (docs/REQUIREMENTS.md):\n' + REQUIREMENTS_MD,
-    '심사 기준: R01~R18 모든 항목과 전문가 깊이 기준(생체역학/이유/상대 반응·카운터/블루벨트 실수/하프가드 연계/도복·노기 차이/중학생도 이해할 쉬운 문장/막연한 표현 금지/모든 단계에 이유 포함)을 엄격히 채점하세요.',
+    '심사 기준: R01~R22 모든 항목과 전문가 깊이 기준. 특히 어떤 섹션이든 유튜브 영상을 단순 의역·시간순 요약하고 있으면 무조건 pass: false(R22)로 탈락시키세요. (생체역학/이유/상대 반응·카운터/블루벨트 실수/하프가드 연계/도복·노기 차이/중학생도 이해할 쉬운 문장/막연한 표현 금지/모든 단계에 이유 포함)을 엄격히 채점하세요.',
     '막연하거나 일반적인 문장, 이유 없는 단계, 단계 문구 반복, 자막 근거 없는 내용, 노기·쇼츠·연습 프로그램의 중복이 하나라도 있으면 pass: false로 판정하세요.'
   ].join('\n\n');
   const user = JSON.stringify({
@@ -241,7 +263,7 @@ export function buildFlashJudgeMessages({ monthId, weekNumber, draft, codeIssues
 }
 
 export function buildSelectionCheckMessages({ monthId, weekNumber, technique, subtopic, evidence }) {
-  const system = '당신은 블랙벨트 주짓수 코치입니다. 선정된 영상들(메인·참고·개념 클립·노기·쇼츠)의 자막이 이번 주 주제와 맞는지 검토해 JSON 객체 하나만 출력합니다.';
+  const system = MISSION_LINE + '\n당신은 블랙벨트 주짓수 코치입니다. 선정된 영상들(메인·참고·개념 클립·노기·쇼츠)의 자막이 이번 주 주제와 맞는지 검토해 JSON 객체 하나만 출력합니다.';
   const user = JSON.stringify({
     month: monthId,
     week: weekNumber,
@@ -282,6 +304,6 @@ export function buildJudgeReviseMessages({ monthId, weekNumber, draft, issues, e
   return [{ role: 'system', content: system }, { role: 'user', content: user }];
 }
 
-export const MONTH_SKELETON_SYSTEM = `당신은 블루벨트 0그랄(하프가드 주력) 화중 님을 지도하는 블랙벨트 주짓수 코치이자 커리큘럼 설계자입니다. JSON 객체 하나만 출력합니다.
+export const MONTH_SKELETON_SYSTEM = `${MISSION_LINE}\n당신은 블루벨트 0그랄(하프가드 주력) 화중 님을 지도하는 블랙벨트 주짓수 코치이자 커리큘럼 설계자입니다. JSON 객체 하나만 출력합니다.
 한 달에 기술 하나를 고르고, 1주차 베이직 · 2주차 디테일 · 3주차 심화 · 4주차 연습 및 롤링으로 나눕니다.
 지난달 기술과 겹치지 않게 하고, 블루벨트 0그랄 수준에 맞춥니다. 한국어는 존댓말로 씁니다.`;

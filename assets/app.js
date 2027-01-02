@@ -834,6 +834,33 @@ function renderGuideMainVideo(week) {
     + '</div></div>';
 }
 
+function renderCoachBrief(week) {
+  const cb = week.coach_brief;
+  if (!cb || typeof cb !== 'object') return '';
+  const ww = cb.when_and_why;
+  const fund = Array.isArray(cb.fundamentals) ? cb.fundamentals : [];
+  const lg = cb.level_guide;
+  return `<div class="action-guide-part">
+    ${ww ? `<div class="concept-card">
+      <h4 class="concept-title">언제·왜 이 기술을 쓰는가</h4>
+      ${ww.situation ? `<p class="concept-feel"><b>롤링 상황</b> ${escapeHTML(ww.situation)}</p>` : ''}
+      ${ww.trigger ? `<p class="concept-feel"><b>시작 신호</b> ${escapeHTML(ww.trigger)}</p>` : ''}
+      ${ww.why_choose_over_alternatives ? `<p class="concept-steps"><b>다른 선택지 대신 고르는 이유</b> ${escapeHTML(ww.why_choose_over_alternatives)}</p>` : ''}
+    </div>` : ''}
+    ${fund.length ? `<div class="concept-card">
+      <h4 class="concept-title">기초와 기본 먼저 확인하기</h4>
+      ${fund.map((f) => `<p class="concept-feel"><b>${escapeHTML(f.skill)}</b> ${escapeHTML(f.why_needed)}</p>
+        <p class="concept-steps"><b>확인법</b> ${escapeHTML(f.check)} · <b>다지기</b> ${escapeHTML(f.build)}</p>`).join('')}
+    </div>` : ''}
+    ${lg ? `<div class="concept-card">
+      <h4 class="concept-title">화중 님 수준 맞춤 (블루 0그랄 · 하프가드)</h4>
+      ${lg.half_guard_link ? `<p class="concept-feel"><b>하프가드 게임 연계</b> ${escapeHTML(lg.half_guard_link)}</p>` : ''}
+      ${lg.master_now ? `<p class="concept-steps"><b>지금 익힐 것</b> ${escapeHTML(lg.master_now)}</p>` : ''}
+      ${lg.postpone ? `<p class="concept-misread"><b>나중에 미뤄도 될 것</b> ${escapeHTML(lg.postpone)}</p>` : ''}
+    </div>` : ''}
+  </div>`;
+}
+
 function renderActionGuide(week) {
   const guide = week.action_guide;
   if (!guide || typeof guide !== 'object' || Array.isArray(guide)) return '';
@@ -850,6 +877,7 @@ function renderActionGuide(week) {
       <h3>동작 순서 · 상대 반응별 대응 · 핵심 포인트</h3>
       ${renderGuideMainVideo(week)}
       ${guide.start ? `<p class="action-guide-start">${stepTextWithTimestamps(guide.start, weekMainVideo(week))}</p>` : ''}
+      ${renderCoachBrief(week)}
     </div>
     ${steps.length ? `<div class="action-guide-part">
       <h4>1. 실행 순서 (Step-by-Step)</h4>
