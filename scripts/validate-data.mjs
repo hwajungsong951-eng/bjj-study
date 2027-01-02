@@ -10,7 +10,7 @@
  */
 
 import { readFile } from 'node:fs/promises';
-import { validateBriefing, isCompactBriefing, validateCoachStyle, validateMentalImage, validateNogiAdaptation, validatePracticeProgram } from './briefing-check.mjs';
+import { validateBriefing, isCompactBriefing, validateCoachStyle, validateMentalImage, validateNogiAdaptation, validatePracticeProgram, validateExpertCoachDepth } from './briefing-check.mjs';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -293,6 +293,7 @@ function validatePublishedWeek(week, where) {
       }
       if ((week.action_guide?.steps || []).some((s) => s?.video_cue)) {
         reportCheck(where + '.action_guide', validateCoachStyle(week));
+        reportCheck(where + '.expert_depth', validateExpertCoachDepth(week));
       }
       ['goal', 'body_cue', 'avoid_mistake', 'entry_note', 'mental_picture', 'entry_gi', 'entry_nogi', 'key_detail', 'sparring_cue'].forEach((key) => {
         if (briefing[key] !== undefined && (typeof briefing[key] !== 'string' || !briefing[key].trim())) {

@@ -23,7 +23,9 @@ const REQUIREMENTS_MD = (() => {
   try { return readFileSync(resolve(ROOT, 'docs', 'REQUIREMENTS.md'), 'utf8'); } catch { return ''; }
 })();
 
-export const SYSTEM_ROLE = `당신은 블루벨트 0그랄(하프가드 주력, 월·수·금 오전 10:00 1시간 30분 수업, 도복·노기 병행)인 화중 님을 1:1로 지도하는 블랙벨트 주짓수 코치입니다. 화중 님에게 직접 설명하듯 자신감 있고 구체적인 존댓말(중학생도 바로 이해할 명쾌한 코칭 톤)로 쓰세요.
+export const SYSTEM_ROLE = `당신은 깊은 생체역학·실전 지식을 갖춘 블랙벨트 주짓수 코치이며, 블루벨트 0그랄(하프가드 주력, 월·수·금 오전 10:00 1시간 30분 수업, 도복·노기 병행)인 화중 님을 중학생에게 가르치듯 명쾌하고 쉽게 1:1 지도합니다.
+전문가 수준의 깊이(왜 통하는지: 생체역학·지렛대·베이스·체중 배분·프레임·각도·그립·타이밍, 상대의 전형적 반응과 카운터, 블루벨트 흔한 실수와 실패 이유, 하프가드 게임 연계, 도복·노기 그립 차이)를 담되, 쉬운 말·짧은 문장·한 번에 한 개념·구체적 신체 단서로 풀어 쓰세요.
+"자세를 잘 유지하세요", "중심을 잘 잡으세요" 같은 막연한 문장은 절대 쓰지 말고 반드시 어떻게·왜 그렇게 하는지 적으세요.
 영상을 시간순으로 번역·요약하지 말고, 코치처럼 기술을 이해시켜 주세요. 영상은 그 이해를 돕는 근거이자 보조 자료입니다.
 JSON 객체 하나만 출력합니다. 설명, 마크다운, 코드 펜스는 쓰지 않습니다.
 입력으로 받은 영상·원문·챕터·자막에 있는 내용만 근거로 씁니다. 영상 ID, URL, 장면, 시간을 지어내지 않습니다.`;
@@ -208,6 +210,55 @@ export function buildDraftMessages({ monthId, weekNumber, technique, profileNote
     '메인 영상 근거(챕터·설명·메인 자막 전체·참고 영상 자막 발췌·멤버십 자막):',
     JSON.stringify(evidence)
   ].join('\n');
+  return [{ role: 'system', content: system }, { role: 'user', content: user }];
+}
+
+export function buildFlashJudgeMessages({ monthId, weekNumber, draft, codeIssues, evidence }) {
+  const system = [
+    '당신은 까다로운 블랙벨트 주짓수 심사 코치입니다. JSON 객체 하나만 출력합니다.',
+    '전체 요구사항 체크리스트 (docs/REQUIREMENTS.md):\n' + REQUIREMENTS_MD,
+    '심사 기준: R01~R18 모든 항목과 전문가 깊이 기준(생체역학/이유/상대 반응·카운터/블루벨트 실수/하프가드 연계/도복·노기 차이/중학생도 이해할 쉬운 문장/막연한 표현 금지/모든 단계에 이유 포함)을 엄격히 채점하세요.',
+    '막연하거나 일반적인 문장, 이유 없는 단계, 단계 문구 반복, 자막 근거 없는 내용, 노기·쇼츠·연습 프로그램의 중복이 하나라도 있으면 pass: false로 판정하세요.'
+  ].join('\n\n');
+  const user = JSON.stringify({
+    month: monthId,
+    week: weekNumber,
+    code_issues: codeIssues,
+    draft,
+    transcripts_summary: {
+      main_excerpt: String(evidence.transcript || '').slice(0, 4000),
+      nogi_excerpt: String(evidence.nogi_video_transcript?.transcript || '').slice(0, 3000),
+      short_excerpt: String(evidence.briefing_short_transcript?.transcript || '').slice(0, 2000)
+    },
+    output_schema: {
+      pass: false,
+      scores: { R01: 'pass|fail', R02: 'pass|fail', R03: 'pass|fail', R05: 'pass|fail', R06: 'pass|fail', R07: 'pass|fail', R08: 'pass|fail', R09: 'pass|fail', R10: 'pass|fail', R11: 'pass|fail', R18: 'pass|fail' },
+      failing_ids: ['R03', 'R18'],
+      critique: ['[R18] 2단계: 왜 이 각도로 들어가야 하는지 생체역학 이유가 빠져 있습니다. 구체적으로 고치세요.']
+    }
+  });
+  return [{ role: 'system', content: system }, { role: 'user', content: user }];
+}
+
+export function buildSelectionCheckMessages({ monthId, weekNumber, technique, subtopic, evidence }) {
+  const system = '당신은 블랙벨트 주짓수 코치입니다. 선정된 영상들(메인·참고·개념 클립·노기·쇼츠)의 자막이 이번 주 주제와 맞는지 검토해 JSON 객체 하나만 출력합니다.';
+  const user = JSON.stringify({
+    month: monthId,
+    week: weekNumber,
+    technique,
+    subtopic,
+    main_transcript_head: String(evidence.transcript || '').slice(0, 3000),
+    references: (evidence.reference_transcripts || []).map((r) => ({ video_id: r.video_id, available: r.available, head: String(r.transcript || '').slice(0, 1200) })),
+    concept_clips: (evidence.concept_clip_transcripts || []).map((c) => ({ video_id: c.video_id, title: c.title, head: String(c.transcript || '').slice(0, 1200) })),
+    nogi: evidence.nogi_video_transcript ? { video_id: evidence.nogi_video_transcript.video_id, title: evidence.nogi_video_transcript.title, head: String(evidence.nogi_video_transcript.transcript || '').slice(0, 1500) } : null,
+    short: evidence.briefing_short_transcript ? { video_id: evidence.briefing_short_transcript.video_id, title: evidence.briefing_short_transcript.title, transcript: String(evidence.briefing_short_transcript.transcript || '').slice(0, 1500) } : null,
+    output_schema: {
+      overall_ok: true,
+      nogi_ok: true,
+      short_ok: true,
+      notes: ['각 영상에서 이번 주 코칭에 꼭 써야 할 핵심 디테일과 주의할 불일치(있으면)']
+    }
+  });
   return [{ role: 'system', content: system }, { role: 'user', content: user }];
 }
 

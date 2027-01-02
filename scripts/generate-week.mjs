@@ -19,11 +19,11 @@ import { requestCurriculum } from './opencode-chat.mjs';
 import { readLearningChannels, learningPromptContext, learningPromptRules } from './learning-channels.mjs';
 import { fetchVideoEvidence, isRealShort } from './youtube-evidence.mjs';
 import { collectWeekTranscripts, collectWeekTranscriptsPreferCommitted } from './transcripts.mjs';
-import { validateBriefing, validateCoachStyle, validateMentalImage, validateNogiAdaptation, validatePracticeProgram, groupIssuesByRequirement } from './briefing-check.mjs';
+import { validateBriefing, validateCoachStyle, validateMentalImage, validateNogiAdaptation, validatePracticeProgram, validateExpertCoachDepth, groupIssuesByRequirement } from './briefing-check.mjs';
 import { loadTranscriptNotes } from './transcript-notes.mjs';
 import { reviewWeekSelection, validatePrincipleCards, principleIssueLines, fallbackPrincipleCardsToMain, validateConceptSection } from './content-match.mjs';
 import { earlierMembershipUses } from './membership-history.mjs';
-import { stageForWeek, buildDraftMessages, buildJudgeReviseMessages, goldExample } from './prompts.mjs';
+import { stageForWeek, buildDraftMessages, buildJudgeReviseMessages, buildFlashJudgeMessages, buildSelectionCheckMessages, goldExample } from './prompts.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_BASE_URL = 'https://opencode.ai/zen/go/v1';
@@ -903,6 +903,7 @@ function mechanicalIssues(week, input = {}) {
   issues.push(...validateMentalImage(week, ROOT).issues);
   issues.push(...validateNogiAdaptation(week, ROOT).issues);
   issues.push(...validatePracticeProgram(week).issues);
+  issues.push(...validateExpertCoachDepth(week).issues);
   if (!week.nogi_adaptation?.grip_swaps?.length) issues.push('nogi_adaptation.grip_swaps가 없습니다.');
   const titles = [...(week.videos || []), ...(week.ai_summary?.principle_videos || []), ...(week.translated_sources || [])];
   const english = titles.filter((t) => !hasHangul(t.title_ko));
@@ -1514,7 +1515,7 @@ async function main() {
     concept_clip_transcripts: (input.concept_clip_candidates || []).map((v) => {
       const file = resolve(ROOT, 'data', 'transcripts', String(v.video_id || '') + '.txt');
       const text = v.video_id && existsSync(file) ? readFileSync(file, 'utf8') : '';
-      return { video_id: v.video_id, title: v.title, channel: v.channel, is_short: Boolean(v.is_short), available: Boolean(text), transcript: text ? text.slice(0, 3500) : '(자막 없음 — 개념 클립으로 쓰지 마세요.)' };
+      return { video_id: v.video_id, title: v.title, channel: v.channel, is_short: Boolean(v.is_short), available: Boolean(text), transcript: text ? text.slice(0, 8000) : '(자막 없음 — 개념 클립으로 쓰지 마세요.)' };
     }),
     month_concept_clip_ids_used: [...monthConceptClipIds(monthId, weekNumber)],
     briefing_short_transcript: chosenShort?.video_id ? (() => {
@@ -1525,7 +1526,7 @@ async function main() {
     nogi_video_transcript: input.nogi_video?.video_id ? (() => {
       const file = resolve(ROOT, 'data', 'transcripts', String(input.nogi_video.video_id) + '.txt');
       const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
-      return { video_id: input.nogi_video.video_id, title: input.nogi_video.title, channel: input.nogi_video.channel, url: input.nogi_video.url, available: Boolean(text), transcript: text ? text.slice(0, 12000) : '(자막 없음)', notes: loadTranscriptNotes(input.nogi_video.video_id, ROOT) };
+      return { video_id: input.nogi_video.video_id, title: input.nogi_video.title, channel: input.nogi_video.channel, url: input.nogi_video.url, available: Boolean(text), transcript: text ? text.slice(0, 20000) : '(자막 없음)', notes: loadTranscriptNotes(input.nogi_video.video_id, ROOT) };
     })() : null,
     video_notes: [...(input.videos || []), ...(input.concept_clip_candidates || []), ...(chosenShort ? [chosenShort] : []), ...(input.nogi_video ? [input.nogi_video] : [])]
       .map((v) => v?.video_id ? loadTranscriptNotes(v.video_id, ROOT) : null)
@@ -1563,8 +1564,8 @@ async function main() {
     return;
   }
 
-  const calls = { draft: 0, judge_revise: 0, prompt_tokens: 0, completion_tokens: 0, total_tokens: 0, elapsed_ms: 0 };
-  const ask = async (messages) => {
+  const calls = { selection: 0, draft: 0, judge: 0, judge_revise: 0, prompt_tokens: 0, completion_tokens: 0, total_tokens: 0, elapsed_ms: 0 };
+  const ask = async (messages, kind = null) => {
     const started = Date.now();
     let res;
     if (args['mock-response']) {
@@ -1575,7 +1576,8 @@ async function main() {
       if (!payload) throw new Error('모의 응답에 ' + key + '가 없습니다.');
       res = { content: JSON.stringify(payload), model: 'mock', usage: null, elapsedMs: Date.now() - started };
     } else {
-      if (calls.draft === 0) calls.draft += 1; else calls.judge_revise += 1;
+      const role = kind || (calls.draft === 0 ? 'draft' : 'judge_revise');
+      calls[role] = (calls[role] || 0) + 1;
       res = await chat(messages);
     }
     if (res.usage) {
@@ -1603,19 +1605,51 @@ async function main() {
     return issues;
   };
 
-  // 초안 1회.
+  // 0) Flash 영상 선정 적합성 검사 1회 (모의 응답이 아닐 때만)
+  let flashSelectionCheck = null;
+  if (!args['mock-response']) {
+    try {
+      const selRes = await ask(buildSelectionCheckMessages({ monthId, weekNumber, technique: month.technique, subtopic: input.subtopic, evidence }), 'selection');
+      flashSelectionCheck = extractJSON(selRes.content);
+      evidence.flash_selection_check = flashSelectionCheck;
+      console.error(weekNumber + '주차 Flash 영상 선정 검사: ' + JSON.stringify(flashSelectionCheck).slice(0, 300));
+    } catch (error) {
+      console.error(weekNumber + '주차 Flash 영상 선정 검사 경고: ' + error.message);
+    }
+  }
+
+  // 1) 초안 1회.
   let week;
-  const generatedDraft = await ask(draftMessages);
+  const generatedDraft = await ask(draftMessages, 'draft');
   const model = generatedDraft.model;
   week = finish(mergeWeek(extractJSON(generatedDraft.content), input, monthId, weekNumber));
   validateMerged(week);
 
-  // 초안 1회 + 심사·수정 최대 4회(총 최대 5회 호출). 모든 검사를 통과하면 즉시 종료합니다.
+  // 라운드별 별도 Flash Judge 채점 + 코드 검사 → 실패 시 수정 (수정 최대 4라운드, 모두 통과하면 조기 종료).
   let issues = check(week);
-  for (let round = 1; round <= 4 && issues.length > 0; round += 1) {
-    console.error(weekNumber + '주차 코드 검사 문제 ' + issues.length + '개 → 심사·수정 ' + round + '/4회: ' + issues.join(' | '));
+  let lastJudge = null;
+  for (let round = 1; round <= 4; round += 1) {
+    let judgeCritique = [];
+    if (!args['mock-response']) {
+      try {
+        const jRes = await ask(buildFlashJudgeMessages({ monthId, weekNumber, draft: week, codeIssues: issues, evidence }), 'judge');
+        lastJudge = extractJSON(jRes.content);
+        if (lastJudge && lastJudge.pass === false && Array.isArray(lastJudge.critique)) {
+          judgeCritique = lastJudge.critique.map((c) => String(c).trim()).filter(Boolean);
+        }
+        console.error(weekNumber + '주차 Flash Judge ' + round + '라운드: pass=' + Boolean(lastJudge?.pass) + ', failing=' + JSON.stringify(lastJudge?.failing_ids || []));
+      } catch (error) {
+        console.error(weekNumber + '주차 Flash Judge 경고: ' + error.message);
+      }
+    }
+    const combined = [...issues, ...judgeCritique];
+    if (!combined.length) {
+      console.error(weekNumber + '주차 코드 검사 + Flash Judge 모두 통과 (수정 종료)');
+      break;
+    }
+    console.error(weekNumber + '주차 문제 ' + combined.length + '개 (코드 ' + issues.length + ' + Judge ' + judgeCritique.length + ') → 수정 ' + round + '/4회');
     try {
-      const generated = await ask(buildJudgeReviseMessages({ monthId, weekNumber, draft: week, issues, evidence, benchmark: goldExample(weekNumber) }));
+      const generated = await ask(buildJudgeReviseMessages({ monthId, weekNumber, draft: week, issues: combined, evidence, benchmark: goldExample(weekNumber) }), 'judge_revise');
       const parsed = extractJSON(generated.content);
       const revisedSource = parsed.week && typeof parsed.week === 'object' ? parsed.week : parsed;
       const revised = finish(mergeRevision(revisedSource, week, input, monthId, weekNumber));
@@ -1628,7 +1662,6 @@ async function main() {
       break;
     }
   }
-  if (!issues.length) console.error(weekNumber + '주차 코드 검사 모두 통과');
   if (issues.length) console.error(weekNumber + '주차 남은 문제(최종 수정 단계에서 확인): ' + issues.join(' | '));
   // 초안·수정이 고른 원리 카드를 자막 창으로 검사합니다. 수정 뒤에도 실패하면 메인 영상의 원리 시간으로 돌리고 검토 표시를 남깁니다.
   let principleResults = validatePrincipleCards(week, ROOT, { radius: 20, allowedIds: allowedPrincipleIds });
@@ -1669,11 +1702,15 @@ async function main() {
     concept_fallback: conceptFallback,
     briefing_validation: briefingCheck,
     requirement_failures: groupIssuesByRequirement(check(week)),
+    flash_selection_check: flashSelectionCheck,
+    flash_judge: lastJudge,
     generation_stats: {
       model,
+      selection_calls: calls.selection,
       draft_calls: calls.draft,
+      judge_calls: calls.judge,
       revise_calls: calls.judge_revise,
-      total_calls: calls.draft + calls.judge_revise,
+      total_calls: calls.selection + calls.draft + calls.judge + calls.judge_revise,
       prompt_tokens: calls.prompt_tokens,
       completion_tokens: calls.completion_tokens,
       total_tokens: calls.total_tokens,
@@ -1682,7 +1719,7 @@ async function main() {
     content_selection: selectionNotes
   };
   if (!week.caption_review.main_captions) console.error('::warning::' + weekNumber + '주차 초안은 메인 영상 자막 없이 작성되었습니다.');
-  console.error(weekNumber + '주차 모델 호출: 초안 ' + calls.draft + '회 · 심사·수정 ' + calls.judge_revise + '회 · 토큰 ' + calls.total_tokens + ' (입력 ' + calls.prompt_tokens + ' / 출력 ' + calls.completion_tokens + ') · 시간 ' + Math.round(calls.elapsed_ms / 1000) + '초');
+  console.error(weekNumber + '주차 Flash 호출: 선정검사 ' + calls.selection + ' · 초안 ' + calls.draft + ' · Judge ' + calls.judge + ' · 수정 ' + calls.judge_revise + ' (총 ' + (calls.selection + calls.draft + calls.judge + calls.judge_revise) + '회) · 토큰 ' + calls.total_tokens + ' (입력 ' + calls.prompt_tokens + ' / 출력 ' + calls.completion_tokens + ') · 시간 ' + Math.round(calls.elapsed_ms / 1000) + '초');
 
   if (args['dry-run']) {
     process.stdout.write(`${JSON.stringify(week, null, 2)}\n`);

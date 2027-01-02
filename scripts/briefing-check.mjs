@@ -287,6 +287,55 @@ export function validatePracticeProgram(week) {
   return { ok: issues.length === 0, issues };
 }
 
+const VAGUE_PATTERNS = [
+  /자세를\s*잘\s*유지/,
+  /중심을\s*잘\s*잡/,
+  /정확하게\s*수행/,
+  /자연스럽게\s*연결/,
+  /열심히\s*연습/,
+  /집중해서\s*연습/,
+  /균형을\s*잘\s*유지/
+];
+const REASON_RE = /때문|그래야|안\s*그러면|이유|무게|체중|각도|지렛대|프레임|공간|균형|중심|힘이|못하|막아|열리|닫히|돌아가|실려|실리|버티|무너/;
+
+export function validateExpertCoachDepth(week) {
+  const issues = [];
+  const checkVague = (label, text) => {
+    const s = String(text || '');
+    for (const rx of VAGUE_PATTERNS) {
+      if (rx.test(s)) issues.push('[R18] ' + label + '에 방법·이유 없는 막연한 표현("' + s.match(rx)[0] + '")이 있습니다. 구체적 신체 위치와 이유를 쓰세요.');
+    }
+  };
+  const steps = Array.isArray(week?.action_guide?.steps) ? week.action_guide.steps : [];
+  steps.forEach((step, i) => {
+    const text = String(step?.text || '');
+    checkVague((i + 1) + '단계', text);
+    if (text && !REASON_RE.test(text)) {
+      issues.push('[R18] ' + (i + 1) + '단계에 왜 이 동작이 통하는지(역학·체중·각도·프레임·이유) 설명이 빠졌습니다.');
+    }
+  });
+  for (const [i, c] of (week?.ai_summary?.concepts || []).entries()) {
+    checkVague('개념 ' + (i + 1), [c?.explanation, c?.feel_check, c?.misunderstanding].join(' '));
+  }
+  if (week?.mat_briefing?.mental_image) {
+    const mi = week.mat_briefing.mental_image;
+    checkVague('머릿속 이미지', [mi.short_explains, mi.hold_picture, mi.watch_points].join(' '));
+  }
+  if (week?.nogi_adaptation) {
+    const n = week.nogi_adaptation;
+    checkVague('노기 적용', [n.summary, n.reaction_changes, n.stays_same, ...(n.tips || [])].join(' '));
+  }
+  if (week?.practice_program) {
+    const p = week.practice_program;
+    checkVague('연습 프로그램', [
+      p.progression, p.self_check,
+      ...(p.isolated_drills || []).map((d) => [d.setup, d.feel_cue].join(' ')),
+      ...(p.troubleshooting || []).map((t) => [t.instructor_warning, t.top_player_habit, t.counter_and_fix].join(' '))
+    ].join(' '));
+  }
+  return { ok: issues.length === 0, issues };
+}
+
 export function groupIssuesByRequirement(issues) {
   const byReq = {};
   for (const issue of issues) {
