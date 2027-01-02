@@ -1,0 +1,38 @@
+name: BJJ judge only
+
+on:
+  workflow_dispatch:
+    inputs:
+      month:
+        description: "심사할 월 (YYYY-MM)"
+        required: true
+        type: string
+      week:
+        description: "심사할 주차 (1-4)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  judge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Judge published week without regenerating
+        env:
+          OPENCODE_GO_API_KEY: ${{ secrets.OPENCODE_GO_API_KEY }}
+          OPENCODE_GO_BASE_URL: ${{ secrets.OPENCODE_GO_BASE_URL }}
+          OPENCODE_GO_MODEL: ${{ secrets.OPENCODE_GO_MODEL }}
+          INPUT_MONTH: ${{ inputs.month }}
+          INPUT_WEEK: ${{ inputs.week }}
+        run: node scripts/judge-only.mjs --month "$INPUT_MONTH" --week "$INPUT_WEEK" --out judge-results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: judge-${{ inputs.month }}-w${{ inputs.week }}
+          path: judge-results/
