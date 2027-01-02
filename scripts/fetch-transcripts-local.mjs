@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { getTranscript, renderTranscript } from './transcripts.mjs';
 import { reviewWeekSelection, alignPrincipleCards } from './content-match.mjs';
+import { buildTranscriptNotes } from './transcript-notes.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -61,6 +62,7 @@ function collectSelected(monthId) {
       for (const v of input.principle_videos || []) add(v, n, 'principle');
       for (const v of input.briefing_shorts || []) add(v, n, 'short');
       for (const v of input.concept_clip_candidates || []) add(v, n, 'concept');
+      if (input.nogi_video?.video_id) add(input.nogi_video, n, 'nogi');
     }
     if (week.status === 'published') {
       if (!weeks.includes(n)) weeks.push(n);
@@ -68,6 +70,7 @@ function collectSelected(monthId) {
       for (const v of week.ai_summary?.principle_videos || []) add(v, n, 'principle');
       for (const v of week.mat_briefing?.shorts || []) add(v, n, 'short');
       for (const v of week.ai_summary?.concept_clips || []) add(v, n, 'concept');
+      if (week.nogi_adaptation?.video?.video_id) add(week.nogi_adaptation.video, n, 'nogi');
     }
   }
   return { month, weeks, videos: [...videos.values()] };
@@ -125,6 +128,28 @@ async function main() {
     const reviewDir = path.join(ROOT, 'data', 'inputs', args.month);
     fs.mkdirSync(reviewDir, { recursive: true });
     fs.writeFileSync(path.join(reviewDir, 'content-review.json'), JSON.stringify({ month: args.month, weeks: contentReview }, null, 2) + '\n');
+  }
+
+  // 자막이 준비된 영상은 DeepSeek Flash로 정리·타임스탬프 디테일(.notes.json)을 추출합니다.
+  if (process.env.OPENCODE_GO_API_KEY) {
+    for (const item of summary) {
+      if (item.status !== 'exists' && item.status !== 'fetched') continue;
+      try {
+        const res = await buildTranscriptNotes({
+          videoId: item.video_id,
+          title: item.title,
+          roles: item.roles,
+          technique: [monthNow.name_ko, monthNow.name_en].filter(Boolean).join(' '),
+          root: ROOT
+        });
+        item.notes_status = res.ok ? (res.cached ? 'cached' : 'generated') : res.reason;
+      } catch (error) {
+        item.notes_status = 'error: ' + error.message.slice(0, 120);
+        console.error(item.video_id + ' Flash 노트 생성 경고: ' + error.message);
+      }
+    }
+  } else {
+    console.error('OPENCODE_GO_API_KEY가 없어 Flash 자막 노트(.notes.json) 단계는 Phase B(GitHub Actions)에서 실행합니다.');
   }
 
   fs.writeFileSync(path.join(ROOT, 'data', 'inputs', args.month, 'transcripts-status.json'), JSON.stringify({

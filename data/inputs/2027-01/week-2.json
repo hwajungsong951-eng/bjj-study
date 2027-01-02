@@ -1,0 +1,361 @@
+{
+  "month_id": "2027-01",
+  "week_number": 2,
+  "label": "2주차 · 디테일",
+  "date_range": "01.08 – 01.14",
+  "subtopic": "레그 드래그 그립·발 위치·니 핀·사이드 전환 디테일",
+  "tags": [
+    "그립",
+    "발위치",
+    "니핀",
+    "골반압박",
+    "사이드유지",
+    "레그드래그"
+  ],
+  "briefing_shorts": [
+    {
+      "video_id": "TLVwOmYiThE",
+      "title": "Proper Base To Finish The Leg Drag!",
+      "title_ko": "레그 드래그를 마무리하기 위한 올바른 베이스 (RVV BJJ)",
+      "channel": "RVV BJJ",
+      "url": "https://www.youtube.com/shorts/TLVwOmYiThE",
+      "duration": "0:51",
+      "is_membership": false,
+      "cue": "이번 주 메인 영상의 7:17 이후 베이스 설명을 짧게 잘라 다시 보는 쇼츠입니다. 무릎을 꿇지 말고 다리를 받쳐 상대 머리와 가슴 쪽으로 밀어 올라가세요. 5단계 베이스 다리 버티기와 함께 보세요."
+    }
+  ],
+  "membership_candidates": [
+    {
+      "video_id": "OLKKniAKsmY",
+      "title": "[기초반수업#255] 레그드래그 패스 드릴2",
+      "channel": "김관장박사장",
+      "url": "https://www.youtube.com/watch?v=OLKKniAKsmY",
+      "is_membership": true,
+      "exact_match": true,
+      "watch_focus": "다리를 넘긴 뒤 상대 무릎을 바깥에 가두는 방법, 발을 상대 종아리 뒤에 거는 방법, 받치는 다리의 위치, 마무리에서 상체를 잡는 방법을 보고 메인 영상과 비교해 보세요.",
+      "selected_for_week": true
+    }
+  ],
+  "nogi_video": {
+    "video_id": "MTPxvLfW_co",
+    "title": "No Gi Leg Drag (BJJ/Grappling)",
+    "channel": "Brian Glick",
+    "url": "https://www.youtube.com/watch?v=MTPxvLfW_co"
+  },
+  "concept_clip_candidates": [
+    {
+      "video_id": "4X3x7w1xI_w",
+      "title": "The SECRET to Hitting this UNSTOPPABLE Leg Drag Pass!",
+      "channel": "JonThomasBJJ Plus",
+      "url": "https://www.youtube.com/watch?v=4X3x7w1xI_w",
+      "is_short": false
+    },
+    {
+      "video_id": "jp5sbXaJgS8",
+      "title": "Leg Drag Passing Concepts and Bottom Application Concepts",
+      "channel": "Aaron Benzrihem bjj",
+      "url": "https://www.youtube.com/watch?v=jp5sbXaJgS8",
+      "is_short": false
+    },
+    {
+      "video_id": "liS7L7j70kc",
+      "title": "Nicholas Meregali Shows How to Fix Your Leg Drags",
+      "channel": "Bernardo Faria BJJ Fanatics",
+      "url": "https://www.youtube.com/watch?v=liS7L7j70kc",
+      "is_short": false
+    }
+  ],
+  "videos": [
+    {
+      "id": "yt-2027-01-w2-1",
+      "role": "main",
+      "is_primary": true,
+      "video_id": "Eex0se506vQ",
+      "title": "The Leg Drag: The First Guard Pass You Should Learn",
+      "title_ko": "[메인 기준 영상] 처음 배워야 할 레그 드래그 — 다리 방향 바꾸기부터 마무리까지 (RVV BJJ)",
+      "channel": "RVV BJJ",
+      "language": "영어",
+      "duration": "17:39",
+      "url": "https://www.youtube.com/watch?v=Eex0se506vQ",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "이 패스를 시작하는 신호"
+        },
+        {
+          "time": "1:27",
+          "label": "다리 방향 바꾸기"
+        },
+        {
+          "time": "3:50",
+          "label": "위쪽 무릎 넘기"
+        },
+        {
+          "time": "5:36",
+          "label": "아래쪽 다리 걸기"
+        },
+        {
+          "time": "7:17",
+          "label": "베이스를 위해 다리 버티기"
+        },
+        {
+          "time": "8:40",
+          "label": "패스 마무리"
+        },
+        {
+          "time": "13:49",
+          "label": "레그 드래그 변형"
+        }
+      ],
+      "reason": "이번 주 디테일 단계의 기준 영상입니다. 두 손 정강이 컨트롤과 각도 만들기, 다리 방향 바꾸기, 위쪽 무릎 가두기, 아래쪽 다리 걸기, 베이스 다리 받치기, 마무리까지 챕터가 나뉘어 있어 그립·무릎·발 위치 디테일을 순서대로 확인할 수 있습니다. 17분 39초 분량입니다.",
+      "tags": [
+        "런지 셋업",
+        "니 핀",
+        "사이드 전환",
+        "1분 요약"
+      ]
+    },
+    {
+      "id": "yt-2027-01-w2-2",
+      "role": "reference",
+      "is_primary": false,
+      "reference_note": "메인 영상의 런지 셋업을 10분짜리 시스템으로 확장해 백테이크·세팅까지 보강합니다.",
+      "video_id": "7LxLFT7ffVM",
+      "title": "The Lunging Leg Drag System",
+      "title_ko": "런지 레그 드래그 시스템 (JonThomasBJJ)",
+      "channel": "JonThomasBJJ",
+      "language": "영어",
+      "duration": "10:26",
+      "url": "https://www.youtube.com/watch?v=7LxLFT7ffVM",
+      "timestamps": [
+        {
+          "time": "0:21",
+          "label": "레그 드래그 역학"
+        },
+        {
+          "time": "1:00",
+          "label": "사이드 컨트롤로 패스"
+        },
+        {
+          "time": "5:40",
+          "label": "세팅"
+        }
+      ],
+      "reason": "0:21 레그 드래그 역학, 1:00 사이드 컨트롤 패스, 5:40 세팅을 통해 이번 주 발 위치와 고정을 여러 각도에서 반복 확인할 수 있습니다. 무료 채널 JonThomasBJJ의 Passing 재생목록에서도 이 패스를 찾아 비교해 보세요.",
+      "tags": [
+        "시스템",
+        "세팅",
+        "백테이크",
+        "사이드"
+      ]
+    },
+    {
+      "id": "yt-2027-01-w2-3",
+      "role": "reference",
+      "is_primary": false,
+      "reference_note": "무릎 고정과 마무리 각도를 느린 단계별로 보여주며 높은 다리 방어 대응을 추가합니다.",
+      "video_id": "eH2rZYwSuk8",
+      "title": "Simple And Efficient Leg Drag BJJ Guard Pass",
+      "title_ko": "간단하고 효율적인 레그 드래그 가드 패스 (Giancarlo Bodoni)",
+      "channel": "Giancarlo Bodoni",
+      "language": "영어",
+      "duration": "12:41",
+      "url": "https://www.youtube.com/watch?v=eH2rZYwSuk8",
+      "timestamps": [
+        {
+          "time": "1:03",
+          "label": "레그 드래그 세팅"
+        },
+        {
+          "time": "3:28",
+          "label": "레그 드래그 패스 마무리"
+        },
+        {
+          "time": "7:44",
+          "label": "높은 다리 방어 대처"
+        }
+      ],
+      "reason": "1:03 세팅부터 3:28 패스 마무리, 7:44 높은 다리 방어까지 단계적으로 보여주어 이번 주 고정 디테일을 보강합니다. 상대가 다리를 높게 들 때의 대처를 집중해서 살펴보세요.",
+      "tags": [
+        "다리 고정",
+        "높은 다리 방어",
+        "마무리"
+      ]
+    },
+    {
+      "id": "yt-2027-01-w2-4",
+      "role": "reference",
+      "is_primary": false,
+      "reference_note": "레그 드래그가 잘 안 될 때 다리 컨트롤, 그립과 자세, 체중 위치를 어떻게 고치는지 보여 주는 디테일 보충입니다.",
+      "video_id": "liS7L7j70kc",
+      "title": "Nicholas Meregali Shows How to Fix Your Leg Drags",
+      "title_ko": "[참고] 니콜라스 메레갈리가 알려 주는 레그 드래그 고치는 법",
+      "channel": "Bernardo Faria BJJ Fanatics",
+      "language": "영어",
+      "duration": "12:30",
+      "url": "https://www.youtube.com/watch?v=liS7L7j70kc",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "레그 드래그 소개"
+        },
+        {
+          "time": "1:13",
+          "label": "다리 컨트롤 확보"
+        },
+        {
+          "time": "2:32",
+          "label": "올바른 그립과 자세"
+        },
+        {
+          "time": "4:35",
+          "label": "체중과 위치"
+        },
+        {
+          "time": "6:17",
+          "label": "레그 드래그 실행"
+        },
+        {
+          "time": "8:04",
+          "label": "상대의 움직임에 대응하기"
+        },
+        {
+          "time": "9:38",
+          "label": "마지막 팁과 정리"
+        }
+      ],
+      "reason": "메인 영상의 디테일이 잘 안 될 때 그립, 자세, 체중 위치를 점검하는 교정 영상입니다. 챕터별로 다리 컨트롤부터 상대 움직임 대응까지 확인하세요.",
+      "tags": [
+        "참고영상",
+        "디테일",
+        "교정"
+      ]
+    }
+  ],
+  "principle_videos": [
+    {
+      "id": "principle-2027-01-w2-1",
+      "video_id": "eH2rZYwSuk8",
+      "title": "Simple And Efficient Leg Drag BJJ Guard Pass",
+      "title_ko": "간단하고 효율적인 레그 드래그 가드 패스 (Giancarlo Bodoni)",
+      "channel": "Giancarlo Bodoni",
+      "url": "https://www.youtube.com/watch?v=eH2rZYwSuk8",
+      "start": 309,
+      "tags": [
+        "그립",
+        "다리고정",
+        "골반압박",
+        "발놀림",
+        "사이드유지"
+      ],
+      "shows_ko": "상대 정강이에 손을 올려 컨트롤한 뒤 옆으로 비켜서며 다리를 넘길 공간을 만드는 장면입니다."
+    },
+    {
+      "id": "principle-2027-01-w2-2",
+      "video_id": "n596l_pJi-E",
+      "title": "How To Do the Leg Drag Pass, Theory and Practice",
+      "title_ko": "레그 드래그 패스의 이론과 실전 (스테판 케스팅)",
+      "channel": "Stephan Kesting",
+      "url": "https://www.youtube.com/watch?v=n596l_pJi-E",
+      "start": 104,
+      "tags": [
+        "그립",
+        "다리고정",
+        "골반압박",
+        "발놀림",
+        "사이드유지"
+      ],
+      "shows_ko": "옆으로 비켜서 각도를 만들고, 한쪽 팔로 다리를 막아 둔 채 C그립으로 상대 정강이를 잡아 다리를 넘기는 장면입니다."
+    },
+    {
+      "id": "principle-2027-01-w2-3",
+      "video_id": "Eex0se506vQ",
+      "title": "The Leg Drag: The First Guard Pass You Should Learn",
+      "title_ko": "[메인 기준 영상] 처음 배워야 할 레그 드래그 — 다리 방향 바꾸기부터 마무리까지 (RVV BJJ)",
+      "channel": "RVV BJJ",
+      "url": "https://www.youtube.com/watch?v=Eex0se506vQ",
+      "start": 338,
+      "tags": [
+        "그립",
+        "다리고정",
+        "골반압박",
+        "발놀림",
+        "사이드유지"
+      ],
+      "shows_ko": "발을 상대 종아리 뒤에 걸어 고정하는 장면입니다. 3:34부터는 오른팔을 놓기 전에 팔을 상대 무릎 위로 넘겨 다음 자리를 먼저 잡는 장면이 나옵니다."
+    },
+    {
+      "id": "principle-2027-01-w2-4",
+      "video_id": "liS7L7j70kc",
+      "title": "Nicholas Meregali Shows How to Fix Your Leg Drags",
+      "title_ko": "[참고] 니콜라스 메레갈리가 알려 주는 레그 드래그 고치는 법",
+      "channel": "Bernardo Faria BJJ Fanatics",
+      "url": "https://www.youtube.com/watch?v=liS7L7j70kc",
+      "start": 319,
+      "tags": [
+        "그립",
+        "다리고정",
+        "골반압박",
+        "발놀림",
+        "사이드유지"
+      ],
+      "shows_ko": "발바닥 전체를 대지 말고 발가락에 체중을 실어 상대를 누르며 올라가야 한다고 설명하는 장면입니다."
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-2027-01-w2-1",
+      "source": "BJJ Fanatics",
+      "source_type": "blog",
+      "title": "BJJ LEG DRAG",
+      "title_ko": "BJJ 레그 드래그 — 그립부터 마무리까지",
+      "author": "작성자 미상",
+      "language": "영어",
+      "published": "2023-01-10",
+      "original_url": "https://bjjfanatics.com/blogs/news/bjj-leg-drag",
+      "original_excerpt": "A leg drag pass is predominantly used from an open guard situation, as an athlete will begin by securing grips on both ankles, or Gi grips on the pants. From here they will move their opponent's feet to one side, as they step their leg out to the opposite side, securing their outside leg across the thigh of the athlete's inside leg.",
+      "tags": [
+        "양발목 그립",
+        "사이드 전환",
+        "HQ",
+        "다리 격리"
+      ]
+    },
+    {
+      "id": "src-2027-01-w2-2",
+      "source": "BJJ Eastern Europe",
+      "source_type": "blog",
+      "title": "The Leg Drag From Stack Pass: A Superb Variation",
+      "title_ko": "스택 패스에서 전환하는 레그 드래그 변형",
+      "author": "작성자 미상",
+      "language": "영어",
+      "published": "2022-11-19",
+      "original_url": "https://www.bjjee.com/articles/the-leg-drag-from-stack-pass-a-superb-variation/",
+      "original_excerpt": "The leg drag is a passing position where you control the opponent’s hip by dragging the leg towards one side. Early variants of the leg drag have been seen in competitions since the early 90s. It was used as an alternative option to failed toreando and stack pass attempts.",
+      "tags": [
+        "스택 패스 전환",
+        "골반 통제",
+        "멘데스 형제",
+        "역사"
+      ]
+    },
+    {
+      "id": "src-2027-01-w2-3",
+      "source": "BJJ Fanatics",
+      "source_type": "blog",
+      "title": "Leg Drag as a Position",
+      "title_ko": "포지션으로서의 레그 드래그 — 핀·전환·서브미션",
+      "author": "작성자 미상",
+      "language": "영어",
+      "published": "2017-07-29",
+      "original_url": "https://bjjfanatics.com/blogs/news/leg-drag-as-a-position",
+      "original_excerpt": "The leg drag is one of the best pinning positions in bjj. The position will completely immobilize your opponent’s hips, misalign their spinal cord, and control their legs.",
+      "tags": [
+        "핀 포지션",
+        "백테이크",
+        "서브미션",
+        "골반 고정"
+      ]
+    }
+  ]
+}

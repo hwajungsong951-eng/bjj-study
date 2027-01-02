@@ -19,7 +19,8 @@ import { requestCurriculum } from './opencode-chat.mjs';
 import { readLearningChannels, learningPromptContext, learningPromptRules } from './learning-channels.mjs';
 import { fetchVideoEvidence, isRealShort } from './youtube-evidence.mjs';
 import { collectWeekTranscripts, collectWeekTranscriptsPreferCommitted } from './transcripts.mjs';
-import { validateBriefing } from './briefing-check.mjs';
+import { validateBriefing, validateCoachStyle, validateMentalImage, validateNogiAdaptation, validatePracticeProgram, groupIssuesByRequirement } from './briefing-check.mjs';
+import { loadTranscriptNotes } from './transcript-notes.mjs';
 import { reviewWeekSelection, validatePrincipleCards, principleIssueLines, fallbackPrincipleCardsToMain, validateConceptSection } from './content-match.mjs';
 import { earlierMembershipUses } from './membership-history.mjs';
 import { stageForWeek, buildDraftMessages, buildJudgeReviseMessages, goldExample } from './prompts.mjs';
@@ -323,8 +324,33 @@ function normalizeNogiAdaptation(value) {
       .slice(0, 5)
     : [];
   const summary = typeof value.summary === 'string' ? value.summary.trim() : '';
-  if (!summary && !swaps.length) return null;
-  return { summary, grip_swaps: swaps, tips: strings(value.tips).slice(0, 3) };
+  const reactionChanges = typeof value.reaction_changes === 'string' ? value.reaction_changes.trim() : '';
+  const staysSame = typeof value.stays_same === 'string' ? value.stays_same.trim() : '';
+  const noVideo = Boolean(value.no_video_available);
+  let video = null;
+  if (!noVideo && value.video && typeof value.video === 'object' && value.video.video_id) {
+    const id = String(value.video.video_id).trim();
+    const start = Number(value.video.start);
+    video = {
+      video_id: id,
+      title: String(value.video.title || '').trim(),
+      title_ko: String(value.video.title_ko || value.video.title || '').trim(),
+      channel: String(value.video.channel || '').trim(),
+      url: String(value.video.url || ('https://www.youtube.com/watch?v=' + id)).trim(),
+      start: Number.isFinite(start) && start >= 0 ? Math.floor(start) : 0,
+      is_short: Boolean(value.video.is_short || String(value.video.url || '').includes('/shorts/'))
+    };
+  }
+  if (!summary && !swaps.length && !video) return null;
+  return {
+    ...(noVideo ? { no_video_available: true } : {}),
+    ...(video ? { video } : {}),
+    summary,
+    grip_swaps: swaps,
+    ...(reactionChanges ? { reaction_changes: reactionChanges } : {}),
+    ...(staysSame ? { stays_same: staysSame } : {}),
+    tips: strings(value.tips).slice(0, 3)
+  };
 }
 
 function normalizeBriefing(value, inputShorts = [], inputMembership = []) {
@@ -338,6 +364,13 @@ function normalizeBriefing(value, inputShorts = [], inputMembership = []) {
   }
   const flowSteps = strings(value.flow_steps).slice(0, 8);
   if (flowSteps.length) out.flow_steps = flowSteps;
+  if (value.mental_image && typeof value.mental_image === 'object' && !Array.isArray(value.mental_image)) {
+    const mi = {};
+    for (const k of ['short_explains', 'hold_picture', 'watch_points']) {
+      if (typeof value.mental_image[k] === 'string' && value.mental_image[k].trim()) mi[k] = value.mental_image[k].trim();
+    }
+    if (Object.keys(mi).length) out.mental_image = mi;
+  }
 
   // Only allow verified shorts from inputShorts (prevent hallucinated IDs)
   const verifiedShortMap = new Map((Array.isArray(inputShorts) ? inputShorts : []).filter((s) => s?.video_id).map((s) => [s.video_id, s]));
@@ -405,7 +438,12 @@ function normalizeActionGuide(value) {
   const clean = (item) => typeof item === 'string' ? item.trim() : '';
   const guide = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
   const steps = (Array.isArray(guide.steps) ? guide.steps : [])
-    .map((item) => ({ title: clean(item?.title), text: clean(item?.text) }))
+    .map((item) => {
+      const cue = item?.video_cue && typeof item.video_cue === 'object' && clean(item.video_cue.time)
+        ? { time: clean(item.video_cue.time), label: clean(item.video_cue.label) }
+        : null;
+      return { title: clean(item?.title), text: clean(item?.text), ...(cue ? { video_cue: cue } : {}) };
+    })
     .filter((item) => item.title && item.text);
   const reactions = (Array.isArray(guide.reactions) ? guide.reactions : [])
     .map((item) => ({ if: clean(item?.if), then: clean(item?.then), why: clean(item?.why) }))
@@ -595,7 +633,41 @@ function mergeWeek(result, input, monthId, weekNumber) {
     throw new Error('core_principles는 정확히 4개, principle_videos도 같은 순서로 4개여야 합니다.');
   }
 
-  const drills = Array.isArray(program.drills)
+  const isolatedDrills = Array.isArray(program.isolated_drills)
+    ? program.isolated_drills.filter((d) => d && typeof d === 'object' && d.title).slice(0, 4).map((d) => ({
+        title: String(d.title || '').trim(),
+        setup: String(d.setup || '').trim(),
+        reps: String(d.reps || '').trim(),
+        resistance: String(d.resistance || '').trim(),
+        feel_cue: String(d.feel_cue || '').trim(),
+        ...(d.source_video && typeof d.source_video === 'object' && d.source_video.video_id ? {
+          source_video: {
+            video_id: String(d.source_video.video_id).trim(),
+            title_ko: String(d.source_video.title_ko || d.source_video.title || '').trim(),
+            start: Math.max(0, Math.floor(Number(d.source_video.start) || 0)),
+            note: String(d.source_video.note || '').trim()
+          }
+        } : {})
+      }))
+    : [];
+  const situationalSparring = program.situational_sparring && typeof program.situational_sparring === 'object' ? {
+    start_position: String(program.situational_sparring.start_position || '').trim(),
+    goal: String(program.situational_sparring.goal || '').trim(),
+    top_win: String(program.situational_sparring.top_win || '').trim(),
+    bottom_win: String(program.situational_sparring.bottom_win || '').trim(),
+    rounds: String(program.situational_sparring.rounds || '').trim()
+  } : null;
+  const troubleshooting = Array.isArray(program.troubleshooting)
+    ? program.troubleshooting.filter((t) => t && typeof t === 'object' && t.issue).slice(0, 4).map((t) => ({
+        issue: String(t.issue || '').trim(),
+        instructor_warning: String(t.instructor_warning || '').trim(),
+        top_player_habit: String(t.top_player_habit || '').trim(),
+        counter_and_fix: String(t.counter_and_fix || '').trim()
+      }))
+    : [];
+  const progression = typeof program.progression === 'string' ? program.progression.trim() : '';
+  const selfCheck = typeof program.self_check === 'string' ? program.self_check.trim() : '';
+  const rawDrills = Array.isArray(program.drills)
     ? program.drills
       .filter((item) => item && item.title && item.detail)
       .map((item, index) => ({
@@ -604,16 +676,42 @@ function mergeWeek(result, input, monthId, weekNumber) {
         detail: String(item.detail)
       }))
     : [];
-  if (drills.length < 3) {
-    throw new Error('practice_program.drills는 최소 3개가 필요합니다.');
+  const drills = rawDrills.length
+    ? rawDrills
+    : isolatedDrills.map((d, index) => ({
+        id: `w${weekNumber}-drill-${index + 1}`,
+        title: d.title + (d.reps ? ' · ' + d.reps : ''),
+        detail: [d.setup, d.resistance ? '저항: ' + d.resistance : '', d.feel_cue ? '느낌: ' + d.feel_cue : ''].filter(Boolean).join(' ')
+      }));
+  const sparringMission = (typeof program.sparring_mission === 'string' && program.sparring_mission.trim())
+    ? program.sparring_mission.trim()
+    : (situationalSparring?.goal || '');
+  if (drills.length < 2) {
+    throw new Error('practice_program.isolated_drills 또는 drills는 최소 2개가 필요합니다.');
   }
-  if (!program.sparring_mission || !String(program.sparring_mission).trim()) {
-    throw new Error('practice_program.sparring_mission이 필요합니다.');
+  if (!sparringMission) {
+    throw new Error('practice_program.sparring_mission 또는 situational_sparring.goal이 필요합니다.');
   }
 
   const tags = strings(result.tags).length ? strings(result.tags) : (input.tags || []);
   const keyGrips = strings(summary.key_grips).slice(0, 4);
   const nogiAdaptation = normalizeNogiAdaptation(summary.nogi_adaptation || result.nogi_adaptation);
+  if (nogiAdaptation?.video && input.nogi_video?.video_id && nogiAdaptation.video.video_id === input.nogi_video.video_id) {
+    nogiAdaptation.video.title = input.nogi_video.title || nogiAdaptation.video.title;
+    nogiAdaptation.video.channel = input.nogi_video.channel || nogiAdaptation.video.channel;
+    nogiAdaptation.video.url = input.nogi_video.url || nogiAdaptation.video.url;
+    if (!nogiAdaptation.video.title_ko) nogiAdaptation.video.title_ko = input.nogi_video.title;
+  } else if (nogiAdaptation && !nogiAdaptation.no_video_available && !nogiAdaptation.video && input.nogi_video?.video_id) {
+    nogiAdaptation.video = {
+      video_id: input.nogi_video.video_id,
+      title: input.nogi_video.title || '',
+      title_ko: input.nogi_video.title || '',
+      channel: input.nogi_video.channel || '',
+      url: input.nogi_video.url || ('https://www.youtube.com/watch?v=' + input.nogi_video.video_id),
+      start: 0,
+      is_short: Boolean(input.nogi_video.is_short)
+    };
+  }
   const matBriefing = normalizeBriefing(result.mat_briefing, input.briefing_shorts, input.membership_candidates);
   const actionGuide = normalizeActionGuide(result.action_guide);
   const conditioningProgram = normalizeConditioning(result.conditioning_program);
@@ -648,9 +746,14 @@ function mergeWeek(result, input, monthId, weekNumber) {
     practice_program: {
       id: program.id || `${monthId}-w${weekNumber}-program`,
       title: program.title || `${weekNumber}주차 연습 루틴`,
-      duration_min: Number(program.duration_min) || 12,
+      duration_min: Number(program.duration_min) || 20,
       drills,
-      sparring_mission: String(program.sparring_mission).trim()
+      sparring_mission: sparringMission,
+      ...(isolatedDrills.length ? { isolated_drills: isolatedDrills } : {}),
+      ...(situationalSparring ? { situational_sparring: situationalSparring } : {}),
+      ...(troubleshooting.length ? { troubleshooting } : {}),
+      ...(progression ? { progression } : {}),
+      ...(selfCheck ? { self_check: selfCheck } : {})
     },
     videos,
     translated_sources: sources
@@ -795,7 +898,11 @@ function mechanicalIssues(week, input = {}) {
   const lastStep = String((week.action_guide?.steps || []).at(-1)?.text || '') + ' ' + String((week.action_guide?.steps || []).at(-1)?.title || '');
   if ((week.action_guide?.steps || []).length && !/사이드/.test(lastStep)) issues.push('마지막 단계가 사이드 컨트롤 마무리인지 확인하세요.');
   if (/무릎 안쪽[^.]{0,30}(상체|몸)[^.]{0,12}(접|꺾)/.test(JSON.stringify(week))) issues.push('무릎 안쪽을 밀어 상체를 접는다는 설명이 있습니다. 무릎 안쪽 밀기는 다리가 서는 것을 막는 동작입니다.');
+  issues.push(...validateCoachStyle(week).issues);
   issues.push(...validateBriefing(week).issues);
+  issues.push(...validateMentalImage(week, ROOT).issues);
+  issues.push(...validateNogiAdaptation(week, ROOT).issues);
+  issues.push(...validatePracticeProgram(week).issues);
   if (!week.nogi_adaptation?.grip_swaps?.length) issues.push('nogi_adaptation.grip_swaps가 없습니다.');
   const titles = [...(week.videos || []), ...(week.ai_summary?.principle_videos || []), ...(week.translated_sources || [])];
   const english = titles.filter((t) => !hasHangul(t.title_ko));
@@ -1410,6 +1517,19 @@ async function main() {
       return { video_id: v.video_id, title: v.title, channel: v.channel, is_short: Boolean(v.is_short), available: Boolean(text), transcript: text ? text.slice(0, 3500) : '(자막 없음 — 개념 클립으로 쓰지 마세요.)' };
     }),
     month_concept_clip_ids_used: [...monthConceptClipIds(monthId, weekNumber)],
+    briefing_short_transcript: chosenShort?.video_id ? (() => {
+      const file = resolve(ROOT, 'data', 'transcripts', String(chosenShort.video_id) + '.txt');
+      const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
+      return { video_id: chosenShort.video_id, title: chosenShort.title, channel: chosenShort.channel, url: chosenShort.url, available: Boolean(text), transcript: text || '(자막 없음)', notes: loadTranscriptNotes(chosenShort.video_id, ROOT) };
+    })() : null,
+    nogi_video_transcript: input.nogi_video?.video_id ? (() => {
+      const file = resolve(ROOT, 'data', 'transcripts', String(input.nogi_video.video_id) + '.txt');
+      const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
+      return { video_id: input.nogi_video.video_id, title: input.nogi_video.title, channel: input.nogi_video.channel, url: input.nogi_video.url, available: Boolean(text), transcript: text ? text.slice(0, 12000) : '(자막 없음)', notes: loadTranscriptNotes(input.nogi_video.video_id, ROOT) };
+    })() : null,
+    video_notes: [...(input.videos || []), ...(input.concept_clip_candidates || []), ...(chosenShort ? [chosenShort] : []), ...(input.nogi_video ? [input.nogi_video] : [])]
+      .map((v) => v?.video_id ? loadTranscriptNotes(v.video_id, ROOT) : null)
+      .filter(Boolean),
     membership_transcript: transcripts.membership ? { video_id: transcripts.membership.video_id, available: transcripts.membership.available, method: transcripts.membership.method, transcript: transcripts.membership.available ? transcripts.membership.transcript : '(' + (transcripts.membership.note || '자막 없음') + ')' } : null
   };
   const draftInput = {
@@ -1443,18 +1563,28 @@ async function main() {
     return;
   }
 
-  const calls = { draft: 0, judge_revise: 0 };
+  const calls = { draft: 0, judge_revise: 0, prompt_tokens: 0, completion_tokens: 0, total_tokens: 0, elapsed_ms: 0 };
   const ask = async (messages) => {
+    const started = Date.now();
+    let res;
     if (args['mock-response']) {
       const mock = JSON.parse(await readFile(resolve(ROOT, String(args['mock-response'])), 'utf8'));
       const key = calls.draft === 0 ? 'draft' : 'judge_revise';
       if (key === 'draft') calls.draft += 1; else calls.judge_revise += 1;
       const payload = mock[key];
       if (!payload) throw new Error('모의 응답에 ' + key + '가 없습니다.');
-      return { content: JSON.stringify(payload), model: 'mock' };
+      res = { content: JSON.stringify(payload), model: 'mock', usage: null, elapsedMs: Date.now() - started };
+    } else {
+      if (calls.draft === 0) calls.draft += 1; else calls.judge_revise += 1;
+      res = await chat(messages);
     }
-    if (calls.draft === 0) calls.draft += 1; else calls.judge_revise += 1;
-    return chat(messages);
+    if (res.usage) {
+      calls.prompt_tokens += Number(res.usage.prompt_tokens || 0);
+      calls.completion_tokens += Number(res.usage.completion_tokens || 0);
+      calls.total_tokens += Number(res.usage.total_tokens || 0);
+    }
+    calls.elapsed_ms += Number(res.elapsedMs || (Date.now() - started));
+    return res;
   };
 
   const finish = (w) => {
@@ -1480,10 +1610,10 @@ async function main() {
   week = finish(mergeWeek(extractJSON(generatedDraft.content), input, monthId, weekNumber));
   validateMerged(week);
 
-  // 코드 검사에서 문제가 있을 때만 심사·수정 1회.
+  // 초안 1회 + 심사·수정 최대 4회(총 최대 5회 호출). 모든 검사를 통과하면 즉시 종료합니다.
   let issues = check(week);
-  if (issues.length) {
-    console.error(weekNumber + '주차 코드 검사 문제 ' + issues.length + '개 → 심사·수정 1회: ' + issues.join(' | '));
+  for (let round = 1; round <= 4 && issues.length > 0; round += 1) {
+    console.error(weekNumber + '주차 코드 검사 문제 ' + issues.length + '개 → 심사·수정 ' + round + '/4회: ' + issues.join(' | '));
     try {
       const generated = await ask(buildJudgeReviseMessages({ monthId, weekNumber, draft: week, issues, evidence, benchmark: goldExample(weekNumber) }));
       const parsed = extractJSON(generated.content);
@@ -1494,11 +1624,11 @@ async function main() {
       if (after.length <= issues.length) week = revised;
       issues = check(week);
     } catch (error) {
-      console.error(weekNumber + '주차 심사·수정 실패, 초안을 유지합니다: ' + error.message);
+      console.error(weekNumber + '주차 심사·수정 ' + round + '회 실패, 이전 결과를 유지합니다: ' + error.message);
+      break;
     }
-  } else {
-    console.error(weekNumber + '주차 코드 검사 통과 → 심사·수정 생략');
   }
+  if (!issues.length) console.error(weekNumber + '주차 코드 검사 모두 통과');
   if (issues.length) console.error(weekNumber + '주차 남은 문제(최종 수정 단계에서 확인): ' + issues.join(' | '));
   // 초안·수정이 고른 원리 카드를 자막 창으로 검사합니다. 수정 뒤에도 실패하면 메인 영상의 원리 시간으로 돌리고 검토 표시를 남깁니다.
   let principleResults = validatePrincipleCards(week, ROOT, { radius: 20, allowedIds: allowedPrincipleIds });
@@ -1538,10 +1668,21 @@ async function main() {
     concept_validation: conceptCheck,
     concept_fallback: conceptFallback,
     briefing_validation: briefingCheck,
+    requirement_failures: groupIssuesByRequirement(check(week)),
+    generation_stats: {
+      model,
+      draft_calls: calls.draft,
+      revise_calls: calls.judge_revise,
+      total_calls: calls.draft + calls.judge_revise,
+      prompt_tokens: calls.prompt_tokens,
+      completion_tokens: calls.completion_tokens,
+      total_tokens: calls.total_tokens,
+      elapsed_sec: Math.round(calls.elapsed_ms / 1000)
+    },
     content_selection: selectionNotes
   };
   if (!week.caption_review.main_captions) console.error('::warning::' + weekNumber + '주차 초안은 메인 영상 자막 없이 작성되었습니다.');
-  console.error(weekNumber + '주차 모델 호출: 초안 ' + calls.draft + '회 · 심사·수정 ' + calls.judge_revise + '회');
+  console.error(weekNumber + '주차 모델 호출: 초안 ' + calls.draft + '회 · 심사·수정 ' + calls.judge_revise + '회 · 토큰 ' + calls.total_tokens + ' (입력 ' + calls.prompt_tokens + ' / 출력 ' + calls.completion_tokens + ') · 시간 ' + Math.round(calls.elapsed_ms / 1000) + '초');
 
   if (args['dry-run']) {
     process.stdout.write(`${JSON.stringify(week, null, 2)}\n`);

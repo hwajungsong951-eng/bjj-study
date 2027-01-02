@@ -165,7 +165,7 @@ export async function requestCurriculum({ messages, sessionId, userAgent = 'bjj-
       if (!hasJSONObject(result.content)) {
         throw new Error('API 응답이 완전한 JSON 객체가 아닙니다. finish_reason=' + result.finish);
       }
-      return { content: result.content, model };
+      return { content: result.content, model: result.responseModel || model, usage: result.usage || null, elapsedMs: Date.now() - started };
     } catch (error) {
       if (error instanceof FatalError) throw error;
       lastError = error;

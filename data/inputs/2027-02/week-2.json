@@ -15,82 +15,12 @@
     {
       "video_id": "ApsADfLD6-Q",
       "title": "스매쉬 패스 하다 자꾸 넘어간다면, 다리부터 넓게 빼세요 | 정도영 #shorts",
+      "title_ko": "스매쉬 패스 하다 자꾸 넘어간다면, 다리부터 넓게 빼세요 | 정도영 #shorts",
       "channel": "그래플레이",
       "url": "https://www.youtube.com/shorts/ApsADfLD6-Q",
       "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
-      "is_membership": false
-    },
-    {
-      "video_id": "2lN3OCLRcU8",
-      "title": "Stuck under the SMASH pass? 3 ways out 🥋 #shorts",
-      "channel": "Kanglog BJJ",
-      "url": "https://www.youtube.com/shorts/2lN3OCLRcU8",
-      "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
-      "is_membership": false
-    },
-    {
-      "video_id": "zoKzmCPzVjM",
-      "title": "음료수 내기에서 진 막내 스매쉬",
-      "channel": "점멸",
-      "url": "https://www.youtube.com/shorts/zoKzmCPzVjM",
-      "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
-      "is_membership": false
-    },
-    {
-      "video_id": "pabNQmgoWGg",
-      "title": "스매쉬 패스",
-      "channel": "주짓수다",
-      "url": "https://www.youtube.com/shorts/pabNQmgoWGg",
-      "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
-      "is_membership": false
-    },
-    {
-      "video_id": "wFO_jgiEpRw",
-      "title": "🟥 '스매쉬 패스‘ 를 배워보자 🟥                                           #주짓수 #주짓수기술 #가드패스 #스매쉬패스",
-      "channel": "주짓수즐겜러",
-      "url": "https://www.youtube.com/shorts/wFO_jgiEpRw",
-      "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
-      "is_membership": false
-    },
-    {
-      "video_id": "1t1ViDgiay8",
-      "title": "스매쉬 패스 (Smash Pass)",
-      "channel": "주짓수링고",
-      "url": "https://www.youtube.com/shorts/1t1ViDgiay8",
-      "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
-      "is_membership": false
-    },
-    {
-      "video_id": "p3bNUDjhIH0",
-      "title": "스매쉬to암락 #광산구주짓수 #광주주짓수 #bjj #jiujitsu #mma #brasil #brazil #training #judo #아이언스쿼드 #shorts",
-      "channel": "아이언 스쿼드 Iron_squad official",
-      "url": "https://www.youtube.com/shorts/p3bNUDjhIH0",
-      "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
-      "is_membership": false
-    },
-    {
-      "video_id": "EGgnZSvfW7Q",
-      "title": "스매쉬 #bjj #jiujitsu #주짓수기술 #주짓수",
-      "channel": "수짓수",
-      "url": "https://www.youtube.com/shorts/EGgnZSvfW7Q",
-      "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
-      "is_membership": false
+      "is_membership": false,
+      "cue": "쇼츠에서 스매시 패스 중 균형을 잃을 때 다리를 넓게 빼서 베이스를 회복하는 장면을 확인하세요."
     }
   ],
   "membership_candidates": [
@@ -431,6 +361,28 @@
         "사이드 압박",
         "베이스"
       ]
+    }
+  ],
+  "nogi_video": {
+    "video_id": "Bt1KHeeptq0",
+    "title": "GSP Smash Pass - Coach Zahabi",
+    "channel": "Tristar Gym",
+    "url": "https://www.youtube.com/watch?v=Bt1KHeeptq0"
+  },
+  "concept_clip_candidates": [
+    {
+      "video_id": "d7LX5rb9AuU",
+      "title": "Smash Pass:  2 entries and 2 finishes (Lachlan Giles)",
+      "channel": "Absolute MMA St Kilda - Melbourne",
+      "url": "https://www.youtube.com/watch?v=d7LX5rb9AuU",
+      "is_short": false
+    },
+    {
+      "video_id": "ApsADfLD6-Q",
+      "title": "스매쉬 패스 하다 자꾸 넘어간다면, 다리부터 넓게 빼세요 | 정도영 #shorts",
+      "channel": "그래플레이",
+      "url": "https://www.youtube.com/shorts/ApsADfLD6-Q",
+      "is_short": true
     }
   ]
 }

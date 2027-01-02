@@ -853,7 +853,11 @@ function renderActionGuide(week) {
     </div>
     ${steps.length ? `<div class="action-guide-part">
       <h4>1. 실행 순서 (Step-by-Step)</h4>
-      <ol class="action-steps">${steps.map((step) => `<li><b>${stepTextWithTimestamps(step.title || '', weekMainVideo(week))}</b><p>${stepTextWithTimestamps(step.text, weekMainVideo(week))}</p></li>`).join('')}</ol>
+      <ol class="action-steps">${steps.map((step) => {
+        const main = weekMainVideo(week);
+        const cue = step.video_cue && step.video_cue.time ? `<p class="step-video-cue"><b>이 장면을 보세요</b> ${stepTextWithTimestamps(step.video_cue.time, main)}${step.video_cue.label ? ' · ' + escapeHTML(step.video_cue.label) : ''}</p>` : '';
+        return `<li><b>${stepTextWithTimestamps(step.title || '', main)}</b><p>${stepTextWithTimestamps(step.text, main)}</p>${cue}</li>`;
+      }).join('')}</ol>
     </div>` : ''}
     ${reactions.length ? `<div class="action-guide-part">
       <h4>2. 상대 반응별 대응 (If → Then)</h4>
@@ -1141,7 +1145,39 @@ function renderSummary(week) {
             <b>${done}/${drills.length}</b>
           </div>
           ${renderWeakPointBlock(week)}
-          <ul class="drill-list">${drillItems}</ul>
+          ${Array.isArray(program.isolated_drills) && program.isolated_drills.length ? `<ul class="drill-list">${program.isolated_drills.map((d, idx) => {
+            const compat = drills[idx] || { id: `w${week.week_number}-drill-${idx + 1}` };
+            const checked = Boolean(state.progress[compat.id]);
+            const sv = d.source_video && d.source_video.video_id ? d.source_video : null;
+            const svLink = sv ? `<p class="concept-steps"><b>참고 장면</b> <a href="${escapeHTML(youtubeWatchURL(sv.video_id, sv.start || 0))}" target="_blank" rel="noopener noreferrer">${escapeHTML(sv.title_ko || '영상')} ${formatPlaybackTime(sv.start || 0)}부터 ↗</a>${sv.note ? ' · ' + escapeHTML(sv.note) : ''}</p>` : '';
+            return `<li class="drill-item${checked ? ' done' : ''}">
+              <label>
+                <input type="checkbox" data-drill="${escapeHTML(compat.id)}" ${checked ? 'checked' : ''}>
+                <span class="drill-copy">
+                  <strong>${escapeHTML(d.title)}${d.reps ? ' · ' + escapeHTML(d.reps) : ''}</strong>
+                  <span>${escapeHTML(d.setup)}</span>
+                  ${d.resistance ? `<span><b>저항 단계</b> ${escapeHTML(d.resistance)}</span>` : ''}
+                  ${d.feel_cue ? `<span><b>느낄 기준</b> ${escapeHTML(d.feel_cue)}</span>` : ''}
+                  ${svLink}
+                </span>
+              </label>
+            </li>`;
+          }).join('')}</ul>` : `<ul class="drill-list">${drillItems}</ul>`}
+          ${program.situational_sparring ? `<div class="concept-card">
+            <h4 class="concept-title">상황 스파링 (${escapeHTML(program.situational_sparring.rounds || '')})</h4>
+            <p class="concept-feel"><b>시작 포지션</b> ${escapeHTML(program.situational_sparring.start_position || '')}</p>
+            <p class="concept-feel"><b>목표</b> ${escapeHTML(program.situational_sparring.goal || '')}</p>
+            <p class="concept-steps"><b>위쪽 승리</b> ${escapeHTML(program.situational_sparring.top_win || '')} · <b>아래쪽 승리</b> ${escapeHTML(program.situational_sparring.bottom_win || '')}</p>
+          </div>` : ''}
+          ${Array.isArray(program.troubleshooting) && program.troubleshooting.length ? `<div class="concept-card">
+            <h4 class="concept-title">실전 문제 해결</h4>
+            ${program.troubleshooting.map((t) => `<p class="concept-feel"><b>${escapeHTML(t.issue)}</b></p>
+              <p class="concept-misread"><b>강사 경고</b> ${escapeHTML(t.instructor_warning)}</p>
+              <p class="concept-steps"><b>고수의 습관</b> ${escapeHTML(t.top_player_habit)}</p>
+              <p class="concept-feel"><b>상대 대응·해결</b> ${escapeHTML(t.counter_and_fix)}</p>`).join('')}
+          </div>` : ''}
+          ${program.progression ? `<p class="concept-steps"><b>주차별 확장·게임플랜 연계</b> ${escapeHTML(program.progression)}</p>` : ''}
+          ${program.self_check ? `<p class="concept-feel"><b>다음 단계 승급 자가점검</b> ${escapeHTML(program.self_check)}</p>` : ''}
           ${timerHTML()}
           <div class="mission">
             <span class="mission-label">스파링 미션</span>
@@ -1959,10 +1995,29 @@ function renderNogiAdaptation(week) {
       <span class="swap-nogi"><b>노기</b>${escapeHTML(swap.nogi)}</span>
     </li>`).join('');
   const tips = (adaptation.tips || []).map((tip) => `<li>${escapeHTML(tip)}</li>`).join('');
+  const v = adaptation.video && adaptation.video.video_id ? adaptation.video : null;
+  const vStart = v ? Math.max(0, Number(v.start) || 0) : 0;
+  const vTime = v ? formatPlaybackTime(vStart) : '';
+  const vTitle = v ? (v.title_ko || v.title || '노기 참고 영상') : '';
+  const vUrl = v ? (v.is_short || String(v.url || '').includes('/shorts/') ? 'https://www.youtube.com/shorts/' + encodeURIComponent(v.video_id) : youtubeWatchURL(v.video_id, vStart)) : '';
+  const videoBlock = v ? `<div class="concept-clip">
+    <button class="principle-video" type="button" data-principle-play data-video-id="${escapeHTML(v.video_id)}" data-video-title="${escapeHTML(vTitle)}" data-start="${vStart}" aria-label="${escapeHTML(vTitle)} ${vTime}부터 재생">
+      <img class="principle-thumb" src="https://i.ytimg.com/vi/${encodeURIComponent(v.video_id)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.classList.add('is-broken')">
+      <span class="principle-video-copy">
+        <b>노기 영상 · 이 영상 ${vTime}부터</b>
+        <small>${escapeHTML(v.channel || 'YouTube')} · ${escapeHTML(vTitle)}</small>
+      </span>
+      <span class="principle-play" aria-hidden="true">▶</span>
+    </button>
+    <a class="principle-yt-link" href="${escapeHTML(vUrl)}" target="_blank" rel="noopener noreferrer">YouTube에서 ${vTime}부터 열기 ↗</a>
+  </div>` : '';
   return `<div class="summary-block nogi-block">
     <h3>노기(No-Gi) 적용 <span class="mode-badge mode-nogi">노기</span></h3>
     ${adaptation.summary ? `<p class="nogi-summary">${escapeHTML(adaptation.summary)}</p>` : ''}
+    ${videoBlock}
     ${swaps ? `<ul class="swap-list">${swaps}</ul>` : ''}
+    ${adaptation.reaction_changes ? `<p class="concept-feel"><b>상대 반응 변화</b> ${escapeHTML(adaptation.reaction_changes)}</p>` : ''}
+    ${adaptation.stays_same ? `<p class="concept-steps"><b>변하지 않는 원리</b> ${escapeHTML(adaptation.stays_same)}</p>` : ''}
     ${tips ? `<ul class="nogi-tips">${tips}</ul>` : ''}
   </div>`;
 }
@@ -1974,12 +2029,18 @@ function renderCompactBriefing(briefing, mission) {
     ['오늘 기억할 느낌', briefing.body_cue],
     ['피할 실수', briefing.avoid_mistake],
     ['스파링 미션', mission],
-    ['머릿속 그림', briefing.mental_picture],
+    ...(!briefing.mental_image ? [['머릿속 그림', briefing.mental_picture]] : []),
     ['도복·노기 차이', briefing.entry_note]
   ].filter((item) => item[1]);
+  const mi = briefing.mental_image && typeof briefing.mental_image === 'object' ? briefing.mental_image : null;
+  const miHTML = mi ? '<div class="briefing-mental"><b>머릿속 이미지 (쇼츠 기준)</b>' +
+    (mi.short_explains ? '<p><strong>쇼츠 내용</strong> ' + escapeHTML(mi.short_explains) + '</p>' : '') +
+    (mi.hold_picture ? '<p><strong>머릿속에 담을 그림</strong> ' + escapeHTML(mi.hold_picture) + '</p>' : '') +
+    (mi.watch_points ? '<p><strong>집중해서 볼 포인트</strong> ' + escapeHTML(mi.watch_points) + '</p>' : '') +
+    '</div>' : '';
   return '<ol class="briefing-list briefing-compact">' + items.map((item, index) =>
     '<li><span class="briefing-num">' + (index + 1) + '</span><div><b>' + item[0] + '</b><p>' + escapeHTML(item[1]) + '</p></div></li>'
-  ).join('') + '</ol>';
+  ).join('') + '</ol>' + miHTML;
 }
 
 function renderBriefing(week) {

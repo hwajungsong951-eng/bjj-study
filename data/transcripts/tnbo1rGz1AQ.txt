@@ -1,0 +1,3 @@
+# video_id: tnbo1rGz1AQ
+# method: faster-whisper-small(en)
+[0:00] ARE YOU READY?!

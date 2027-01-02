@@ -1,0 +1,319 @@
+{
+  "month_id": "2027-01",
+  "week_number": 4,
+  "label": "4주차 · 연습 및 롤링",
+  "date_range": "01.22 – 01.31",
+  "subtopic": "스파링 문제 해결과 노기 통합",
+  "tags": [
+    "레그드래그",
+    "가드패스",
+    "노기",
+    "롤링",
+    "전환",
+    "사이드컨트롤"
+  ],
+  "briefing_shorts": [
+    {
+      "video_id": "kDHJVXnFt-w",
+      "title": "Leg Drag Pass",
+      "channel": "Team Daruma Dojo",
+      "url": "https://www.youtube.com/shorts/kDHJVXnFt-w",
+      "is_short": true,
+      "is_membership": false
+    }
+  ],
+  "membership_candidates": [
+    {
+      "video_id": "-b5pRGAUjOA",
+      "title": "[기초반수업#86] 레그드래그에서 스탭패스",
+      "channel": "김관장박사장",
+      "url": "https://www.youtube.com/watch?v=-b5pRGAUjOA",
+      "is_membership": true,
+      "exact_match": true,
+      "watch_focus": "레그 드래그가 막혔을 때 어느 발을 옮겨 스텝 패스로 바꾸는지 보세요. 메인 영상에서 상대 반응에 따라 엉덩이를 뒤로 빼거나, 크로스 깃 그립으로 백을 잡거나, 가까운 쪽 무릎을 막는 방법과 비교해 보세요.",
+      "selected_for_week": true
+    }
+  ],
+  "nogi_video": {
+    "video_id": "EomT23JUNXs",
+    "title": "No Gi Leg Drag Pass | BJJ for Breakfast",
+    "channel": "BJJ4Breakfast",
+    "url": "https://www.youtube.com/watch?v=EomT23JUNXs"
+  },
+  "concept_clip_candidates": [
+    {
+      "video_id": "uoqBky9rckQ",
+      "title": "Why One Guard Pass Will Never Work (Leg Drag + Knee Cut)",
+      "channel": "RVV BJJ",
+      "url": "https://www.youtube.com/watch?v=uoqBky9rckQ",
+      "is_short": false
+    },
+    {
+      "video_id": "cd9K1FpeuqI",
+      "title": "No Gi Leg Drag: Why a Smaller Movement Works Better",
+      "channel": "Taylor Kenny BJJ",
+      "url": "https://www.youtube.com/watch?v=cd9K1FpeuqI",
+      "is_short": false
+    },
+    {
+      "video_id": "Y7fBW0Bfycs",
+      "title": "They Always React Wrong to This Leg Drag (Second Attack Wins)",
+      "channel": "BIG OSS Jiu-Jitsu Channel",
+      "url": "https://www.youtube.com/watch?v=Y7fBW0Bfycs",
+      "is_short": false
+    }
+  ],
+  "videos": [
+    {
+      "id": "yt-2027-01-w4-1",
+      "role": "main",
+      "is_primary": true,
+      "video_id": "Y7fBW0Bfycs",
+      "title": "They Always React Wrong to This Leg Drag (Second Attack Wins)",
+      "title_ko": "[메인 기준 영상] 상대가 늘 잘못 반응하는 레그 드래그 — 두 번째 공격으로 마무리하기 (BIG OSS)",
+      "channel": "BIG OSS Jiu-Jitsu Channel",
+      "language": "영어",
+      "duration": "11:04",
+      "url": "https://www.youtube.com/watch?v=Y7fBW0Bfycs",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "레그 드래그 소개"
+        },
+        {
+          "time": "0:28",
+          "label": "기본 레그 드래그 패스"
+        },
+        {
+          "time": "1:53",
+          "label": "상대 반응 다루기"
+        },
+        {
+          "time": "4:22",
+          "label": "가드에서 백 테이크"
+        },
+        {
+          "time": "6:16",
+          "label": "다른 마무리 방법"
+        },
+        {
+          "time": "8:13",
+          "label": "레그 드래그 고급 변형"
+        }
+      ],
+      "reason": "4주차 연습 및 롤링 단계의 기준 영상입니다. 기본 레그 드래그 뒤 상대가 어떻게 반응하는지, 그 반응을 두 번째 공격과 백 테이크, 다른 마무리로 어떻게 이어 가는지 챕터 순서대로 보여 줍니다.",
+      "tags": [
+        "드릴",
+        "레그드래그",
+        "반응별대응",
+        "노기"
+      ]
+    },
+    {
+      "id": "yt-2027-01-w4-2",
+      "role": "reference",
+      "is_primary": false,
+      "reference_note": "메인 영상의 오픈가드 시퀀스를 하프가드 탑 공격으로 확장해 상대 훅 반응을 해결하는 디테일을 보충합니다.",
+      "video_id": "UEdGtHZqCUw",
+      "title": "How to do a Leg Drag Pass from Half Guard",
+      "title_ko": "하프가드에서 시작하는 레그드래그 패스",
+      "channel": "Rituals Jiu Jitsu",
+      "language": "영어",
+      "duration": "2:53",
+      "url": "https://www.youtube.com/watch?v=UEdGtHZqCUw",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "대략 시작 — 하프 가드에서 레그 드래그 시작 (챕터 없음)"
+        }
+      ],
+      "reason": "하프가드 탑에서 레그 드래그로 들어가기 전에, 갇힌 내 다리를 빼는 각도와 타이밍을 확인하세요.",
+      "tags": [
+        "하프가드",
+        "레그드래그",
+        "탑컨트롤",
+        "전환"
+      ]
+    },
+    {
+      "id": "yt-2027-01-w4-3",
+      "role": "reference",
+      "is_primary": false,
+      "reference_note": "메인 영상이 빠른 드릴 흐름이라면 이 영상은 각 단계를 분해해 발 디딤과 마무리 포지션을 보강합니다.",
+      "video_id": "x5AsEhq3bio",
+      "title": "Leg Drag Guard Pass Step-by-Step Breakdown",
+      "title_ko": "레그드래그 가드패스 단계별 분해",
+      "channel": "Gracie Barra",
+      "language": "영어",
+      "duration": "3:03",
+      "url": "https://www.youtube.com/watch?v=x5AsEhq3bio",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "대략 시작 — 단계별 레그 드래그 시작 (챕터 없음)"
+        }
+      ],
+      "reason": "도복 그립과 손·발·무릎 위치를 천천히 반복하며 보여주어 메인 영상의 드릴 동작을 정확히 다듬는 데 도움이 됩니다.",
+      "tags": [
+        "도복",
+        "단계별분해",
+        "레그드래그",
+        "마무리"
+      ]
+    },
+    {
+      "id": "yt-2027-01-w4-4",
+      "role": "reference",
+      "is_primary": false,
+      "reference_note": "노기에서는 도복 그립이 없으므로 발목·무릎·상체 컨트롤을 어떻게 대체하는지 보충합니다.",
+      "video_id": "EomT23JUNXs",
+      "title": "No Gi Leg Drag Pass | BJJ for Breakfast",
+      "title_ko": "노기 레그드래그 패스 | BJJ for Breakfast",
+      "channel": "BJJ4Breakfast",
+      "language": "영어",
+      "duration": "2:37",
+      "url": "https://www.youtube.com/watch?v=EomT23JUNXs",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "대략 시작 — 노기 레그 드래그 전체 흐름 (챕터 없음)"
+        }
+      ],
+      "reason": "노기에서 발목 오버핸드 그립, 무릎 컵, 언더훅/크로스페이스 마무리를 보여주어 이번 주 노기 통합 목표에 맞습니다.",
+      "tags": [
+        "노기",
+        "오버핸드그립",
+        "언더훅",
+        "사이드컨트롤"
+      ]
+    }
+  ],
+  "principle_videos": [
+    {
+      "id": "principle-2027-01-w4-1",
+      "video_id": "Y7fBW0Bfycs",
+      "title": "They Always React Wrong to This Leg Drag (Second Attack Wins)",
+      "title_ko": "상대가 늘 잘못 반응하는 레그 드래그 (두 번째 공격이 통합니다)",
+      "channel": "BIG OSS Jiu-Jitsu Channel",
+      "url": "https://www.youtube.com/watch?v=Y7fBW0Bfycs",
+      "start": 0,
+      "tags": [
+        "레그드래그",
+        "가드패스",
+        "노기",
+        "롤링",
+        "전환",
+        "사이드컨트롤"
+      ],
+      "shows_ko": "레그 드래그로 상대가 실수하게 만들고, 그 반응에서 생기는 틈에 두 번째 공격을 한다는 이번 주 개념을 소개하는 장면입니다."
+    },
+    {
+      "id": "principle-2027-01-w4-2",
+      "video_id": "Y7fBW0Bfycs",
+      "title": "They Always React Wrong to This Leg Drag (Second Attack Wins)",
+      "title_ko": "상대가 늘 잘못 반응하는 레그 드래그 (두 번째 공격이 통합니다)",
+      "channel": "BIG OSS Jiu-Jitsu Channel",
+      "url": "https://www.youtube.com/watch?v=Y7fBW0Bfycs",
+      "start": 20,
+      "tags": [
+        "레그드래그",
+        "가드패스",
+        "노기",
+        "롤링",
+        "전환",
+        "사이드컨트롤"
+      ],
+      "shows_ko": "바지 옆쪽을 잡고 상대 다리를 밀어 발이 뒤로 가게 하며, 상대 다리가 강하면 앞으로 밀지 말고 다리를 끌라고 설명하는 장면입니다."
+    },
+    {
+      "id": "principle-2027-01-w4-3",
+      "video_id": "Y7fBW0Bfycs",
+      "title": "They Always React Wrong to This Leg Drag (Second Attack Wins)",
+      "title_ko": "상대가 늘 잘못 반응하는 레그 드래그 (두 번째 공격이 통합니다)",
+      "channel": "BIG OSS Jiu-Jitsu Channel",
+      "url": "https://www.youtube.com/watch?v=Y7fBW0Bfycs",
+      "start": 206,
+      "tags": [
+        "레그드래그",
+        "가드패스",
+        "노기",
+        "롤링",
+        "전환",
+        "사이드컨트롤"
+      ],
+      "shows_ko": "상대가 무릎을 되돌리면 엉덩이를 뒤로 빼고, 다시 그립을 잡은 뒤 머리를 상대의 아래쪽 어깨에 두고 마무리하는 장면입니다."
+    },
+    {
+      "id": "principle-2027-01-w4-4",
+      "video_id": "Y7fBW0Bfycs",
+      "title": "They Always React Wrong to This Leg Drag (Second Attack Wins)",
+      "title_ko": "상대가 늘 잘못 반응하는 레그 드래그 (두 번째 공격이 통합니다)",
+      "channel": "BIG OSS Jiu-Jitsu Channel",
+      "url": "https://www.youtube.com/watch?v=Y7fBW0Bfycs",
+      "start": 349,
+      "tags": [
+        "레그드래그",
+        "가드패스",
+        "노기",
+        "롤링",
+        "전환",
+        "사이드컨트롤"
+      ],
+      "shows_ko": "상대가 등을 돌리면 먼 쪽 깃을 잡아 백을 준비하는 장면입니다. 8:36부터는 프레임이 단단할 때 노스사우스로 넘어가는 장면이 이어집니다."
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-2027-01-w4-1",
+      "source": "BJJ Fanatics",
+      "source_type": "blog",
+      "title": "Using the Knee Cut and Leg Drag Against De La Riva",
+      "title_ko": "데 라 리바 가드를 상대로 니 컷과 레그 드래그 활용",
+      "author": "작성자 미상",
+      "language": "영어",
+      "published": "2017-10-01",
+      "original_url": "https://bjjfanatics.com/blogs/news/using-the-knee-cut-and-leg-drag-against-de-la-riva",
+      "original_excerpt": "When using the leg drag against the de la riva, you want to focus 100% of your attention on the leg that is not the DLR hook. This leg is the one you need to ultimately control and drag across your hip.",
+      "tags": [
+        "DLR가드",
+        "니슬라이스",
+        "가드패스",
+        "레그드래그"
+      ]
+    },
+    {
+      "id": "src-2027-01-w4-2",
+      "source": "BJJ Eastern Europe",
+      "source_type": "blog",
+      "title": "Pass Spider Guard With The Leg Drag: Here’s How",
+      "title_ko": "스파이더 가드를 레그 드래그로 통과하는 방법",
+      "author": "작성자 미상",
+      "language": "영어",
+      "published": "2023-01-07",
+      "original_url": "https://www.bjjee.com/articles/pass-spider-guard-with-the-leg-drag-heres-how/",
+      "original_excerpt": "The Spider Guard is a very effective type of guard in BJJ and has been heavily used since the late 1980’s. It requires a strong grip, use of legs leg strength as well as good flexibility.",
+      "tags": [
+        "스파이더가드",
+        "레그드래그",
+        "가드패스"
+      ]
+    },
+    {
+      "id": "src-2027-01-w4-3",
+      "source": "BJJ Fanatics",
+      "source_type": "blog",
+      "title": "The Pressure Of The Leg Drag Pass",
+      "title_ko": "레그 드래그 패스의 압박",
+      "author": "작성자 미상",
+      "language": "영어",
+      "published": "2016-11-30",
+      "original_url": "https://bjjfanatics.com/blogs/news/the-pressure-of-the-leg-drag-pass",
+      "original_excerpt": "Let’s start with the guard pass in the gi. First, start out in an even, squatted stance and grab his ankle with your same side hand. Use your other hand to grab the bottom of his pant. Cross his ankle to your opposite hip and pull it straight through and over your hip.",
+      "tags": [
+        "JT토레스",
+        "노기",
+        "압박"
+      ]
+    }
+  ]
+}

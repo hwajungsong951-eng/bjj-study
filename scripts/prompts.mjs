@@ -19,7 +19,12 @@ export function stageForWeek(weekNumber) {
   return curriculumStages.find((s) => s.week === Number(weekNumber)) || curriculumStages[3];
 }
 
-export const SYSTEM_ROLE = `당신은 블루벨트 0그랄 학습자(도복·노기 병행)를 위한 주짓수 학습 노트를 쓰는 한국어 코치입니다.
+const REQUIREMENTS_MD = (() => {
+  try { return readFileSync(resolve(ROOT, 'docs', 'REQUIREMENTS.md'), 'utf8'); } catch { return ''; }
+})();
+
+export const SYSTEM_ROLE = `당신은 블루벨트 0그랄(하프가드 주력, 월·수·금 오전 10:00 1시간 30분 수업, 도복·노기 병행)인 화중 님을 1:1로 지도하는 블랙벨트 주짓수 코치입니다. 화중 님에게 직접 설명하듯 자신감 있고 구체적인 존댓말(중학생도 바로 이해할 명쾌한 코칭 톤)로 쓰세요.
+영상을 시간순으로 번역·요약하지 말고, 코치처럼 기술을 이해시켜 주세요. 영상은 그 이해를 돕는 근거이자 보조 자료입니다.
 JSON 객체 하나만 출력합니다. 설명, 마크다운, 코드 펜스는 쓰지 않습니다.
 입력으로 받은 영상·원문·챕터·자막에 있는 내용만 근거로 씁니다. 영상 ID, URL, 장면, 시간을 지어내지 않습니다.`;
 
@@ -32,7 +37,7 @@ export const MECHANICS_RULES = `역학 규칙:
 
 자막 규칙:
 6. 브리핑과 단계는 메인 영상 자막(transcript)에 실제로 나오는 동작·그립·순서만 따릅니다. 참고 영상 자막은 보충 설명에만 쓰고, 메인 영상의 순서를 참고 영상으로 바꾸지 않습니다.
-7. 시간은 자막 줄 앞의 [분:초] 중에서만 고릅니다. 단계 제목 앞에 그 동작을 설명하기 시작하는 자막 시간을 적습니다. 자막에 없는 시간은 쓰지 않습니다.
+7. 단계별 실행 가이드(action_guide.steps) 본문과 제목에는 (0:06–0:21) 같은 인라인 타임스탬프 나열을 쓰지 않습니다. 꼭 영상을 보면 이해가 쉬워지는 단계에만 video_cue: { time: 'M:SS', label: '이 장면에서 볼 포인트' }를 단계당 최대 1개 둡니다. 시간은 반드시 자막 줄 앞의 [분:초] 중에서만 고릅니다.
 8. 자막이 "(메인 영상 자막 없음...)"이면 시간을 쓰지 말고 "대략"이라고 적습니다.
 10. 영상은 제목이 아니라 자막·설명에 이번 주 디테일(부제목, 그립, 각도, 체중, 상대 반응, 마무리)이 실제로 나올 때만 근거로 씁니다. 초안과 심사는 그 자막에 나온 디테일만 인용합니다. 원리 영상 카드는 그 원리가 자막에 나오는 장면에서 시작하고, 자막이 없는 영상은 제목을 믿지 말고 검토 대상으로 둡니다.
 9. 자막은 영어 자동자막이거나 받아쓰기라서 오타가 있을 수 있습니다. 뜻이 분명한 기술 용어로 읽되, 자막에 없는 동작을 추가하지 않습니다.`;
@@ -83,7 +88,7 @@ export const OUTPUT_SCHEMA = {
   action_guide: {
     reference_video_title: '메인 영상 제목 (채널명)',
     start: '시작 자세와 좌우 기준',
-    steps: [{ title: '1단계 · 짧은 제목 (챕터 시간)', text: '동작 설명. 상대가 …하면 → …하세요. 흔한 실수: … 고치기: …' }],
+    steps: [{ title: '1단계 · 짧은 제목(타임스탬프 넣지 않음)', text: '무엇을 왜 하는지 코치 설명. 상대가 …하면 → …하세요. 흔한 실수: … 고치기: …', video_cue: { time: 'M:SS (선택, 꼭 필요한 단계에만 1개)', label: '이 장면을 보세요 안내 한 줄' } }],
     reactions: [{ if: '상대 반응', then: '1. … 2. … 3. …', why: '이유' }],
     most_important: ['핵심 1~2개']
   },
@@ -94,9 +99,12 @@ export const OUTPUT_SCHEMA = {
     transition_links: [{ from: '상황', to: '대응', note: '순서와 이유' }]
   },
   nogi_adaptation: {
-    summary: '노기에서 같은 원리 1~2문장',
-    grip_swaps: [{ gi: '도복 그립', nogi: '노기 컨트롤' }],
-    tips: ['노기 주의점 1~2개']
+    video: { video_id: '입력의 nogi_video.video_id (메인 영상과 달라야 함)', start: 0, title_ko: '노기 영상 한국어 제목' },
+    summary: '별도 노기 영상 자막을 바탕으로 도복과 무엇이 달라지는지 1~2문장 (적합한 노기 영상이 없으면 no_video_available: true로 솔직히 적음)',
+    grip_swaps: [{ gi: '도복 그립', nogi: '노기 대체 컨트롤(언더훅·손목·정강이·발목 등)' }],
+    reaction_changes: '노기에서 상대 반응이 어떻게 달라지는지(미끄러움, 다리 얽기 위협, 스크램블 등)',
+    stays_same: '도복과 노기에서 변하지 않는 핵심 역학 1문장',
+    tips: ['노기 적용 팁 1~2개']
   },
   mat_briefing: {
     goal: '이번 주차 단계에서 달성할 측정 가능한 결과, 숫자가 있는 한 문장 (50자 이하)',
@@ -105,6 +113,11 @@ export const OUTPUT_SCHEMA = {
     sparring_cue: '숫자가 있는 오늘 스파링 미션 1개 (65자 이하)',
     mental_picture: '핵심 장면 한 장, 순서 없이 한 줄 (50자 이하)',
     entry_note: '선택: 단계에 없는 도복·노기 차이만 한 줄 (없으면 생략, 55자 이하)',
+    mental_image: {
+      short_explains: '브리핑 쇼츠 자막을 바탕으로 이 쇼츠가 무엇을 보여 주는지 1~2문장',
+      hold_picture: '드릴과 롤링 중 머릿속에 담을 그림과 왜 그 그림이 중요한지 1~2문장',
+      watch_points: '이 쇼츠에서 눈여겨볼 신체 위치·체중 방향·상대 골반 움직임 1~2문장'
+    },
     shorts_cue: '입력의 쇼츠에서 볼 장면 한 줄 (쇼츠가 없으면 빈 문자열)',
     membership_watch_focus: '멤버십 과제 영상에서 집중해서 볼 점 한 줄'
   },
@@ -115,10 +128,31 @@ export const OUTPUT_SCHEMA = {
     recovery_tip: '회복 한 줄'
   },
   practice_program: {
-    title: '연습 프로그램 제목',
-    duration_min: 12,
-    drills: [{ title: '드릴명 · N분', detail: '시작, 동작, 마무리, 세트, 확인 기준' }],
-    sparring_mission: '측정 가능한 목표'
+    title: '주간 코치 연습 프로그램 제목',
+    duration_min: 20,
+    isolated_drills: [{
+      title: '분리 드릴 이름(영상에서 나온 핵심 디테일 1개에 집중)',
+      setup: '시작 자세와 연습 방법(단계를 반복하지 말고 필요하면 2단계처럼 번호로만 참조)',
+      reps: '세트·횟수 또는 시간',
+      resistance: '파트너 저항 단계 (예: 0% → 30% → 50%)',
+      feel_cue: '제대로 되고 있을 때 몸에서 느껴야 할 기준 한 줄',
+      source_video: { video_id: '이 디테일이 나온 영상 ID', title_ko: '영상 한국어 제목', start: 0, note: '어느 디테일인지 한 줄' }
+    }],
+    situational_sparring: {
+      start_position: '시작 포지션',
+      goal: '이번 주 스파링 목표',
+      top_win: '위쪽(공격자) 승리 조건',
+      bottom_win: '아래쪽(가드) 승리 조건',
+      rounds: '라운드 수와 시간 (예: 3분 × 4라운드)'
+    },
+    troubleshooting: [{
+      issue: '실전 롤링에서 자주 막히는 상황',
+      instructor_warning: '영상 속 강사들이 경고하는 실수',
+      top_player_habit: '잘하는 사람들이 다르게 하는 디테일',
+      counter_and_fix: '상대의 흔한 대응과 해결 방법'
+    }],
+    progression: '1~4주차 저항 상승 흐름과 내 주 게임플랜(하프가드·Z가드·SLX·X가드·클로즈드 가드) 연계',
+    self_check: '다음 단계로 넘어가도 된다는 자가 점검 기준'
   },
   ai_summary_concepts_note: 'ai_summary 안에 concepts(1~3개)와 concept_clips(주차 공용 2~3개)를 씁니다.',
   concepts_example: [{ title: '개념 제목', explanation: '왜 통하는지 설명', feel_check: '매트에서 확인 한 줄', misunderstanding: '흔한 오해 한 줄', steps: [2, 3], key_terms: ['english term'] }],
@@ -159,7 +193,7 @@ function stageLine(weekNumber) {
 }
 
 export function buildDraftMessages({ monthId, weekNumber, technique, profileNotes, input, previousWeeks, evidence }) {
-  const system = [SYSTEM_ROLE, MECHANICS_RULES, WRITING_RULES, `학습자: ${profileNotes}`].join('\n\n');
+  const system = [SYSTEM_ROLE, MECHANICS_RULES, WRITING_RULES, '전체 요구사항 체크리스트 (docs/REQUIREMENTS.md):\n' + REQUIREMENTS_MD, `학습자: ${profileNotes}`].join('\n\n');
   const user = [
     `${monthId} ${weekNumber}주차 학습 노트를 작성하세요. 이번 달 기술: ${technique?.name_ko} (${technique?.name_en}).`,
     stageLine(weekNumber),
@@ -178,7 +212,7 @@ export function buildDraftMessages({ monthId, weekNumber, technique, profileNote
 }
 
 export function buildJudgeReviseMessages({ monthId, weekNumber, draft, issues, evidence, benchmark }) {
-  const system = [SYSTEM_ROLE, MECHANICS_RULES, WRITING_RULES, RUBRIC].join('\n\n');
+  const system = [SYSTEM_ROLE, MECHANICS_RULES, WRITING_RULES, RUBRIC, '전체 요구사항 체크리스트 (docs/REQUIREMENTS.md):\n' + REQUIREMENTS_MD].join('\n\n');
   const user = [
     `${monthId} ${weekNumber}주차 초안을 심사하고, 문제가 있으면 고친 전체 주차를 돌려주세요.`,
     stageLine(weekNumber),
@@ -197,6 +231,6 @@ export function buildJudgeReviseMessages({ monthId, weekNumber, draft, issues, e
   return [{ role: 'system', content: system }, { role: 'user', content: user }];
 }
 
-export const MONTH_SKELETON_SYSTEM = `당신은 주짓수 월간 커리큘럼 설계자입니다. JSON 객체 하나만 출력합니다.
+export const MONTH_SKELETON_SYSTEM = `당신은 블루벨트 0그랄(하프가드 주력) 화중 님을 지도하는 블랙벨트 주짓수 코치이자 커리큘럼 설계자입니다. JSON 객체 하나만 출력합니다.
 한 달에 기술 하나를 고르고, 1주차 베이직 · 2주차 디테일 · 3주차 심화 · 4주차 연습 및 롤링으로 나눕니다.
 지난달 기술과 겹치지 않게 하고, 블루벨트 0그랄 수준에 맞춥니다. 한국어는 존댓말로 씁니다.`;

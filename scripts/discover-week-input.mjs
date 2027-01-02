@@ -1231,6 +1231,36 @@ async function main() {
   }
   console.error(weekNumber + '주차 개념 클립 후보 ' + conceptClipCandidates.length + '개');
 
+  // 노기(No-Gi) 전용 영상 후보: 메인 영상과 다른 별도의 노기 영상을 찾습니다.
+  let nogiVideo = null;
+  const nogiQueries = uniqueQueries([
+    coreEnglishPhrase(coreTopic) + ' no gi bjj',
+    weekFocusEn ? weekFocusEn + ' no gi bjj' : '',
+    coreEnglishPhrase(coreTopic) + ' nogi guard pass'
+  ]);
+  for (const query of nogiQueries) {
+    if (nogiVideo) break;
+    try {
+      for (const video of await searchYouTube(query)) {
+        if (!video?.video_id || video.video_id === mainVideo.video_id || video.is_membership) continue;
+        if (!/no[\s-]?gi|노기/i.test(video.title || '')) continue;
+        try {
+          const verified = await verifyYouTube(video);
+          nogiVideo = {
+            video_id: video.video_id,
+            title: verified.title,
+            channel: verified.channel,
+            url: 'https://www.youtube.com/watch?v=' + video.video_id
+          };
+          break;
+        } catch {}
+      }
+    } catch (error) {
+      console.error('노기 영상 검색 경고: ' + error.message);
+    }
+  }
+  console.error(weekNumber + '주차 노기 전용 영상: ' + (nogiVideo ? nogiVideo.video_id + ' (' + nogiVideo.title + ')' : '없음'));
+
   const sourceSites = ['grapplearts.com', 'bjjee.com', 'jiujitsutimes.com', 'bjjfanatics.com/blogs/news'];
   const sourceQueries = uniqueQueries([
     ...(weekPrimaryEn ? sourceSites.map((site) => `site:${site} ${weekFocusEn || weekPrimaryEn} bjj`) : []),
@@ -1401,6 +1431,7 @@ async function main() {
       is_primary: index === 0,
       tags
     })),
+    nogi_video: nogiVideo,
     concept_clip_candidates: conceptClipCandidates,
     principle_videos: principle.map((video, index) => {
       const member = membershipCandidates.filter((v) => v.selected_for_week)[0];

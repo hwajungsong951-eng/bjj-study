@@ -10,7 +10,7 @@
  */
 
 import { readFile } from 'node:fs/promises';
-import { validateBriefing, isCompactBriefing } from './briefing-check.mjs';
+import { validateBriefing, isCompactBriefing, validateCoachStyle, validateMentalImage, validateNogiAdaptation, validatePracticeProgram } from './briefing-check.mjs';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -271,10 +271,28 @@ function validatePublishedWeek(week, where) {
     if (!briefing || typeof briefing !== 'object' || Array.isArray(briefing)) {
       fail(where, 'mat_briefing은 객체여야 합니다.');
     } else {
+      const reqFlags = week.caption_review?.requirement_failures || {};
+      const reportCheck = (scope, result) => {
+        for (const issue of result.issues) {
+          const m = String(issue).match(/^\[(R\d{2})\]/);
+          const flagged = Boolean(week.caption_review?.briefing_validation?.ok === false || (m && Array.isArray(reqFlags[m[1]]) && reqFlags[m[1]].length));
+          (flagged ? warn : fail)(scope, issue);
+        }
+      };
       if (isCompactBriefing(briefing) || week.caption_review?.briefing_validation) {
-        const result = validateBriefing(week);
-        const flagged = week.caption_review?.briefing_validation?.ok === false;
-        for (const issue of result.issues) (flagged ? warn : fail)(where + '.mat_briefing', issue);
+        reportCheck(where + '.mat_briefing', validateBriefing(week));
+      }
+      if (briefing.mental_image) {
+        reportCheck(where + '.mat_briefing.mental_image', validateMentalImage(week, ROOT));
+      }
+      if (week.nogi_adaptation?.video || week.nogi_adaptation?.no_video_available) {
+        reportCheck(where + '.nogi_adaptation', validateNogiAdaptation(week, ROOT));
+      }
+      if (week.practice_program?.isolated_drills) {
+        reportCheck(where + '.practice_program', validatePracticeProgram(week));
+      }
+      if ((week.action_guide?.steps || []).some((s) => s?.video_cue)) {
+        reportCheck(where + '.action_guide', validateCoachStyle(week));
       }
       ['goal', 'body_cue', 'avoid_mistake', 'entry_note', 'mental_picture', 'entry_gi', 'entry_nogi', 'key_detail', 'sparring_cue'].forEach((key) => {
         if (briefing[key] !== undefined && (typeof briefing[key] !== 'string' || !briefing[key].trim())) {

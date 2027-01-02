@@ -1,0 +1,370 @@
+{
+  "month_id": "2027-01",
+  "week_number": 1,
+  "label": "1주차 · 베이직",
+  "date_range": "01.01 – 01.07",
+  "subtopic": "레그 드래그 패스 전체 흐름과 다리 겹침 원리",
+  "tags": [
+    "레그 드래그",
+    "가드패스",
+    "오픈가드",
+    "다리겹침",
+    "사이드컨트롤",
+    "Gi/No-Gi"
+  ],
+  "briefing_shorts": [
+    {
+      "video_id": "r8iDo4-pNW8",
+      "title": "BJJ Guard Passing: Leg Drag System",
+      "title_ko": "가드 패스: 레그 드래그 시스템 (TRITAC)",
+      "channel": "TRITAC Martial Arts",
+      "url": "https://www.youtube.com/shorts/r8iDo4-pNW8",
+      "duration": "1:00",
+      "is_membership": false,
+      "cue": "자막에서는 상대를 바닥에 고정(스테이플)하고, 다리를 몸 한쪽으로 모은 뒤 낮게 붙어 누르는 흐름을 설명합니다. 메인 영상의 다리 모으기와 비교해 보세요."
+    }
+  ],
+  "membership_candidates": [
+    {
+      "video_id": "jFqH1GF4E2s",
+      "title": "[기초반수업#271] 레그드래그 패스 기본원리 및 세팅",
+      "channel": "김관장박사장",
+      "url": "https://www.youtube.com/watch?v=jFqH1GF4E2s",
+      "is_membership": true,
+      "exact_match": true,
+      "watch_focus": "앉은 상대의 등을 바닥에 눕히는 방법, 바깥쪽이나 안쪽으로 무릎을 끼워 상대 두 다리를 한쪽에 모으는 방법, 뒤꿈치에 체중을 싣는 발 위치를 집중해서 보세요. 마무리에서는 팔을 상대 머리 쪽으로 넣고 체중을 뒤로 싣는 모습과 비교해 보세요.",
+      "selected_for_week": true
+    }
+  ],
+  "nogi_video": {
+    "video_id": "xVIuZaJTb1o",
+    "title": "Best Leg Drag Techniques for No Gi Guard Passing with Brian Glick",
+    "channel": "Bernardo Faria BJJ Fanatics",
+    "url": "https://www.youtube.com/watch?v=xVIuZaJTb1o"
+  },
+  "concept_clip_candidates": [
+    {
+      "video_id": "3eWaraRRoH0",
+      "title": "Leg Drag Concepts And A Very Simple Way To Stop The Pass",
+      "channel": "Digitsu",
+      "url": "https://www.youtube.com/watch?v=3eWaraRRoH0",
+      "is_short": false
+    },
+    {
+      "video_id": "GCWfLiI51ds",
+      "title": "Understanding Guard Passing: Concepts & Heuristics (Lachlan Giles)",
+      "channel": "Absolute MMA St Kilda - Melbourne",
+      "url": "https://www.youtube.com/watch?v=GCWfLiI51ds",
+      "is_short": false
+    },
+    {
+      "video_id": "NIWhHwjC3DI",
+      "title": "Leg Drag Guard Pass Fundamentals",
+      "channel": "TRITAC Martial Arts",
+      "url": "https://www.youtube.com/watch?v=NIWhHwjC3DI",
+      "is_short": false
+    }
+  ],
+  "videos": [
+    {
+      "id": "yt-2027-01-w1-1",
+      "role": "main",
+      "is_primary": true,
+      "video_id": "NIWhHwjC3DI",
+      "title": "Leg Drag Guard Pass Fundamentals",
+      "title_ko": "레그 드래그 가드 패스 기본기 (TRITAC Martial Arts)",
+      "channel": "TRITAC Martial Arts",
+      "language": "영어",
+      "duration": "3:12",
+      "url": "https://www.youtube.com/watch?v=NIWhHwjC3DI",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "도입: 앉은 가드와 레그 드래그"
+        },
+        {
+          "time": "0:40",
+          "label": "상대 등을 바닥에 눕히기"
+        },
+        {
+          "time": "0:56",
+          "label": "레그 드래그 위치 만들기"
+        },
+        {
+          "time": "1:27",
+          "label": "안쪽으로 무릎 끼우기"
+        },
+        {
+          "time": "1:45",
+          "label": "발로 바닥 고정하고 체중 싣기"
+        },
+        {
+          "time": "2:10",
+          "label": "발을 잡고 그쪽으로 넘어가기"
+        },
+        {
+          "time": "2:25",
+          "label": "레그 드래그 마무리"
+        }
+      ],
+      "reason": "이번 주차의 기준이 되는 영상으로, 상대를 평평하게 눕히는 도입부터 바깥·안쪽 두 가지 무릎 끼우기, 뒤꿈치로 발 고정하기, 상대 발을 잡아 옆으로 넘기고 같은 쪽으로 몸을 넘겨 마무리하는 전체 흐름을 앞부분 약 2분 30초에 보여 줍니다. 레그 드래그 위치(무릎 하나 안쪽, 상대 두 다리 한쪽, 내 발 바깥)를 처음 익히기에 적합합니다.",
+      "tags": [
+        "메인영상",
+        "전체흐름",
+        "오픈가드",
+        "사이드마무리"
+      ]
+    },
+    {
+      "id": "yt-2027-01-w1-2",
+      "role": "reference",
+      "is_primary": false,
+      "reference_note": "메인 영상의 기본 흐름을 오픈 가드 탑에서 두 손 다리 컨트롤, 다리 넘기기, 무릎선 통과, 사이드 컨트롤 순서로 다시 확인합니다.",
+      "video_id": "NLh9xOhWAN4",
+      "title": "Open guard top - Leg drag pass",
+      "title_ko": "[참고] 오픈 가드 탑에서 하는 레그 드래그 패스 (Gracie Jiu-Jitsu Singapore)",
+      "channel": "Gracie Jiu-Jitsu Singapore",
+      "language": "영어",
+      "duration": "6:09",
+      "url": "https://www.youtube.com/watch?v=NLh9xOhWAN4",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "레그 드래그 소개"
+        },
+        {
+          "time": "1:17",
+          "label": "레그 드래그 실행"
+        },
+        {
+          "time": "2:43",
+          "label": "밀착 유지하기"
+        },
+        {
+          "time": "4:21",
+          "label": "패스 마무리하기"
+        }
+      ],
+      "reason": "상대 다리를 몸 건너편으로 넘기고, 반대쪽 다리를 막은 뒤 거리를 좁혀 사이드 컨트롤로 가는 기본 원리를 챕터 순서대로 보여 줍니다. 팔 힘만으로 끌지 말고 엉덩이와 발을 함께 쓰라는 설명이 메인 영상의 다리 겹침과 이어집니다.",
+      "tags": [
+        "참고영상",
+        "오픈가드",
+        "레그드래그"
+      ]
+    },
+    {
+      "id": "yt-2027-01-w1-3",
+      "role": "reference",
+      "is_primary": false,
+      "reference_note": "MMA 관점에서 레그 드래그 후 니 슬라이스로 이어가는 전환과 발목 공격 옵션을 보여줍니다.",
+      "video_id": "FUqgMZ344XA",
+      "title": "Leg Drag Pass - Open Guard Passes - LegDrag BJJ Grappling for MMA",
+      "title_ko": "오픈 가드 패스에서 레그 드래그와 무릎 통과 (Peter Mettler Martial Arts)",
+      "channel": "Peter Mettler Martial Arts",
+      "language": "영어",
+      "duration": "5:47",
+      "url": "https://www.youtube.com/watch?v=FUqgMZ344XA",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "패스 소개"
+        },
+        {
+          "time": "0:51",
+          "label": "레그 드래그 실행"
+        },
+        {
+          "time": "1:34",
+          "label": "무릎 통과"
+        },
+        {
+          "time": "2:18",
+          "label": "다리 공격과 변형"
+        },
+        {
+          "time": "4:09",
+          "label": "풋워크와 마무리 팁"
+        }
+      ],
+      "reason": "메인 영상에서 다룬 기본 경로 이후 상대가 반응할 때 선택할 수 있는 무릎 슬라이스 전환과 발목 공격 변형을 확인하기 좋습니다. 패스가 막혔을 때의 대응 아이디어를 얻으세요.",
+      "tags": [
+        "니슬라이스전환",
+        "발목공격",
+        "오픈가드",
+        "MMA관점"
+      ]
+    },
+    {
+      "id": "yt-2027-01-w1-4",
+      "role": "reference",
+      "is_primary": false,
+      "reference_note": "브라이언 글릭이 노기에서 각도를 바꾸고 캠핑 컨셉으로 압박을 유지하는 노기 레그 드래그 변형을 설명합니다.",
+      "video_id": "xVIuZaJTb1o",
+      "title": "Best Leg Drag Techniques for No Gi Guard Passing with Brian Glick",
+      "title_ko": "노기 가드 패스를 위한 최고의 레그 드래그 기술 (Bernardo Faria BJJ Fanatics)",
+      "channel": "Bernardo Faria BJJ Fanatics",
+      "language": "영어",
+      "duration": "12:23",
+      "url": "https://www.youtube.com/watch?v=xVIuZaJTb1o",
+      "timestamps": [
+        {
+          "time": "0:00",
+          "label": "노기 레그 드래그의 어려움"
+        },
+        {
+          "time": "4:04",
+          "label": "노기 가드 패스 문제점"
+        },
+        {
+          "time": "5:44",
+          "label": "패스 각도 바꾸기"
+        },
+        {
+          "time": "7:06",
+          "label": "캠핑 컨셉"
+        },
+        {
+          "time": "10:49",
+          "label": "핵심 방어 원칙 마무리"
+        }
+      ],
+      "reason": "노기 훈련을 병행하는 학습자에게 꼭 필요한 영상입니다. 발목 그립이 미끄러지는 상황에서 각도를 바꾸고 체중을 싣는 방법과 캠핑 컨셉을 배워보세요.",
+      "tags": [
+        "노기",
+        "캠핑컨셉",
+        "각도조절",
+        "그립유지"
+      ]
+    }
+  ],
+  "principle_videos": [
+    {
+      "id": "principle-2027-01-w1-1",
+      "video_id": "NIWhHwjC3DI",
+      "title": "Leg Drag Guard Pass Fundamentals",
+      "title_ko": "레그 드래그 가드 패스 기본기 (TRITAC Martial Arts)",
+      "channel": "TRITAC Martial Arts",
+      "url": "https://www.youtube.com/watch?v=NIWhHwjC3DI",
+      "start": 6,
+      "tags": [
+        "레그 드래그",
+        "가드패스",
+        "오픈가드",
+        "다리겹침",
+        "사이드컨트롤",
+        "Gi/No-Gi"
+      ],
+      "shows_ko": "앉은 상대 앞에서 서 있지 않고 손싸움하며 상대 높이로 몸을 낮춘 뒤, 발을 당기고 어깨를 막고 머리를 밀어 상대 등을 바닥에 눕히는 장면입니다."
+    },
+    {
+      "id": "principle-2027-01-w1-2",
+      "video_id": "NIWhHwjC3DI",
+      "title": "Leg Drag Guard Pass Fundamentals",
+      "title_ko": "레그 드래그 가드 패스 기본기 (TRITAC Martial Arts)",
+      "channel": "TRITAC Martial Arts",
+      "url": "https://www.youtube.com/watch?v=NIWhHwjC3DI",
+      "start": 43,
+      "tags": [
+        "레그 드래그",
+        "가드패스",
+        "오픈가드",
+        "다리겹침",
+        "사이드컨트롤",
+        "Gi/No-Gi"
+      ],
+      "shows_ko": "바깥쪽 길이 열리면 바깥으로 끼워 들어가고, 무릎은 안쪽, 상대 두 다리는 내 몸 한쪽, 내 발은 바깥에 두는 레그 드래그 위치를 보여 줍니다. 1:08부터 안쪽 길을 쓰는 두 번째 방법이 이어집니다."
+    },
+    {
+      "id": "principle-2027-01-w1-3",
+      "video_id": "NIWhHwjC3DI",
+      "title": "Leg Drag Guard Pass Fundamentals",
+      "title_ko": "레그 드래그 가드 패스 기본기 (TRITAC Martial Arts)",
+      "channel": "TRITAC Martial Arts",
+      "url": "https://www.youtube.com/watch?v=NIWhHwjC3DI",
+      "start": 94,
+      "tags": [
+        "레그 드래그",
+        "가드패스",
+        "오픈가드",
+        "다리겹침",
+        "사이드컨트롤",
+        "Gi/No-Gi"
+      ],
+      "shows_ko": "상대가 발로 다시 움직이지 못하게, 뒤꿈치에 체중을 싣고 발을 바닥에 고정하라고 설명하는 장면입니다."
+    },
+    {
+      "id": "principle-2027-01-w1-4",
+      "video_id": "NIWhHwjC3DI",
+      "title": "Leg Drag Guard Pass Fundamentals",
+      "title_ko": "레그 드래그 가드 패스 기본기 (TRITAC Martial Arts)",
+      "channel": "TRITAC Martial Arts",
+      "url": "https://www.youtube.com/watch?v=NIWhHwjC3DI",
+      "start": 120,
+      "tags": [
+        "레그 드래그",
+        "가드패스",
+        "오픈가드",
+        "다리겹침",
+        "사이드컨트롤",
+        "Gi/No-Gi"
+      ],
+      "shows_ko": "상대 발을 잡아 옆으로 넘기고 같은 쪽으로 몸을 넘겨 레그 드래그로 돌아간 뒤, 2:25부터 팔을 상대 머리 쪽으로 넣고 체중을 뒤로 싣는 마무리를 보여 줍니다."
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-2027-01-w1-1",
+      "source": "BJJ Fanatics",
+      "source_type": "blog",
+      "title": "Using The Leg Drag To Defeat The De La Riva Guard",
+      "title_ko": "레그 드래그로 데 라 리바 가드를 무너뜨리는 방법",
+      "author": "작성자 미상",
+      "language": "영어",
+      "published": "2017-02-06",
+      "original_url": "https://bjjfanatics.com/blogs/news/using-the-leg-drag-to-defeat-the-de-la-riva-guard",
+      "original_excerpt": "The first few things you need to do is basic DLR guard defense. Use your right hand to control the pant leg of the foot that is on your hip. Lower your base by squatting down, leveling out your weight. And last but not least, turn your leg outwards to stop the power of the DLR hook.",
+      "tags": [
+        "DLR가드대응",
+        "발목그립",
+        "백테이크",
+        "압박패스"
+      ]
+    },
+    {
+      "id": "src-2027-01-w1-2",
+      "source": "BJJ Fanatics",
+      "source_type": "blog",
+      "title": "Connecting the Stack Pass to the Leg Drag",
+      "title_ko": "스택 패스에서 레그 드래그로 연결하는 방법",
+      "author": "작성자 미상",
+      "language": "영어",
+      "published": "2018-12-19",
+      "original_url": "https://bjjfanatics.com/blogs/news/connecting-the-stack-pass-to-the-leg-drag",
+      "original_excerpt": "The stack pass is one of the most dominant ways to pass the guard in Brazilian Jiu Jitsu. The pass works because it provides extensive control of the hips that is not seen at the same level with other guard passes.",
+      "tags": [
+        "스택패스전환",
+        "힙컨트롤",
+        "터틀대응",
+        "레그드래그연계"
+      ]
+    },
+    {
+      "id": "src-2027-01-w1-3",
+      "source": "BJJ Fanatics",
+      "source_type": "blog",
+      "title": "Leg Drag Counter with IBJJF Legal Foot Lock Finish",
+      "title_ko": "레그 드래그 카운터와 IBJJF 합법 풋락 마무리",
+      "author": "작성자 미상",
+      "language": "영어",
+      "published": "2018-10-30",
+      "original_url": "https://bjjfanatics.com/blogs/news/leg-drag-counter-with-ibjjf-legal-foot-lock-finish",
+      "original_excerpt": "Once our legs are smashed together and the passer has achieved position, it may be too late to start thinking about reestablishing your guard, or mounting any counter offensive for that matter.",
+      "tags": [
+        "레그드래그카운터",
+        "풋락피니시",
+        "가드재생",
+        "예방적방어"
+      ]
+    }
+  ]
+}

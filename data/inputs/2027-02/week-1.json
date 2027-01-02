@@ -1,0 +1,354 @@
+{
+  "month_id": "2027-02",
+  "week_number": 1,
+  "label": "1주차 · 베이직",
+  "date_range": "02.01 – 02.07",
+  "subtopic": "1주차 · 베이직 — 가슴을 허벅지 바깥에 붙이고 다리를 접어, 다리 뒤로 지나가 사이드 컨트롤",
+  "tags": [
+    "가드 패스",
+    "스매쉬 패스",
+    "압박 패싱",
+    "사이드 컨트롤",
+    "Gi·No-Gi"
+  ],
+  "briefing_shorts": [
+    {
+      "video_id": "bduedHI6FPQ",
+      "title": "The smash pass that CRUSHES half guard 🥋 #shorts",
+      "channel": "Kanglog BJJ",
+      "url": "https://www.youtube.com/shorts/bduedHI6FPQ",
+      "is_short": true,
+      "is_membership": false
+    }
+  ],
+  "membership_candidates": [
+    {
+      "video_id": "jkEzWq32TTQ",
+      "title": "[고급반수업#77] 황명세 세미나 내용 스매쉬패스 1",
+      "channel": "김관장박사장",
+      "url": "https://www.youtube.com/watch?v=jkEzWq32TTQ",
+      "is_membership": true,
+      "exact_match": true,
+      "watch_focus": "스매쉬 패스에서 가슴을 상대 다리 쪽에 붙이는 위치, 다리를 접은 뒤 고정하는 방법, 사이드 컨트롤로 끝나는 순서를 메인 영상과 비교하며 보세요.",
+      "selected_for_week": true
+    }
+  ],
+  "nogi_video": {
+    "video_id": "1OemhSRwJ60",
+    "title": "Crush your opponents with the heaviest pass in no-gi jiu-jitsu: The Sidesmash",
+    "channel": "Keenan Cornelius",
+    "url": "https://www.youtube.com/watch?v=1OemhSRwJ60"
+  },
+  "concept_clip_candidates": [
+    {
+      "video_id": "HnAxQkRKP80",
+      "title": "Teaching How To Smash Pass in BJJ & Use Less Energy (Great for Older Grapplers)",
+      "channel": "Chewjitsu",
+      "url": "https://www.youtube.com/watch?v=HnAxQkRKP80",
+      "is_short": false
+    },
+    {
+      "video_id": "eFWoTyqClas",
+      "title": "LEARN the SMASH PASS in 2 Minutes!!",
+      "channel": "玉木強 / YOSHI JIU-JITSU TECH",
+      "url": "https://www.youtube.com/watch?v=eFWoTyqClas",
+      "is_short": false
+    },
+    {
+      "video_id": "KK7tfu5AIFA",
+      "title": "Smash Pass",
+      "channel": "Absolute MMA St Kilda - Melbourne",
+      "url": "https://www.youtube.com/watch?v=KK7tfu5AIFA",
+      "is_short": false
+    }
+  ],
+  "videos": [
+    {
+      "id": "yt-2027-02-w1-1",
+      "role": "main",
+      "is_primary": true,
+      "video_id": "KK7tfu5AIFA",
+      "title": "Smash Pass",
+      "title_ko": "스매쉬 패스 (라클란 자일스)",
+      "channel": "Absolute MMA St Kilda - Melbourne",
+      "language": "영어",
+      "duration": "11:24",
+      "url": "https://www.youtube.com/watch?v=KK7tfu5AIFA",
+      "timestamps": [
+        {
+          "time": "0:03",
+          "label": "가슴을 상대 허벅지 바깥에 붙이기"
+        },
+        {
+          "time": "0:25",
+          "label": "구스넥 그립으로 다리 잡기"
+        },
+        {
+          "time": "0:50",
+          "label": "다리로 상대를 기울이고 체중 떨어뜨리기"
+        },
+        {
+          "time": "1:32",
+          "label": "골반에 붙어 고정하기"
+        },
+        {
+          "time": "2:16",
+          "label": "상대 두 다리를 내 두 다리 사이에 가두기"
+        },
+        {
+          "time": "3:08",
+          "label": "다리 뒤로 지나가 옆으로 패스하기"
+        },
+        {
+          "time": "3:32",
+          "label": "윈드실드 와이퍼로 훅 막기"
+        },
+        {
+          "time": "5:00",
+          "label": "상대 팔꿈치를 잡아 일어나기 막기"
+        },
+        {
+          "time": "5:46",
+          "label": "뒤로 지나가 사이드 컨트롤로 마무리"
+        },
+        {
+          "time": "6:09",
+          "label": "다른 방법: 앞쪽으로 지나가 마운트"
+        }
+      ],
+      "reason": "이번 주 기준 영상입니다. 라클란 자일스가 가슴을 허벅지 바깥에 붙이는 위치, 다리를 접은 뒤 골반에 붙는 방법, 두 다리를 가두는 이유, 윈드실드 와이퍼와 팔꿈치 고정 후 다리 뒤로 지나가 옆으로 마무리하는 순서를 차례로 설명합니다. 스매쉬 패스의 전체 흐름을 처음 익히는 1주차 베이직에 맞습니다.",
+      "tags": [
+        "메인영상",
+        "전체흐름",
+        "스매쉬 패스",
+        "사이드마무리"
+      ]
+    },
+    {
+      "id": "yt-2027-02-w1-2",
+      "role": "reference",
+      "is_primary": false,
+      "reference_note": "참고 영상 — 다리를 잡은 뒤 바로 상체로 가지 말고 무릎과 골반을 먼저 컨트롤해야 한다는 점을 설명합니다.",
+      "video_id": "Th0aZj_Nheg",
+      "title": "주짓수과외영상,가드패스디테일,스매쉬패스꿀팁",
+      "title_ko": "주짓수 과외 영상 — 가드 패스 디테일과 스매쉬 패스 꿀팁",
+      "channel": "김관장박사장",
+      "language": "한국어",
+      "duration": "18:10",
+      "url": "https://www.youtube.com/watch?v=Th0aZj_Nheg",
+      "timestamps": [
+        {
+          "time": "1:53",
+          "label": "다리 컨트롤 뒤 바로 상체로 가지 않기"
+        },
+        {
+          "time": "3:19",
+          "label": "들어갈 때 골반 컨트롤하기"
+        }
+      ],
+      "reason": "김관장박사장의 공개 영상입니다. 스매쉬 패스에서 다리를 잡은 뒤 골반을 고정하지 않으면 상대가 다시 회복한다는 점을 보여 주어, 메인 영상의 골반 컨트롤과 이어서 보기 좋습니다.",
+      "tags": [
+        "가드 패스",
+        "스매쉬 패스",
+        "압박 패싱",
+        "사이드 컨트롤",
+        "Gi·No-Gi"
+      ]
+    },
+    {
+      "id": "yt-2027-02-w1-3",
+      "role": "reference",
+      "is_primary": false,
+      "reference_note": "참고 영상 — 무릎을 잡고 가슴을 무릎 바깥으로 옮긴 뒤 체중을 떨어뜨리고, 언더훅으로 가슴을 붙이는 단계별 흐름을 보여 줍니다.",
+      "video_id": "JW27TSyJ290",
+      "title": "Smash Pass — Step by Step | BJJ Fundamentals Course S3E3",
+      "title_ko": "스매쉬 패스 단계별 설명 — 기초 과정",
+      "channel": "Nakama BJJ",
+      "language": "영어",
+      "duration": "4:46",
+      "url": "https://www.youtube.com/watch?v=JW27TSyJ290",
+      "timestamps": [
+        {
+          "time": "0:22",
+          "label": "무릎을 잡고 가슴을 무릎 바깥으로 옮기기"
+        },
+        {
+          "time": "0:42",
+          "label": "언더훅과 머리 쪽 그립으로 가슴 붙이기"
+        },
+        {
+          "time": "1:23",
+          "label": "다리 뒤로 발을 넘겨 사이드 컨트롤"
+        }
+      ],
+      "reason": "스매쉬 패스를 단계별로 나누어 보여 주는 기초 영상입니다. 가슴을 상대 다리 바깥에 두고 체중을 떨어뜨리는 장면이 메인 영상의 1~2단계와 같아서 순서를 다시 확인하기 좋습니다.",
+      "tags": [
+        "가드 패스",
+        "스매쉬 패스",
+        "압박 패싱",
+        "사이드 컨트롤",
+        "Gi·No-Gi"
+      ]
+    },
+    {
+      "id": "yt-2027-02-w1-4",
+      "role": "reference",
+      "is_primary": false,
+      "reference_note": "참고 영상 — 상대가 나를 밀어낼 때 상체로 다리를 누르고, 윈드실드 와이퍼로 다리를 빼낸 뒤 반대쪽으로 도는 흐름을 짧게 보여 줍니다.",
+      "video_id": "eFWoTyqClas",
+      "title": "LEARN the SMASH PASS in 2 Minutes!!",
+      "title_ko": "2분 만에 배우는 스매쉬 패스",
+      "channel": "玉木強 / YOSHI JIU-JITSU TECH",
+      "language": "영어",
+      "duration": "2:55",
+      "url": "https://www.youtube.com/watch?v=eFWoTyqClas",
+      "timestamps": [
+        {
+          "time": "1:06",
+          "label": "상대가 밀어낼 때 상체로 다리 누르기"
+        },
+        {
+          "time": "1:31",
+          "label": "윈드실드 와이퍼로 다리 빼내기"
+        }
+      ],
+      "reason": "3분 안에 스매쉬 패스의 누르기와 다리 빼내기를 보여 줍니다. 메인 영상의 윈드실드 와이퍼 동작을 다른 각도에서 짧게 복습할 때 좋습니다.",
+      "tags": [
+        "가드 패스",
+        "스매쉬 패스",
+        "압박 패싱",
+        "사이드 컨트롤",
+        "Gi·No-Gi"
+      ]
+    }
+  ],
+  "principle_videos": [
+    {
+      "id": "principle-2027-02-w1-1",
+      "video_id": "JW27TSyJ290",
+      "title": "Smash Pass — Step by Step | BJJ Fundamentals Course S3E3",
+      "title_ko": "스매쉬 패스 단계별 설명 — 기초 과정",
+      "channel": "Nakama BJJ",
+      "url": "https://www.youtube.com/watch?v=JW27TSyJ290",
+      "start": 22,
+      "tags": [
+        "가드 패스",
+        "헤드쿼터",
+        "스매쉬 패스",
+        "사이드 컨트롤",
+        "Gi·No-Gi"
+      ],
+      "shows_ko": "가슴을 상대 무릎 바깥쪽에 붙이고, 무릎을 상대 허벅지 뒤로 밀어 넣으며 체중을 싣는 장면입니다."
+    },
+    {
+      "id": "principle-2027-02-w1-2",
+      "video_id": "Th0aZj_Nheg",
+      "title": "주짓수과외영상,가드패스디테일,스매쉬패스꿀팁",
+      "title_ko": "주짓수 과외 영상 — 가드 패스 디테일과 스매쉬 패스 꿀팁",
+      "channel": "김관장박사장",
+      "url": "https://www.youtube.com/watch?v=Th0aZj_Nheg",
+      "start": 199,
+      "tags": [
+        "가드 패스",
+        "헤드쿼터",
+        "스매쉬 패스",
+        "사이드 컨트롤",
+        "Gi·No-Gi"
+      ],
+      "shows_ko": "무릎을 잡은 뒤에는 반드시 골반을 컨트롤해야 하고, 골반을 놓으면 상대가 회복한다고 설명하는 장면입니다."
+    },
+    {
+      "id": "principle-2027-02-w1-3",
+      "video_id": "KK7tfu5AIFA",
+      "title": "Smash Pass",
+      "title_ko": "스매쉬 패스 (라클란 자일스)",
+      "channel": "Absolute MMA St Kilda - Melbourne",
+      "url": "https://www.youtube.com/watch?v=KK7tfu5AIFA",
+      "start": 136,
+      "tags": [
+        "가드 패스",
+        "헤드쿼터",
+        "스매쉬 패스",
+        "사이드 컨트롤",
+        "Gi·No-Gi"
+      ],
+      "shows_ko": "상대 두 다리가 모두 내 두 다리 사이에 있어야 하고, 한쪽만 덮으면 상대가 돌아온다고 설명하는 장면입니다."
+    },
+    {
+      "id": "principle-2027-02-w1-4",
+      "video_id": "KK7tfu5AIFA",
+      "title": "Smash Pass",
+      "title_ko": "스매쉬 패스 (라클란 자일스)",
+      "channel": "Absolute MMA St Kilda - Melbourne",
+      "url": "https://www.youtube.com/watch?v=KK7tfu5AIFA",
+      "start": 212,
+      "tags": [
+        "가드 패스",
+        "헤드쿼터",
+        "스매쉬 패스",
+        "사이드 컨트롤",
+        "Gi·No-Gi"
+      ],
+      "shows_ko": "다리 뒤로 지나가기 전에 윈드실드 와이퍼로 훅을 막고, 5:46부터 상대 팔꿈치를 몸에 붙여 일어나지 못하게 한 뒤 사이드 컨트롤로 가는 장면입니다."
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-2027-02-w1-1",
+      "source": "BJJ Fanatics",
+      "source_type": "blog",
+      "title": "Punish Your Opponent's Guard With The Smash Pass",
+      "title_ko": "스매쉬 패스로 상대의 가드를 혼내 주세요",
+      "author": "작성자 미상",
+      "language": "영어",
+      "published": "2018-11-28",
+      "original_url": "https://bjjfanatics.com/blogs/news/punish-your-opponents-guard-with-the-smash-pass",
+      "original_excerpt": "The 5 Benefits of Smashing and Passing ... With the simple use of pressure and weight one can strategically smash and pass their way to dominate their opponent ... A good way to apply smash passing is by passing with your knees to get into a more secure and controlling single or double under hook. Once you have got that under hook, it is guard smashing time.",
+      "tags": [
+        "가드 패스",
+        "헤드쿼터",
+        "스매쉬 패스",
+        "사이드 컨트롤",
+        "Gi·No-Gi"
+      ]
+    },
+    {
+      "id": "src-2027-02-w1-2",
+      "source": "BJJ Eastern Europe",
+      "source_type": "blog",
+      "title": "What Is The Best Smash Pass In BJJ?",
+      "title_ko": "주짓수에서 가장 좋은 스매쉬 패스는 무엇일까?",
+      "author": "Evolve MMA",
+      "language": "영어",
+      "published": "",
+      "original_url": "https://www.bjjee.com/articles/what-is-the-best-smash-pass-in-bjj/",
+      "original_excerpt": "The smash pass is a technique where you force your opponent's legs to stack on top of the other as they lay on their side. ... The key detail here is not to rely too much on your arms to push the legs to the side.",
+      "tags": [
+        "가드 패스",
+        "헤드쿼터",
+        "스매쉬 패스",
+        "사이드 컨트롤",
+        "Gi·No-Gi"
+      ]
+    },
+    {
+      "id": "src-2027-02-w1-3",
+      "source": "BJJ Fanatics",
+      "source_type": "blog",
+      "title": "Benefits of Smash Passing",
+      "title_ko": "스매쉬 패싱의 장점",
+      "author": "작성자 미상",
+      "language": "영어",
+      "published": "2017-05-18",
+      "original_url": "https://bjjfanatics.com/blogs/news/benefits-of-smash-passing",
+      "original_excerpt": "Smash passing is the strategical implementation of pressure and weight to pass the guard. To smash someone, you need to maximize your weight distribution and make yourself heavy. ... people assume you need to be bigger to smash pass. This is untrue, anybody at any weight can smash pass.",
+      "tags": [
+        "가드 패스",
+        "헤드쿼터",
+        "스매쉬 패스",
+        "사이드 컨트롤",
+        "Gi·No-Gi"
+      ]
+    }
+  ]
+}

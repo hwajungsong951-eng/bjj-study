@@ -13,83 +13,11 @@
   ],
   "briefing_shorts": [
     {
-      "video_id": "HTGHa8R1vG8",
-      "title": "버터플라이 가드를 스매쉬로 죽이며 반대로 패스 #주짓수 #jiujitsu #bjj",
-      "channel": "갱스오브신촌",
-      "url": "https://www.youtube.com/shorts/HTGHa8R1vG8",
-      "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
-      "is_membership": false
-    },
-    {
-      "video_id": "T2cH55OM5pI",
-      "title": "스매쉬 패스 #Smashpass #주짓수 #화서주짓수 #수원주짓수 #agapbjj #bjj #jiujitsu #친근한주짓쌤",
-      "channel": "친근한 주짓쌤",
-      "url": "https://www.youtube.com/shorts/T2cH55OM5pI",
-      "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
-      "is_membership": false
-    },
-    {
-      "video_id": "r89K4CxFhhA",
-      "title": "Smash Pass: Hips HIGH 🥋 #shorts",
-      "channel": "Kanglog BJJ",
-      "url": "https://www.youtube.com/shorts/r89K4CxFhhA",
-      "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
-      "is_membership": false
-    },
-    {
-      "video_id": "VJv3GCAGPWQ",
-      "title": "[달인콕tv]초등학생 선수의 점프 스매쉬 #shorts",
-      "channel": "달인콕TV",
-      "url": "https://www.youtube.com/shorts/VJv3GCAGPWQ",
-      "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
-      "is_membership": false
-    },
-    {
-      "video_id": "m9ic_XroRqU",
-      "title": "장지수 : 스매쉬선수 늘화이팅 #smash",
-      "channel": "금재집",
-      "url": "https://www.youtube.com/shorts/m9ic_XroRqU",
-      "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
-      "is_membership": false
-    },
-    {
-      "video_id": "vxhcoZBTeMg",
-      "title": "#shorts 귀가 시원해지는 불꽃 스매쉬🔥",
-      "channel": "달인콕TV",
-      "url": "https://www.youtube.com/shorts/vxhcoZBTeMg",
-      "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
-      "is_membership": false
-    },
-    {
-      "video_id": "fdpgSKA5y6Y",
-      "title": "각도 스매쉬📐#badminton #badmintonlovers #쇼츠 #트레이닝복 #sports #요넥스 #배드민턴 #스매시 #smash #attack #power #yonex",
-      "channel": "마다빅맨 MADABIGMAN",
-      "url": "https://www.youtube.com/shorts/fdpgSKA5y6Y",
-      "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
-      "is_membership": false
-    },
-    {
-      "video_id": "bduedHI6FPQ",
-      "title": "The smash pass that CRUSHES half guard 🥋 #shorts",
-      "channel": "Kanglog BJJ",
-      "url": "https://www.youtube.com/shorts/bduedHI6FPQ",
-      "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
+      "video_id": "cEIdsMDEdKw",
+      "title": "KNEE SHIELD PASSING 🔥🔥 #BRAZILIANJIUJITSU #JIUJITSU #MMA #GRAPPLING #UFC #BJJ",
+      "channel": "Black Belt Randy",
+      "url": "https://www.youtube.com/shorts/cEIdsMDEdKw",
+      "is_short": true,
       "is_membership": false
     }
   ],
@@ -446,6 +374,35 @@
         "레그 드래그 전환",
         "리커버리 대응"
       ]
+    }
+  ],
+  "nogi_video": {
+    "video_id": "97ux-nxiMuE",
+    "title": "Jozef Chen Shut Down the Knee Shield: Pressure Passing to Chest-to-Chest Control (Half Guard BJJ)",
+    "channel": "BJJ focus camps",
+    "url": "https://www.youtube.com/watch?v=97ux-nxiMuE"
+  },
+  "concept_clip_candidates": [
+    {
+      "video_id": "97ux-nxiMuE",
+      "title": "Jozef Chen Shut Down the Knee Shield: Pressure Passing to Chest-to-Chest Control (Half Guard BJJ)",
+      "channel": "BJJ focus camps",
+      "url": "https://www.youtube.com/watch?v=97ux-nxiMuE",
+      "is_short": false
+    },
+    {
+      "video_id": "i_zvYu5w92g",
+      "title": "Pass the Knee Shield with These 3 Strategies",
+      "channel": "Absolute MMA St Kilda - Melbourne",
+      "url": "https://www.youtube.com/watch?v=i_zvYu5w92g",
+      "is_short": false
+    },
+    {
+      "video_id": "kuuHOIXSEw4",
+      "title": "Smash Pass to Mount (Lachlan Giles)",
+      "channel": "Absolute MMA St Kilda - Melbourne",
+      "url": "https://www.youtube.com/watch?v=kuuHOIXSEw4",
+      "is_short": false
     }
   ]
 }

@@ -15,82 +15,12 @@
     {
       "video_id": "qxmesBNzPAM",
       "title": "Smash Pass - Part 2••#bjj #jiujitsu #ufcbjj #smashpass #guardpass",
+      "title_ko": "Smash Pass - Part 2••#bjj #jiujitsu #ufcbjj #smashpass #guardpass",
       "channel": "Amr Ghoneim BJJ",
       "url": "https://www.youtube.com/shorts/qxmesBNzPAM",
       "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
-      "is_membership": false
-    },
-    {
-      "video_id": "KgXqxmvf1lI",
-      "title": "Smash Pass to Truck to the Back",
-      "channel": "AiGrappling",
-      "url": "https://www.youtube.com/shorts/KgXqxmvf1lI",
-      "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
-      "is_membership": false
-    },
-    {
-      "video_id": "4_8VDIeB9rg",
-      "title": "The Unstoppable Smash Pass Flattening Shields",
-      "channel": "Salace BJJ",
-      "url": "https://www.youtube.com/shorts/4_8VDIeB9rg",
-      "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
-      "is_membership": false
-    },
-    {
-      "video_id": "u5hrFOWwnlg",
-      "title": "The Unstoppable Smash Pass Flattening Knee Shields",
-      "channel": "Jimmy Pedro",
-      "url": "https://www.youtube.com/shorts/u5hrFOWwnlg",
-      "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
-      "is_membership": false
-    },
-    {
-      "video_id": "p6iJJFsFdiY",
-      "title": "The Unstoppable Over Under Smash Passing Guards",
-      "channel": "Pingvi Mastre",
-      "url": "https://www.youtube.com/shorts/p6iJJFsFdiY",
-      "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
-      "is_membership": false
-    },
-    {
-      "video_id": "ePSHdwoJqIA",
-      "title": "Smash Pass #guardpass #bjj #jiujitsu",
-      "channel": "The Grapple Lab",
-      "url": "https://www.youtube.com/shorts/ePSHdwoJqIA",
-      "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
-      "is_membership": false
-    },
-    {
-      "video_id": "Dq2OOQrfjvE",
-      "title": "Smash Pass from Headquarters #bjj #jiujitsu #mma #grappling # #martialarts #guardpass #smashpass",
-      "channel": "Fenrir Jiu-Jitsu Academy",
-      "url": "https://www.youtube.com/shorts/Dq2OOQrfjvE",
-      "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
-      "is_membership": false
-    },
-    {
-      "video_id": "1hR9UV58uGw",
-      "title": "BJJ No Gi Smash Pass",
-      "channel": "stuartcooperfilms",
-      "url": "https://www.youtube.com/shorts/1hR9UV58uGw",
-      "duration": "",
-      "description_snippet": "",
-      "is_real_short": true,
-      "is_membership": false
+      "is_membership": false,
+      "cue": "헤드쿼터에서 무릎과 발을 옆으로 밀어 상대 두 다리를 모으고, 엉덩이를 무릎 위에 떨어뜨린 뒤 윈드실드 와이퍼로 넘어가 고정하거나 백을 여는 장면입니다(자막 0:21–0:42)."
     }
   ],
   "membership_candidates": [
@@ -414,6 +344,35 @@
         "훅 제거",
         "사이드 유지"
       ]
+    }
+  ],
+  "nogi_video": {
+    "video_id": "dEy360YBNwo",
+    "title": "Complete Guide To Side Smash Pass Into Dope Mount (NOGI BJJ)",
+    "channel": "MMA Leech",
+    "url": "https://www.youtube.com/watch?v=dEy360YBNwo"
+  },
+  "concept_clip_candidates": [
+    {
+      "video_id": "A__mIUaNZfw",
+      "title": "Jason Rau BJJ Passing Mastery: Crossface + Underhook Control to Smash Half Guard Defenses",
+      "channel": "BJJ focus camps",
+      "url": "https://www.youtube.com/watch?v=A__mIUaNZfw",
+      "is_short": false
+    },
+    {
+      "video_id": "IiPrqSHE_Bw",
+      "title": "Underhook Half Guard - Connecting to Side Smash Pass",
+      "channel": "Darragh O Conaill BJJ",
+      "url": "https://www.youtube.com/watch?v=IiPrqSHE_Bw",
+      "is_short": false
+    },
+    {
+      "video_id": "d-LxiGpBvfg",
+      "title": "HOW TO SMASH PASS IN NO GI",
+      "channel": "Legion AJJ",
+      "url": "https://www.youtube.com/watch?v=d-LxiGpBvfg",
+      "is_short": false
     }
   ]
 }

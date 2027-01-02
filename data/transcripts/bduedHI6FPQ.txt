@@ -1,5 +1,4 @@
 # video_id: bduedHI6FPQ
 # title: The smash pass that CRUSHES half guard 🥋 #shorts
 # method: faster-whisper-small(en)
-# weeks: 3
 [0:00] The smash pass that crushes half guard 1. Underhook the head and drive in. 2. Cross face, hips low, knee pins the leg. 3. Free the knee and walk through pressure before movement.
