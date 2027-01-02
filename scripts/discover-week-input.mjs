@@ -1434,21 +1434,7 @@ async function main() {
     nogi_video: nogiVideo,
     concept_clip_candidates: conceptClipCandidates,
     principle_videos: principle.map((video, index) => {
-      const member = membershipCandidates.filter((v) => v.selected_for_week)[0];
-      if (index === 0 && member && member.exact_match !== false) {
-        return {
-          id: 'principle-' + monthId + '-w' + weekNumber + '-1',
-          video_id: member.video_id,
-          title: member.title,
-          title_ko: member.title,
-          channel: member.channel,
-          language: '한국어',
-          url: member.url,
-          start: 0,
-          is_membership: true,
-          tags
-        };
-      }
+      // R23: 멤버십 영상은 주차별 링크 카드로만 두고 원리 영상에는 넣지 않습니다.
       return {
         ...videoInput(video, monthId, weekNumber, index, 'principle', learningChannels),
         start: 0,

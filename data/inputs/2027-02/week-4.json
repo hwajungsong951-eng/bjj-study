@@ -34,15 +34,6 @@
       "is_membership": true,
       "exact_match": true,
       "selected_for_week": true
-    },
-    {
-      "video_id": "jkEzWq32TTQ",
-      "title": "[고급반수업#77] 황명세 세미나 내용 스매쉬패스 1",
-      "channel": "김관장박사장",
-      "url": "https://www.youtube.com/watch?v=jkEzWq32TTQ",
-      "is_membership": true,
-      "exact_match": true,
-      "selected_for_week": true
     }
   ],
   "membership_context": [
@@ -198,21 +189,21 @@
   "principle_videos": [
     {
       "id": "principle-2027-02-w4-1",
-      "video_id": "jaIj26CLwzk",
-      "title": "[고급반수업#184] 패스 후 훅 걸렸을 때 제거하는 방법",
-      "title_ko": "[고급반수업#184] 패스 후 훅 걸렸을 때 제거하는 방법",
-      "channel": "김관장박사장",
-      "language": "한국어",
-      "url": "https://www.youtube.com/watch?v=jaIj26CLwzk",
-      "start": 0,
-      "is_membership": true,
+      "video_id": "d-LxiGpBvfg",
+      "title": "HOW TO SMASH PASS IN NO GI",
+      "title_ko": "노기에서 스매시 패스하는 방법",
+      "channel": "Legion AJJ",
+      "url": "https://www.youtube.com/watch?v=d-LxiGpBvfg",
+      "start": 298,
+      "shows_ko": "자막 대조를 통과하지 못해 메인 영상의 해당 장면으로 돌렸습니다. 장면을 직접 확인하세요.",
       "tags": [
         "패스 드릴",
         "스파링 적용",
         "노기 통합",
         "훅 제거",
         "사이드 유지"
-      ]
+      ],
+      "transcript_review": true
     },
     {
       "id": "principle-2027-02-w4-2",

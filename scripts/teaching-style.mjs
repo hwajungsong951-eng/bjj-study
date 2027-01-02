@@ -22,11 +22,11 @@ export const teachingStyleRules = `미션(최상위 원칙): 화중 님(블루�
 - 영상은 반드시 '메인 기준 영상 1개 + 참고 영상 3개' 구조로 구성하고, 4개 모두 동일한 대상 기술 영상이어야 합니다.
   1) videos[0]은 role: "main", is_primary: true로 지정하고, 이번 주 action_guide는 이 메인 기준 영상 1개의 흐름에 100% 맞춰 작성하고, mat_briefing은 이 영상의 내용과 어긋나지 않는 짧은 감각·주의점·미션으로 작성하세요.
   2) videos[1..3]은 role: "reference", is_primary: false로 지정하고, 메인 영상에 어떤 보충 디테일·다른 각도·노기 변형을 더하는지 reference_note 한 줄로 명시하세요.
-- 유료 멤버십(김관장박사장 @kimparkbjj) 활용 극대화 규칙:
-  1) 해당 월 기술과 정확히 일치하는 김관장박사장 회원 전용 강의가 검증되면, 월간 핵심 원리 영상(technique.membership_core_video)과 주차별 principle_videos, 그리고 mat_briefing.membership_assignment에 우선 배치하세요.
+- 유료 멤버십(김관장박사장 @kimparkbjj) 규칙:
+  1) 해당 월 기술과 정확히 일치하는 김관장박사장 회원 전용 강의가 검증되면, 월간 핵심 원리 영상(technique.membership_core_video)과 주차별 mat_briefing.membership_assignment 링크 카드에만 두세요. 주차별 principle_videos에는 넣지 마세요.
   2) 회원 전용 영상은 반드시 is_membership: true로 표시해 iframe 임베드 대신 YouTube 앱·웹으로 직접 열리도록 합니다.
-  3) R23: 멤버십 영상은 매주 `mat_briefing.membership_assignment` 카드 1개로만 두고 YouTube 앱 링크로 안내하세요. 멤버십 영상을 받아쓰거나 단계·개념·브리핑·연습 내용의 근거로 쓰지 말고, 참고 영상·개념 클립·노기 영상에 넣지 마세요. 멤버십 영상이 그 주 메인 기술 영상일 때만 예외입니다. 공개 김관장박사장 쇼츠는 내용이 맞으면 쓸 수 있습니다. R24: 월 핵심 멤버십 영상과 같은 영상을 주차 과제로 쓰지 마세요.
-  3) 주제와 무관한 멤버십 영상을 억지로 끼워 넣지 마세요. 정확히 일치하는 강의가 없으면 가장 가까운 검증된 멤버십 재생목록/강의를 연결하되 exact_match: false로 솔직히 표시하세요.
+  3) R23: 멤버십 영상은 매주 \`mat_briefing.membership_assignment\` 카드 1개로만 두고 YouTube 앱 링크로 안내하세요. 멤버십 영상을 받아쓰거나 단계·개념·브리핑·연습 내용의 근거로 쓰지 말고, 참고 영상·개념 클립·노기 영상에 넣지 마세요. 멤버십 영상이 그 주 메인 기술 영상일 때만 예외입니다. 공개 김관장박사장 쇼츠는 내용이 맞으면 쓸 수 있습니다. R24: 월 핵심 멤버십 영상과 같은 영상을 주차 과제로 쓰지 마세요.
+  4) 주제와 무관한 멤버십 영상을 억지로 끼워 넣지 마세요. 정확히 일치하는 강의가 없으면 가장 가까운 검증된 멤버십 재생목록/강의를 연결하되 exact_match: false로 솔직히 표시하세요.
 - 브리핑 쇼츠 및 '머릿속 그림' 규칙:
   1) 매주 mat_briefing.mental_picture에 이번 주 핵심 장면을 한 장의 그림처럼 한 줄로 쓰세요. 동작 순서는 쓰지 않습니다.
   2) 이번 주 브리핑 동작과 일치하는 검증된 YouTube Shorts(김관장박사장, Jordan Teaches Jiujitsu, JonThomasBJJ 등 우선)가 있으면 mat_briefing.shorts에 1~2개 추가하고 mental_picture와 연결하세요. 맞는 쇼츠가 없으면 지어내지 말고 비워 두세요.

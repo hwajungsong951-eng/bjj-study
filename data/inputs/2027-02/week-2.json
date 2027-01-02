@@ -34,15 +34,6 @@
       "is_membership": true,
       "exact_match": true,
       "selected_for_week": true
-    },
-    {
-      "video_id": "jkEzWq32TTQ",
-      "title": "[고급반수업#77] 황명세 세미나 내용 스매쉬패스 1",
-      "channel": "김관장박사장",
-      "url": "https://www.youtube.com/watch?v=jkEzWq32TTQ",
-      "is_membership": true,
-      "exact_match": true,
-      "selected_for_week": true
     }
   ],
   "membership_context": [
@@ -215,21 +206,20 @@
   "principle_videos": [
     {
       "id": "principle-2027-02-w2-1",
-      "video_id": "WbYSwcHXETM",
-      "title": "[고급반수업#78] 황명세 세미나 내용 스매쉬패스 2",
-      "title_ko": "[고급반수업#78] 황명세 세미나 내용 스매쉬패스 2",
-      "channel": "김관장박사장",
-      "language": "한국어",
-      "url": "https://www.youtube.com/watch?v=WbYSwcHXETM",
-      "start": 0,
-      "is_membership": true,
+      "video_id": "d7LX5rb9AuU",
+      "title": "Smash Pass:  2 entries and 2 finishes (Lachlan Giles)",
+      "title_ko": "스매쉬 패스: 두 가지 진입과 두 가지 마무리",
+      "channel": "Absolute MMA St Kilda - Melbourne",
+      "url": "https://www.youtube.com/watch?v=d7LX5rb9AuU",
+      "start": 63,
       "tags": [
         "크로스 페이스",
         "언더훅",
         "무릎 라인",
         "사이드 압박",
         "베이스"
-      ]
+      ],
+      "shows_ko": "앉은 상대를 머리로 뒤로 기울여 발이 뜨게 만드는 장면입니다."
     },
     {
       "id": "principle-2027-02-w2-2",

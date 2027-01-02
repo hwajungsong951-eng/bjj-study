@@ -32,15 +32,6 @@
       "is_membership": true,
       "exact_match": true,
       "selected_for_week": true
-    },
-    {
-      "video_id": "jkEzWq32TTQ",
-      "title": "[고급반수업#77] 황명세 세미나 내용 스매쉬패스 1",
-      "channel": "김관장박사장",
-      "url": "https://www.youtube.com/watch?v=jkEzWq32TTQ",
-      "is_membership": true,
-      "exact_match": true,
-      "selected_for_week": true
     }
   ],
   "membership_context": [
@@ -228,21 +219,21 @@
   "principle_videos": [
     {
       "id": "principle-2027-02-w3-1",
-      "video_id": "0Guzf5gdcx8",
-      "title": "[기초반수업#242] 스매쉬패스 리커버리할 때 니컷 패스",
-      "title_ko": "[기초반수업#242] 스매쉬패스 리커버리할 때 니컷 패스",
-      "channel": "김관장박사장",
-      "language": "한국어",
-      "url": "https://www.youtube.com/watch?v=0Guzf5gdcx8",
-      "start": 0,
-      "is_membership": true,
+      "video_id": "kuuHOIXSEw4",
+      "title": "Smash Pass to Mount (Lachlan Giles)",
+      "title_ko": "스매시 패스로 마운트까지",
+      "channel": "Absolute MMA St Kilda - Melbourne",
+      "url": "https://www.youtube.com/watch?v=kuuHOIXSEw4",
+      "start": 54,
+      "shows_ko": "자막 대조를 통과하지 못해 메인 영상의 해당 장면으로 돌렸습니다. 장면을 직접 확인하세요.",
       "tags": [
         "니 쉴드",
         "프레임 제거",
         "니 슬라이스 전환",
         "레그 드래그 전환",
         "리커버리 대응"
-      ]
+      ],
+      "transcript_review": true
     },
     {
       "id": "principle-2027-02-w3-2",

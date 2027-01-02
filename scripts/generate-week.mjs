@@ -1533,7 +1533,9 @@ async function main() {
 
   // 메인·참고·멤버십 영상의 자막을 모아 초안과 심사 프롬프트에 넣습니다.
   const referenceIds = (input.videos || []).slice(1).map((v) => v.video_id).filter(Boolean);
-  const membershipId = chosenMembership?.video_id || (String(chosenMembership?.url || '').match(/[?&]v=([\w-]{11})/) || [])[1] || null;
+  // R23: 주차별 멤버십 과제 영상은 링크 카드로만 쓰므로 자막을 초안 근거에 넣지 않습니다.
+  // 멤버십 영상이 그 주 메인 기술 영상일 때만 메인 자막으로 씁니다.
+  const membershipId = null;
   let transcripts;
   try {
     transcripts = await collectWeekTranscriptsPreferCommitted({ mainId: input.videos?.[0]?.video_id, referenceIds, membershipId });
