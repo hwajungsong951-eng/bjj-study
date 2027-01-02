@@ -1695,6 +1695,16 @@ async function main() {
     }
   }
   if (issues.length) console.error(weekNumber + '주차 남은 문제(최종 수정 단계에서 확인): ' + issues.join(' | '));
+  // 마지막 수정 뒤의 결과를 한 번 더 채점해, 저장된 Judge 결과가 최종본을 반영하게 합니다.
+  if (!args['mock-response'] && calls.judge_revise > 0 && calls.judge >= 4) {
+    try {
+      const jRes = await ask(buildFlashJudgeMessages({ monthId, weekNumber, draft: week, codeIssues: issues, evidence }), 'judge');
+      lastJudge = extractJSON(jRes.content);
+      console.error(weekNumber + '주차 Flash Judge 최종 채점: pass=' + Boolean(lastJudge?.pass) + ', failing=' + JSON.stringify(lastJudge?.failing_ids || []));
+    } catch (error) {
+      console.error(weekNumber + '주차 Flash Judge 최종 채점 경고: ' + error.message);
+    }
+  }
   // 초안·수정이 고른 원리 카드를 자막 창으로 검사합니다. 수정 뒤에도 실패하면 메인 영상의 원리 시간으로 돌리고 검토 표시를 남깁니다.
   let principleResults = validatePrincipleCards(week, ROOT, { radius: 20, allowedIds: allowedPrincipleIds });
   const principleFallback = principleResults.some((row) => !row.ok)
@@ -1733,7 +1743,19 @@ async function main() {
     concept_validation: conceptCheck,
     concept_fallback: conceptFallback,
     briefing_validation: briefingCheck,
-    requirement_failures: groupIssuesByRequirement(check(week)),
+    requirement_failures: (() => {
+      const grouped = groupIssuesByRequirement(check(week));
+      // Flash Judge가 최종본에서 탈락시킨 요구사항도 같은 기록에 남깁니다.
+      if (lastJudge && lastJudge.pass === false) {
+        for (const id of Array.isArray(lastJudge.failing_ids) ? lastJudge.failing_ids : []) {
+          const key = String(id);
+          if (!grouped[key]) grouped[key] = [];
+          const notes = (Array.isArray(lastJudge.critique) ? lastJudge.critique : []).map(String).filter((c) => c.includes(key));
+          grouped[key].push(...(notes.length ? notes : ['Flash Judge 탈락: ' + key]).map((c) => (grouped[key].includes(c) ? null : c)).filter(Boolean));
+        }
+      }
+      return grouped;
+    })(),
     flash_selection_check: flashSelectionCheck,
     flash_judge: lastJudge,
     generation_stats: {

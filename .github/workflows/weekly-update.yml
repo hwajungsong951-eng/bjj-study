@@ -41,7 +41,9 @@ permissions:
   pages: write
 
 concurrency:
-  group: monthly-bjj-${{ github.ref }}
+  # 주차를 지정한 실행은 주차별로 따로 묶여 서로 기다리지 않고 동시에 돌 수 있습니다.
+  # 같은 월 JSON을 동시에 고쳐도 커밋 단계에서 원격 최신본 위에 자기 주차만 다시 얹습니다.
+  group: monthly-bjj-${{ github.ref }}-${{ inputs.month || 'auto' }}-${{ inputs.week || 'all' }}
   cancel-in-progress: false
 
 jobs:
@@ -69,7 +71,7 @@ jobs:
     needs: validate
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 360
     env:
       OPENCODE_GO_API_KEY: ${{ secrets.OPENCODE_GO_API_KEY }}
       OPENCODE_GO_BASE_URL: ${{ secrets.OPENCODE_GO_BASE_URL }}
@@ -130,6 +132,20 @@ jobs:
             node scripts/generate-month.mjs "${FORCE_ARGS[@]}"
           fi
 
+      - name: Snapshot generated week for safe merge
+        shell: bash
+        env:
+          INPUT_MONTH: ${{ inputs.month }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bjj-snap/data/months"
+          if [ -n "$INPUT_MONTH" ] && [ -f "data/months/$INPUT_MONTH.json" ]; then
+            cp "data/months/$INPUT_MONTH.json" "$RUNNER_TEMP/bjj-snap/data/months/$INPUT_MONTH.json"
+            if [ -d "data/inputs/$INPUT_MONTH" ]; then
+              mkdir -p "$RUNNER_TEMP/bjj-snap/data/inputs"
+              cp -r "data/inputs/$INPUT_MONTH" "$RUNNER_TEMP/bjj-snap/data/inputs/$INPUT_MONTH"
+            fi
+          fi
+
       - name: Validate generated data and links
         run: |
           node scripts/validate-data.mjs
@@ -138,9 +154,15 @@ jobs:
       - name: Commit generated month
         id: commit
         shell: bash
+        env:
+          INPUT_MONTH: ${{ inputs.month }}
+          INPUT_WEEK: ${{ inputs.week }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$INPUT_WEEK" ] && [ -n "$INPUT_MONTH" ] && [ -d "$RUNNER_TEMP/bjj-snap" ]; then
+            node scripts/merge-week-into-remote.mjs --month "$INPUT_MONTH" --week "$INPUT_WEEK" --snapshot "$RUNNER_TEMP/bjj-snap"
+          fi
           git add data/months/ data/inputs/
           if [ -d data/transcripts ]; then git add data/transcripts/; fi
           if git diff --cached --quiet; then
@@ -148,8 +170,18 @@ jobs:
             echo "::notice::생성 결과에 변경이 없습니다."
           else
             git commit -m "Auto-generate monthly 4-week BJJ curriculum"
-            git pull --rebase origin "${GITHUB_REF_NAME}"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            for attempt in 1 2 3 4 5 6; do
+              if [ -n "$INPUT_WEEK" ] && [ -n "$INPUT_MONTH" ] && [ -d "$RUNNER_TEMP/bjj-snap" ]; then
+                node scripts/merge-week-into-remote.mjs --month "$INPUT_MONTH" --week "$INPUT_WEEK" --snapshot "$RUNNER_TEMP/bjj-snap"
+                git add data/months/ data/inputs/
+                git diff --cached --quiet || git commit -m "Auto-generate monthly 4-week BJJ curriculum"
+              else
+                git pull --rebase origin "${GITHUB_REF_NAME}"
+              fi
+              if git push origin "HEAD:${GITHUB_REF_NAME}"; then break; fi
+              if [ "$attempt" = "6" ]; then echo "::error::푸시에 여러 번 실패했습니다."; exit 1; fi
+              sleep $((attempt * 3))
+            done
             echo "pushed=true" >> "$GITHUB_OUTPUT"
           fi
 

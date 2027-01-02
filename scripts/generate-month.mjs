@@ -21,7 +21,8 @@
  */
 
 import fs from 'node:fs/promises';
-import { existsSync, readFileSync } from 'node:fs';
+import fsSync, { existsSync, readFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
@@ -543,22 +544,44 @@ function publishedCount(month) {
   return (month.weeks || []).filter((w) => w.status === 'published').length;
 }
 
-/** 주차마다 저장하고 올립니다. 중간에 멈춰도 다음 실행은 공개된 주차를 건너뛰고 이어갑니다. */
+/** 주차마다 저장하고 올립니다. 중간에 멈춰도 다음 실행은 공개된 주차를 건너뛰고 이어갑니다.
+ *  다른 주차 실행이 동시에 같은 월 JSON을 올려도, 원격 최신본 위에 이번 주차만 다시 얹어 서로의 결과를 지우지 않습니다. */
+const pushedWeeks = [];
+function snapshotGenerated(monthId) {
+  const dir = fsSync.mkdtempSync(path.join(os.tmpdir(), 'bjj-week-snap-'));
+  fsSync.mkdirSync(path.join(dir, 'data', 'months'), { recursive: true });
+  fsSync.copyFileSync(path.join(ROOT, 'data', 'months', monthId + '.json'), path.join(dir, 'data', 'months', monthId + '.json'));
+  const inputs = path.join(ROOT, 'data', 'inputs', monthId);
+  if (existsSync(inputs)) fsSync.cpSync(inputs, path.join(dir, 'data', 'inputs', monthId), { recursive: true });
+  return dir;
+}
 function commitWeek(monthId, weekNumber) {
   if (process.env.BJJ_COMMIT_EACH_WEEK !== '1') {
     console.log(weekNumber + '주차 저장됨 (주차별 커밋은 BJJ_COMMIT_EACH_WEEK=1일 때 실행)');
     return;
   }
-  const git = (args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' });
+  const git = (args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const snapshot = snapshotGenerated(monthId);
+  pushedWeeks.push(String(weekNumber));
   try {
     try { git(['config', 'user.name']); } catch { git(['config', 'user.name', 'github-actions[bot]']); git(['config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com']); }
-    git(['add', 'data/months/' + monthId + '.json', 'data/months/index.json', 'data/inputs/' + monthId]);
-    if (!git(['diff', '--cached', '--name-only']).trim()) return;
-    git(['commit', '-m', 'Generate ' + monthId + ' week ' + weekNumber]);
     const branch = process.env.GITHUB_REF_NAME || git(['rev-parse', '--abbrev-ref', 'HEAD']).trim();
-    git(['pull', '--rebase', 'origin', branch]);
-    git(['push', 'origin', 'HEAD:' + branch]);
-    console.log(weekNumber + '주차 커밋·푸시 완료');
+    for (let attempt = 1; attempt <= 6; attempt += 1) {
+      git(['fetch', '-q', 'origin', branch]);
+      // 원격 최신본 위에 이번 실행이 지금까지 만든 주차만 다시 얹습니다.
+      execFileSync(process.execPath, ['scripts/merge-week-into-remote.mjs', '--month', monthId, '--week', pushedWeeks.join(','), '--snapshot', snapshot], { cwd: ROOT, stdio: 'inherit' });
+      git(['add', 'data/months/' + monthId + '.json', 'data/months/index.json', 'data/inputs/' + monthId]);
+      if (git(['diff', '--cached', '--name-only']).trim()) git(['commit', '-q', '-m', 'Generate ' + monthId + ' week ' + weekNumber]);
+      try {
+        git(['push', 'origin', 'HEAD:' + branch]);
+        console.log(weekNumber + '주차 커밋·푸시 완료' + (attempt > 1 ? ' (재시도 ' + attempt + '회째)' : ''));
+        return;
+      } catch (error) {
+        console.error(weekNumber + '주차 푸시 재시도 ' + attempt + ': ' + String(error.stderr || error.message).slice(0, 200));
+        execFileSync('sleep', [String(3 * attempt)]);
+      }
+    }
+    console.error(weekNumber + '주차 커밋 경고: 여러 번 시도했지만 푸시하지 못했습니다.');
   } catch (error) {
     console.error(weekNumber + '주차 커밋 경고: ' + error.message);
   }
@@ -676,6 +699,12 @@ async function main() {
   const finalMonth = await readJSON(monthPath);
   const published = publishedCount(finalMonth);
   const total = (finalMonth.weeks || []).length;
+  if (onlyWeek && args.phase === 'draft') {
+    const mine = (finalMonth.weeks || []).find((w) => Number(w.week_number) === onlyWeek);
+    if (!mine || mine.status !== 'published') throw new Error(targetMonth + ' ' + onlyWeek + '주차 생성이 완료되지 않았습니다.');
+    console.log('\n완료: ' + targetMonth + ' ' + onlyWeek + '주차 생성 완료 (공개 ' + published + '주 / 전체 ' + total + '주) · 기술: ' + finalMonth.technique?.name_ko);
+    return;
+  }
   if (total < 4 || published < 4) {
     throw new Error(`${targetMonth} 생성이 완료되지 않았습니다: 공개 ${published}주 / 전체 ${total}주 (4주 공개 필요)`);
   }
