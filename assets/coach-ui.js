@@ -732,8 +732,41 @@
     }, 30000);
   }
 
+  function trackInitialAnchor() {
+    const id = location.hash.slice(1);
+    if (!['today', 'trainingSection', 'dietSection', 'weightSection', 'sparringLogSection', 'classLogSection', 'gameplanSection', 'reviewSection'].includes(id)) return;
+    let cancelled = false;
+    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    const stop = () => {
+      cancelled = true;
+      clearInterval(timer);
+      events.forEach((e) => window.removeEventListener(e, stop));
+      window.removeEventListener('hashchange', stop);
+    };
+    let ticks = 0;
+    const correct = () => {
+      ticks += 1;
+      if (cancelled) return;
+      const el = document.getElementById(id);
+      if (el && $('#main')?.dataset.arranged === '1' && el.getClientRects().length) {
+        openFoldOf(el);
+        const top = el.getBoundingClientRect().top;
+        const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+        const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+        if (Math.abs(top - margin) > 3 && !(atBottom && top > margin)) {
+          window.scrollTo({ top: Math.max(0, window.scrollY + top - margin), behavior: 'instant' });
+        }
+      }
+      if (ticks >= 24) stop();
+    };
+    const timer = setInterval(correct, 250);
+    events.forEach((e) => window.addEventListener(e, stop, { passive: true }));
+    window.addEventListener('hashchange', stop);
+  }
+
   function boot() {
     bind();
+    trackInitialAnchor();
     loadData().then(() => {
       setupAll();
       refresh();
