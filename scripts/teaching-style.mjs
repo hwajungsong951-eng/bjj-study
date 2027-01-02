@@ -25,6 +25,7 @@ export const teachingStyleRules = `미션(최상위 원칙): 화중 님(블루�
 - 유료 멤버십(김관장박사장 @kimparkbjj) 활용 극대화 규칙:
   1) 해당 월 기술과 정확히 일치하는 김관장박사장 회원 전용 강의가 검증되면, 월간 핵심 원리 영상(technique.membership_core_video)과 주차별 principle_videos, 그리고 mat_briefing.membership_assignment에 우선 배치하세요.
   2) 회원 전용 영상은 반드시 is_membership: true로 표시해 iframe 임베드 대신 YouTube 앱·웹으로 직접 열리도록 합니다.
+  3) R23: 매주 김관장박사장 멤버십 영상을 메인 또는 참고 영상으로 2개 이상 쓰고, 필요한 디테일을 보여 주는 멤버십·김관장박사장 쇼츠도 함께 쓰세요. 개념 클립·머릿속 이미지 쇼츠·노기 영상은 멤버십이나 김관장박사장 쇼츠가 맞으면 우선하세요. 다른 달 재사용 금지와 자막 검증은 유지합니다.
   3) 주제와 무관한 멤버십 영상을 억지로 끼워 넣지 마세요. 정확히 일치하는 강의가 없으면 가장 가까운 검증된 멤버십 재생목록/강의를 연결하되 exact_match: false로 솔직히 표시하세요.
 - 브리핑 쇼츠 및 '머릿속 그림' 규칙:
   1) 매주 mat_briefing.mental_picture에 이번 주 핵심 장면을 한 장의 그림처럼 한 줄로 쓰세요. 동작 순서는 쓰지 않습니다.

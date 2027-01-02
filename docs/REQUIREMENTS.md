@@ -19,7 +19,7 @@
 | R10 | 주간 연습 프로그램(`practice_program`)은 그 주 모든 영상 자막을 종합한 코치의 연습 계획(분리 드릴 2~4개·저항 단계, 상황 스파링, 실전 문제 해결, W1~W4 게임플랜 연계, 승급 자가점검)으로 쓰며 단계는 번호로만 참조합니다. | `briefing-check.mjs:validatePracticeProgram` |
 | R11 | 목표·브리핑·머릿속 이미지·핵심 원리·단계별 가이드·노기 적용·연습 프로그램이 서로 문구를 복사하거나 같은 내용을 반복하지 않습니다(n-gram 중복 한도 준수). | `briefing-check.mjs:validateBriefing / validateMentalImage / validateNogiAdaptation / validatePracticeProgram` |
 | R12 | `data/roadmaps/2027.json`의 월별 기술 순서와 4주 단계(W1 베이직 · W2 디테일 · W3 심화 · W4 연습 및 롤링)를 따릅니다. | `manual` |
-| R13 | 김관장박사장 멤버십 영상은 다른 달에서 재사용하지 않고, iframe 임베드 없이 YouTube 앱으로 열리게 하며(`is_membership: true`), 자막이 없으므로 개념 클립의 근거로 쓰지 않습니다. | `membership-history.mjs` / `validate-data.mjs` |
+| R13 | 김관장박사장 멤버십 영상은 다른 달에서 재사용하지 않고, iframe 임베드 없이 YouTube 앱으로 열리게 하며(`is_membership: true`), 박스에서 받아쓴 자막(`data/transcripts/<id>.txt`)이 있을 때만 개념 클립의 근거로 씁니다. | `membership-history.mjs` / `validate-data.mjs` |
 | R14 | `mat_briefing.shorts`와 쇼츠 개념 클립은 실제 `/shorts/`로 유지되는(HTTP 200) 검증된 URL만 씁니다. | `youtube-evidence.mjs:isRealShort` / `validate-data.mjs` |
 | R15 | 영상 ID, URL, 장면, 타임스탬프를 절대 지어내지 않고 공개 데이터에 `PLACEHOLDER`를 남기지 않습니다. | `validate-data.mjs` / `check-links.mjs` |
 | R16 | 사용자 프로필(블루벨트 0그랄, 하프가드 메인 + Z/SLX/X/클로즈드 가드 연계, 월·수·금 10:00 90분 수업, 80→75kg 1년 완만 감량)에 맞춥니다. | `manual` |
@@ -29,3 +29,4 @@
 | R20 | **상대 반응 분기(`action_guide.reactions`)**: 매주 최소 3~5개, "롤링에서 상대가 이렇게 나오면 → 이렇게 대응" 형식과 이유(`why`)로 전형적 방어·카운터 및 실패 시 대처까지 다룹니다. | `briefing-check.mjs:validateCoachBrief` + Flash Judge |
 | R21 | **기초와 기본 먼저(`coach_brief.fundamentals`)**: 이 기술이 의존하는 기본기(자세·베이스·프레임·힙 무브먼트·그립·압박 중 해당 항목), 갖추었는지 확인하는 법(`check`), 다지는 법(`build`)을 제시합니다. | `briefing-check.mjs:validateCoachBrief` + Flash Judge |
 | R22 | **수준 맞춤(`coach_brief.level_guide`)**: 블루벨트 0그랄·하프가드 주력 관점에서 지금 반드시 익힐 것(`master_now`)과 나중에 미뤄도 되는 것(`postpone`)을 구분하며, 영상을 단순 의역·요약한 섹션은 심사에서 탈락시킵니다. | `briefing-check.mjs:validateCoachBrief` + Flash Judge |
+| R23 | **김관장박사장 멤버십 활용 극대화**: 매주 김관장박사장(@kimparkbjj) 멤버십 영상을 메인 또는 참고 영상으로 2개 이상 넣고, 필요한 디테일을 실제로 보여 주는 멤버십·김관장박사장 쇼츠도 함께 씁니다. 핵심 원리 개념 클립, 머릿속 이미지 쇼츠, 노기 영상은 멤버십 영상이나 김관장박사장 쇼츠가 그 디테일과 맞으면 우선 씁니다. 다른 달 재사용 금지(R13)와 자막 검증은 그대로 지킵니다. 멤버십 자막은 박스에서만 브라우저 로그인 세션(`--cookies-from-browser`)으로 오디오를 받아 Whisper로 받아쓰며, 쿠키는 커밋·업로드하지 않습니다. | `scripts/membership-transcripts.mjs` / `fetch-transcripts-local.mjs` + 수동 검토 |
