@@ -19,6 +19,7 @@ import { requestCurriculum } from './opencode-chat.mjs';
 import { readLearningChannels, learningPromptContext, learningPromptRules } from './learning-channels.mjs';
 import { fetchVideoEvidence, isRealShort } from './youtube-evidence.mjs';
 import { collectWeekTranscripts, collectWeekTranscriptsPreferCommitted } from './transcripts.mjs';
+import { validateBriefing } from './briefing-check.mjs';
 import { reviewWeekSelection, validatePrincipleCards, principleIssueLines, fallbackPrincipleCardsToMain, validateConceptSection } from './content-match.mjs';
 import { earlierMembershipUses } from './membership-history.mjs';
 import { stageForWeek, buildDraftMessages, buildJudgeReviseMessages, goldExample } from './prompts.mjs';
@@ -329,7 +330,7 @@ function normalizeNogiAdaptation(value) {
 function normalizeBriefing(value, inputShorts = [], inputMembership = []) {
   if (!value || typeof value !== 'object') return null;
   const out = {};
-  ['goal', 'mental_picture', 'entry_gi', 'entry_nogi', 'key_detail', 'sparring_cue'].forEach((key) => {
+  ['goal', 'body_cue', 'avoid_mistake', 'entry_note', 'mental_picture', 'entry_gi', 'entry_nogi', 'key_detail', 'sparring_cue'].forEach((key) => {
     if (typeof value[key] === 'string' && value[key].trim()) out[key] = value[key].trim();
   });
   for (const key of ['shorts_cue', 'membership_watch_focus']) {
@@ -720,6 +721,16 @@ function mergeRevision(source, draft, input, monthId, weekNumber) {
   revisedSource.ai_summary = summary;
   revisedSource.principle_videos = videos.map((video, index) => ({ ...video, principle_index: index + 1 }));
 
+  // 수정본이 브리핑을 빠뜨리거나 일부만 보내면 초안의 브리핑을 보존합니다.
+  if (draft.mat_briefing) {
+    const patch = isObject(source.mat_briefing) ? source.mat_briefing : {};
+    revisedSource.mat_briefing = { ...draft.mat_briefing, ...patch };
+    if (patch.body_cue && patch.avoid_mistake) {
+      for (const key of ['flow_steps', 'entry_gi', 'entry_nogi', 'key_detail', 'entry_note']) {
+        if (!(key in patch)) delete revisedSource.mat_briefing[key];
+      }
+    }
+  }
   const revised = mergeWeek(revisedSource, { ...input, principle_videos: videos }, monthId, weekNumber);
   revised.ai_summary.principle_videos = videos;
   const revisedConcepts = Array.isArray(summary.concepts) ? summary.concepts : null;
@@ -784,16 +795,8 @@ function mechanicalIssues(week, input = {}) {
   const lastStep = String((week.action_guide?.steps || []).at(-1)?.text || '') + ' ' + String((week.action_guide?.steps || []).at(-1)?.title || '');
   if ((week.action_guide?.steps || []).length && !/사이드/.test(lastStep)) issues.push('마지막 단계가 사이드 컨트롤 마무리인지 확인하세요.');
   if (/무릎 안쪽[^.]{0,30}(상체|몸)[^.]{0,12}(접|꺾)/.test(JSON.stringify(week))) issues.push('무릎 안쪽을 밀어 상체를 접는다는 설명이 있습니다. 무릎 안쪽 밀기는 다리가 서는 것을 막는 동작입니다.');
-  if (!week.mat_briefing?.mental_picture) issues.push('mat_briefing.mental_picture가 없습니다.');
+  issues.push(...validateBriefing(week).issues);
   if (!week.nogi_adaptation?.grip_swaps?.length) issues.push('nogi_adaptation.grip_swaps가 없습니다.');
-  const chapters = (input.videos?.[0]?.timestamps || []).filter((t) => t && stampKey(t.time) !== '0');
-  if (chapters.length) {
-    const flow = (week.mat_briefing?.flow_steps || []).join(' ');
-    const norm = (t) => String(t).trim().split(':').map((n) => String(Number(n))).join(':');
-    const flowNorm = flow.replace(/\b0+(\d)/g, '$1');
-    const hit = chapters.filter((c) => flowNorm.includes(norm(c.time))).length;
-    if (hit < Math.min(2, chapters.length)) issues.push('브리핑 flow_steps가 메인 영상 챕터 시간(' + chapters.map((c) => c.time).join(', ') + ')을 따르지 않습니다.');
-  }
   const titles = [...(week.videos || []), ...(week.ai_summary?.principle_videos || []), ...(week.translated_sources || [])];
   const english = titles.filter((t) => !hasHangul(t.title_ko));
   if (english.length) issues.push('title_ko가 한국어가 아닌 항목 ' + english.length + '개: ' + english.map((t) => t.title).join(' / '));
@@ -1520,6 +1523,8 @@ async function main() {
     }
   }
   if (!conceptCheck.ok) console.error(weekNumber + '주차 핵심 원리 개념 검토 필요: ' + conceptCheck.issues.join(' | '));
+  const briefingCheck = validateBriefing(week);
+  if (!briefingCheck.ok) console.error('::warning::' + weekNumber + '주차 한 줄 목표·매트 브리핑 검토 필요: ' + briefingCheck.issues.join(' | '));
   const selectionNotes = reviewWeekSelection(week, ROOT, [week.subtopic, input.subtopic].filter(Boolean).join(' '));
 
   week.caption_review = {
@@ -1532,6 +1537,7 @@ async function main() {
     principle_fallback: principleFallback,
     concept_validation: conceptCheck,
     concept_fallback: conceptFallback,
+    briefing_validation: briefingCheck,
     content_selection: selectionNotes
   };
   if (!week.caption_review.main_captions) console.error('::warning::' + weekNumber + '주차 초안은 메인 영상 자막 없이 작성되었습니다.');

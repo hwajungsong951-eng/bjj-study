@@ -10,6 +10,7 @@
  */
 
 import { readFile } from 'node:fs/promises';
+import { validateBriefing, isCompactBriefing } from './briefing-check.mjs';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -270,7 +271,12 @@ function validatePublishedWeek(week, where) {
     if (!briefing || typeof briefing !== 'object' || Array.isArray(briefing)) {
       fail(where, 'mat_briefing은 객체여야 합니다.');
     } else {
-      ['goal', 'mental_picture', 'entry_gi', 'entry_nogi', 'key_detail', 'sparring_cue'].forEach((key) => {
+      if (isCompactBriefing(briefing) || week.caption_review?.briefing_validation) {
+        const result = validateBriefing(week);
+        const flagged = week.caption_review?.briefing_validation?.ok === false;
+        for (const issue of result.issues) (flagged ? warn : fail)(where + '.mat_briefing', issue);
+      }
+      ['goal', 'body_cue', 'avoid_mistake', 'entry_note', 'mental_picture', 'entry_gi', 'entry_nogi', 'key_detail', 'sparring_cue'].forEach((key) => {
         if (briefing[key] !== undefined && (typeof briefing[key] !== 'string' || !briefing[key].trim())) {
           fail(`${where}.mat_briefing`, `${key}가 비어 있습니다.`);
         }

@@ -208,8 +208,15 @@
     if (i === 0) {
       extra += goal('이번 주 목표', txt(d.brief.goal) || txt(d.week.subtopic));
     } else if (i === 2) {
-      extra += goal('핵심 디테일', txt(d.brief.key_detail) || txt(d.week.subtopic));
-      const gi = txt(d.brief.entry_gi), nogi = txt(d.brief.entry_nogi);
+      const compactBrief = Boolean(txt(d.brief.body_cue));
+      if (compactBrief) {
+        extra += goal('오늘 기억할 느낌', txt(d.brief.body_cue));
+        if (txt(d.brief.avoid_mistake)) extra += goal('피할 실수', txt(d.brief.avoid_mistake));
+        if (txt(d.brief.entry_note)) extra += goal('도복·노기 차이', txt(d.brief.entry_note));
+      } else {
+        extra += goal('핵심 디테일', txt(d.brief.key_detail) || txt(d.week.subtopic));
+      }
+      const gi = compactBrief ? '' : txt(d.brief.entry_gi), nogi = compactBrief ? '' : txt(d.brief.entry_nogi);
       if (gi || nogi) extra += details('도복·노기 진입 차이', goal('도복 (Gi)', gi) + goal('노기 (No-Gi)', nogi));
     } else {
       extra += goal('스파링 과제', txt(d.practice.sparring_mission) || txt(d.brief.sparring_cue) || (d.name + '에 들어갈 기회를 만들고, 시도한 횟수와 막힌 지점을 기록하세요.'));

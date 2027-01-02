@@ -1,4 +1,4 @@
-const CACHE = 'bjj-study-shell-v3';
+const CACHE = 'bjj-study-shell-v4';
 const SHELL = [
   './',
   './index.html',

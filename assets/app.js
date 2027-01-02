@@ -1969,6 +1969,19 @@ function renderNogiAdaptation(week) {
 
 /* ---------- 1분 매트 브리핑 ---------- */
 
+function renderCompactBriefing(briefing, mission) {
+  const items = [
+    ['오늘 기억할 느낌', briefing.body_cue],
+    ['피할 실수', briefing.avoid_mistake],
+    ['스파링 미션', mission],
+    ['머릿속 그림', briefing.mental_picture],
+    ['도복·노기 차이', briefing.entry_note]
+  ].filter((item) => item[1]);
+  return '<ol class="briefing-list briefing-compact">' + items.map((item, index) =>
+    '<li><span class="briefing-num">' + (index + 1) + '</span><div><b>' + item[0] + '</b><p>' + escapeHTML(item[1]) + '</p></div></li>'
+  ).join('') + '</ol>';
+}
+
 function renderBriefing(week) {
   if (!week || week.status === 'planned') {
     els.briefingSection.hidden = true;
@@ -1980,6 +1993,7 @@ function renderBriefing(week) {
   const entryNogi = briefing.entry_nogi || week.nogi_adaptation?.grip_swaps?.[0]?.nogi || '언더훅과 손목 컨트롤로 같은 진입을 만든다';
   const detail = briefing.key_detail || week.ai_summary?.core_principles?.[0] || '';
   const mission = briefing.sparring_cue || week.practice_program?.sparring_mission || '';
+  const compactBriefing = Boolean(briefing.body_cue && briefing.avoid_mistake);
   let open = true;
   try {
     const saved = localStorage.getItem(STORAGE.briefing);
@@ -1999,6 +2013,7 @@ function renderBriefing(week) {
       </button>
       <div class="briefing-body" id="briefingBody" ${open ? '' : 'hidden'}>
         ${briefing.goal ? `<div class="briefing-goal"><b>이번 주 한 줄 목표</b><p>${escapeHTML(briefing.goal)}</p></div>` : ''}
+        ${compactBriefing ? renderCompactBriefing(briefing, mission) : `
         ${briefing.mental_picture ? `<div class="briefing-mental"><b>머릿속 그림 (시작 → 이동 → 끝)</b><p>${escapeHTML(briefing.mental_picture)}</p></div>` : ''}
         ${Array.isArray(briefing.flow_steps) && briefing.flow_steps.length ? `<div class="briefing-flow">
           <b>동작 흐름 3단계</b>
@@ -2015,6 +2030,7 @@ function renderBriefing(week) {
           <li><span class="briefing-num">2</span><div><b>핵심 디테일</b><p>${escapeHTML(detail)}</p></div></li>
           <li><span class="briefing-num">3</span><div><b>오늘 스파링 미션</b><p>${escapeHTML(mission)}</p></div></li>
         </ol>
+`}
         ${Array.isArray(briefing.shorts) && briefing.shorts.length ? `<div class="briefing-shorts">
           <div class="briefing-shorts-head">
             <b>브리핑 쇼츠 · 동작 그림 바로 보기</b>
