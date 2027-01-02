@@ -60,6 +60,13 @@ if (rebasing) {
   }
 }
 
+// stash pop 이 생성 직전의 월 JSON(다른 주차의 이전 내용)을 되살릴 수 있으므로,
+// 월 JSON은 항상 원격 최신본으로 되돌린 뒤 이번 실행의 주차만 얹습니다.
+if (!rebasing) {
+  const monthFiles = git(['ls-tree', '-r', '--name-only', remoteRef, 'data/months']).split('\n').map((x) => x.trim()).filter(Boolean);
+  if (monthFiles.length) git(['checkout', remoteRef, '--', ...monthFiles]);
+}
+
 const monthPath = path.join(ROOT, monthRel);
 const month = JSON.parse(fs.readFileSync(monthPath, 'utf8'));
 for (const w of args.weeks) {

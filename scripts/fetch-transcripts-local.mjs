@@ -53,7 +53,6 @@ function collectSelected(monthId) {
     if (!item.roles.includes(role)) item.roles.push(role);
   };
   const weeks = [];
-  if (month.technique?.membership_core_video?.video_id) add({ ...month.technique.membership_core_video, is_membership: true }, 0, 'membership-core');
   for (const week of month.weeks || []) {
     const n = Number(week.week_number);
     const inputFile = path.join(inputDir, 'week-' + n + '.json');
@@ -65,7 +64,6 @@ function collectSelected(monthId) {
       for (const v of input.briefing_shorts || []) add(v, n, 'short');
       for (const v of input.concept_clip_candidates || []) add(v, n, 'concept');
       if (input.nogi_video?.video_id) add(input.nogi_video, n, 'nogi');
-      for (const v of input.membership_candidates || []) add({ ...v, is_membership: true }, n, 'membership');
     }
     if (week.status === 'published') {
       if (!weeks.includes(n)) weeks.push(n);
@@ -74,8 +72,6 @@ function collectSelected(monthId) {
       for (const v of week.mat_briefing?.shorts || []) add(v, n, 'short');
       for (const v of week.ai_summary?.concept_clips || []) add(v, n, 'concept');
       if (week.nogi_adaptation?.video?.video_id) add(week.nogi_adaptation.video, n, 'nogi');
-      if (week.mat_briefing?.membership_assignment?.video_id) add({ ...week.mat_briefing.membership_assignment, is_membership: true }, n, 'membership');
-      for (const v of week.membership_candidates || []) add({ ...v, is_membership: true }, n, 'membership');
     }
   }
   return { month, weeks, videos: [...videos.values()] };
@@ -95,6 +91,11 @@ async function main() {
     if (fs.existsSync(file) && !args.force) {
       summary.push({ ...video, status: 'exists' });
       console.error(video.video_id + ' 이미 저장됨');
+      continue;
+    }
+    if (video.is_membership && !video.roles.includes('main')) {
+      summary.push({ ...video, status: 'skipped', reason: '멤버십 영상은 링크 카드로만 쓰므로 받아쓰지 않습니다 (메인 기술 영상일 때만 받아씀).' });
+      console.error(video.video_id + ' 멤버십: 메인 기술 영상이 아니어서 받아쓰지 않음');
       continue;
     }
     if (video.is_membership) {

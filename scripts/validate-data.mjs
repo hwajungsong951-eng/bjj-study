@@ -34,6 +34,72 @@ function pass(message) {
   checks.push(message);
 }
 
+
+/** R24: 한 달 안에서 멤버십 영상은 한 번만 나오고, 월 핵심 멤버십 영상은 주차별 멤버십 영상과 달라야 합니다. */
+function validateMembershipUniqueness(month, file) {
+  if (String(month.month_id || '') < '2027-01') return;
+  const spots = new Map();
+  const add = (video, where) => {
+    const id = video?.video_id;
+    if (!id || typeof id !== 'string') return;
+    if (!spots.has(id)) spots.set(id, []);
+    spots.get(id).push(where);
+  };
+  const addIfMember = (video, where) => { if (video?.is_membership) add(video, where); };
+  add(month.technique?.membership_core_video, '월 핵심 멤버십');
+  for (const week of month.weeks || []) {
+    const label = week.week_number + '주차';
+    add(week.mat_briefing?.membership_assignment, label + ' 시청 과제');
+    for (const [i, v] of (week.videos || []).entries()) addIfMember(v, label + ' 영상 ' + (i + 1));
+    for (const [i, v] of (week.ai_summary?.principle_videos || []).entries()) addIfMember(v, label + ' 원리 ' + (i + 1));
+    for (const [i, v] of (week.ai_summary?.concept_clips || []).entries()) addIfMember(v, label + ' 개념 클립 ' + (i + 1));
+    for (const [i, v] of (week.mat_briefing?.shorts || []).entries()) addIfMember(v, label + ' 쇼츠 ' + (i + 1));
+    addIfMember(week.nogi_adaptation?.video, label + ' 노기');
+  }
+  const coreId = month.technique?.membership_core_video?.video_id;
+  let problems = 0;
+  for (const [id, places] of spots) {
+    if (places.length < 2) continue;
+    problems += 1;
+    const coreNote = id === coreId ? ' (월 핵심 멤버십 영상이 주차에도 쓰였습니다)' : '';
+    fail(file, `[R24] 멤버십 영상 ${id}가 이번 달에 ${places.length}번 나옵니다: ${places.join(', ')}${coreNote}`);
+  }
+  if (!problems) pass(`${file} — 멤버십 영상 중복 없음 (R24)`);
+}
+
+
+/** R23: 주차별 멤버십은 시청 과제 카드 1개(링크)로만 둡니다. 참고·원리·개념 클립·쇼츠·노기에는 멤버십 영상을 넣지 않습니다. 메인 기술 영상이 멤버십인 경우만 예외입니다. */
+function validateMembershipLinkOnly(month, file) {
+  if (String(month.month_id || '') < '2027-01') return;
+  let problems = 0;
+  for (const week of month.weeks || []) {
+    if (week.status !== 'published') continue;
+    const label = `${file}.weeks[week ${week.week_number}]`;
+    const assignment = week.mat_briefing?.membership_assignment;
+    if (!assignment?.video_id) {
+      problems += 1;
+      fail(label, '[R23] 주차별 멤버십 시청 과제 카드(membership_assignment)가 없습니다.');
+    }
+    const scan = (list, where) => {
+      (Array.isArray(list) ? list : []).forEach((v, i) => {
+        if (!v?.is_membership) return;
+        if (where === 'videos' && (v.role === 'main' || v.is_primary || i === 0)) return;
+        problems += 1;
+        fail(`${label}.${where}[${i}]`, `[R23] 멤버십 영상 ${v.video_id}는 링크 카드로만 둡니다. 참고·원리·개념 클립·쇼츠·노기에는 넣지 않습니다.`);
+      });
+    };
+    scan(week.videos, 'videos');
+    scan(week.ai_summary?.principle_videos, 'principle_videos');
+    scan(week.ai_summary?.concept_clips, 'concept_clips');
+    scan(week.mat_briefing?.shorts, 'shorts');
+    if (week.nogi_adaptation?.video?.is_membership) {
+      problems += 1;
+      fail(`${label}.nogi_adaptation.video`, `[R23] 노기 영상에 멤버십 영상 ${week.nogi_adaptation.video.video_id}를 넣지 않습니다.`);
+    }
+  }
+  if (!problems) pass(`${file} — 주차별 멤버십은 링크 카드 1개 (R23)`);
+}
+
 async function readJSON(relativePath, label) {
   const path = resolve(ROOT, relativePath);
   if (!existsSync(path)) {
@@ -566,6 +632,8 @@ async function main() {
     }
 
     pass(`${entry.file} — 공개 ${published}주 / 예정 ${planned}주`);
+    validateMembershipUniqueness(month, entry.file);
+    validateMembershipLinkOnly(month, entry.file);
   }
 
   if (!monthIds.has(index.default_month)) {

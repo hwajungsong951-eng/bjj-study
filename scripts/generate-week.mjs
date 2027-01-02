@@ -1090,7 +1090,10 @@ function pickMembership(input, month) {
     if (id) used.add(id);
   }
   const earlier = earlierMembershipUses(String(month.month_id || input.month_id || '9999-99'));
-  const fresh = list.filter((m) => !(m.video_id && earlier.has(m.video_id)));
+  // R24: 월 핵심 멤버십 영상은 주차별 과제·영상으로 다시 쓰지 않습니다.
+  const coreId = month.technique?.membership_core_video?.video_id;
+  if (coreId) used.add(coreId);
+  const fresh = list.filter((m) => !(m.video_id && earlier.has(m.video_id)) && m.video_id !== coreId);
   if (fresh.length < list.length) console.error('이전 달에 쓴 멤버십 영상 ' + (list.length - fresh.length) + '개를 이번 주 과제에서 제외합니다.');
   if (!fresh.length) return null;
   const preferred = fresh.filter((m) => m.selected_for_week);
