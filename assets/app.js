@@ -3372,7 +3372,7 @@ async function renderRoadmap() {
   const base = String(state.monthId || monthIndexDefault() || '2027-01');
   const year = Number(base.slice(0, 4));
   let roadmap = null;
-  for (const y of [year, year - 1]) {
+  for (const y of [year, year - 1].filter((y) => y >= 2027)) {
     try {
       const res = await fetch('data/roadmaps/' + y + '.json', { cache: 'no-cache' });
       if (!res.ok) continue;
