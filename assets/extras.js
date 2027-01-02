@@ -688,6 +688,9 @@
   function renderToday() {
     const mount = $('#todayMount');
     if (!mount) return;
+    if (window.BJJCoachHome && typeof window.BJJCoachHome.renderToday === 'function') {
+      try { window.BJJCoachHome.renderToday(mount); return; } catch (error) { console.error('코치 홈을 표시하지 못했습니다.', error); }
+    }
     const day = weekday();
     const classDay = day === 1 || day === 3 || day === 5;
     const month = store.months.get(ymNow()) || store.months.get(store.index?.default_month) || null;
@@ -715,7 +718,7 @@
   }
 
   function showToday(scroll) {
-    const panel = $('#todaySection');
+    const panel = $('#today') || $('#todaySection');
     if (!panel) return;
     panel.hidden = false;
     renderToday();
@@ -756,7 +759,7 @@
     const links = [
       ['#today', '오늘'],
       ['#gameplanSection', '게임플랜'],
-      ['#classLogSection', '수업 후 기록'],
+      ['#classLogSection', '수업·스파링 기록'],
       ['#reviewSection', '복습 퀴즈']
     ];
     if (nav) {
@@ -778,7 +781,7 @@
     const wrap = document.createElement('div');
     wrap.id = 'extrasMount';
     wrap.innerHTML =
-      '<section class="section ex-section" id="todaySection" aria-labelledby="todayHeading" hidden>' +
+      '<section class="section ex-section" id="today" aria-labelledby="todayHeading">' +
       '<div class="section-head"><h2 id="todayHeading">오늘</h2><p>수업일 목표와 쉬는 날 운동</p></div>' +
       '<div class="ex-card" id="todayMount"></div></section>' +
       '<section class="section ex-section" id="reviewSection" aria-labelledby="reviewHeading">' +
@@ -909,7 +912,7 @@
     });
 
     window.addEventListener('hashchange', () => {
-      if (location.hash === '#today') showToday(true);
+      if (location.hash === '#today') showToday(false);
     });
     window.addEventListener('beforeinstallprompt', (event) => {
       event.preventDefault();
@@ -936,7 +939,7 @@
       renderClassLog();
       refreshQuizzes();
       renderInstall();
-      if (location.hash === '#today') showToday(true);
+      if (location.hash === '#today') showToday(false);
       injectWeakness();
     } catch (error) {
       console.error('추가 학습 기능을 불러오지 못했습니다.', error);
@@ -954,7 +957,7 @@
       renderGameplan();
       renderClassLog();
       injectWeakness();
-      if (!$('#todaySection')?.hidden) renderToday();
+      renderToday();
       refreshQuizzes();
     }
   };

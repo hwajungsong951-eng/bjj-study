@@ -1,4 +1,4 @@
-const CACHE = 'bjj-study-shell-v4';
+const CACHE = 'bjj-study-shell-v5';
 const SHELL = [
   './',
   './index.html',
@@ -9,6 +9,8 @@ const SHELL = [
   './assets/app.js',
   './assets/training-diet.js',
   './assets/extras.js',
+  './assets/coach-ui.css',
+  './assets/coach-ui.js',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/icons/apple-touch-icon.png',
