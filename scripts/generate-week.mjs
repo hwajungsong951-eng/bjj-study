@@ -544,6 +544,17 @@ function monthConceptClipIds(monthId, weekNumber) {
   return used;
 }
 
+function previousTranslatedSource(monthId, weekNumber, url, index) {
+  try {
+    const month = JSON.parse(readFileSync(resolve(ROOT, 'data', 'months', monthId + '.json'), 'utf8'));
+    const week = (month.weeks || []).find((w) => Number(w.week_number) === Number(weekNumber));
+    const list = Array.isArray(week?.translated_sources) ? week.translated_sources : [];
+    return list.find((item) => item?.original_url === url) || list[index] || null;
+  } catch {
+    return null;
+  }
+}
+
 function mergeWeek(result, input, monthId, weekNumber) {
   const aiVideos = Array.isArray(result.videos) ? result.videos : [];
   const aiSources = Array.isArray(result.translated_sources) ? result.translated_sources : [];
@@ -582,11 +593,16 @@ function mergeWeek(result, input, monthId, weekNumber) {
 
   const sources = input.sources.map((source, index) => {
     const generated = aiSources.find((item) => item?.original_url === source.original_url) || aiSources[index] || {};
-    const translation = strings(generated.translation_ko);
+    let translation = strings(generated.translation_ko);
+    const previousSource = previousTranslatedSource(monthId, weekNumber, source.original_url, index);
+    if (!translation.length && previousSource) {
+      translation = strings(previousSource.translation_ko);
+      if (translation.length) console.error(`sources[${index}] 번역이 모델 응답에 없어 기존 공개본 번역을 유지합니다.`);
+    }
     if (!translation.length) {
       throw new Error(`sources[${index}]의 translation_ko가 비어 있습니다. 모델 응답을 확인해 주세요.`);
     }
-    const comments = Array.isArray(generated.key_comments)
+    let comments = Array.isArray(generated.key_comments)
       ? generated.key_comments
         .filter((item) => item && typeof item.text === 'string' && item.text.trim())
         .map((item) => ({
@@ -594,6 +610,9 @@ function mergeWeek(result, input, monthId, weekNumber) {
           text: item.text.trim()
         }))
       : [];
+    if (!comments.length && previousSource && Array.isArray(previousSource.key_comments)) {
+      comments.push(...previousSource.key_comments.filter((item) => item && typeof item.text === 'string' && item.text.trim()).map((item) => ({ label: typeof item.label === 'string' ? item.label.trim() : '핵심', text: item.text.trim() })));
+    }
     if (!comments.length) {
       throw new Error(`sources[${index}]의 key_comments가 비어 있습니다. 모델 응답을 확인해 주세요.`);
     }
