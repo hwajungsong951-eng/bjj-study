@@ -299,3 +299,23 @@ input, select, textarea { font-size: max(16px, 1em); }
 
 .ch-avoid { display: inline-block; margin-top: 3px; color: var(--muted); font-size: 14px; }
 .ch-focus-list li { flex-wrap: wrap; }
+
+/* 새 형식의 세부 드릴: 기존 드릴과 같은 체크 저장 방식 */
+.drill-copy { display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+.drill-copy strong { font-size: 15.5px; }
+.drill-copy > p { margin: 0; }
+.drill-item > label { align-items: flex-start; }
+.drill-item input[type="checkbox"] { flex: none; width: 20px; height: 20px; margin-top: 3px; }
+#main .action-guide, #main .program-card, #main .concept-card, #main .nogi-block { max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+#main .concept-card + .concept-card { margin-top: 12px; }
+
+/* 코치 홈 정리 */
+.filters .ui-filter-fold { width: min(100% - 24px, 880px); margin: 0 auto; }
+.ui-filter-fold > summary { margin: 8px 0; }
+.ch-focus-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+.ch-focus-list li b { align-self: start; margin-top: 3px; }
+#today { margin-top: 12px; }
+@media (min-width: 1000px) {
+  .filters .ui-filter-fold { width: min(100% - 48px, 1120px); }
+  #todayMount > .ch-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

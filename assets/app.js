@@ -369,7 +369,12 @@ function bindEvents() {
     if (!input) return;
     const week = getWeek();
     if (!week || !week.practice_program) return;
-    const drill = week.practice_program.drills.find((item) => String(item.id) === input.dataset.drill);
+    const pp = week.practice_program;
+    let drill = (Array.isArray(pp.drills) ? pp.drills : []).find((item) => String(item.id) === input.dataset.drill);
+    if (!drill && Array.isArray(pp.isolated_drills)) {
+      const idx = pp.isolated_drills.findIndex((item, i) => 'w' + week.week_number + '-drill-' + (i + 1) === input.dataset.drill);
+      if (idx >= 0) drill = { id: input.dataset.drill };
+    }
     if (!drill) return;
     const store = readDrills();
     const key = drillKey(week, drill);
@@ -1175,10 +1180,10 @@ function renderSummary(week) {
           ${renderWeakPointBlock(week)}
           ${Array.isArray(program.isolated_drills) && program.isolated_drills.length ? `<ul class="drill-list">${program.isolated_drills.map((d, idx) => {
             const compat = drills[idx] || { id: `w${week.week_number}-drill-${idx + 1}` };
-            const checked = Boolean(state.progress[compat.id]);
+            const checked = Boolean(store[drillKey(week, compat)]);
             const sv = d.source_video && d.source_video.video_id ? d.source_video : null;
             const svLink = sv ? `<p class="concept-steps"><b>참고 장면</b> <a href="${escapeHTML(youtubeWatchURL(sv.video_id, sv.start || 0))}" target="_blank" rel="noopener noreferrer">${escapeHTML(sv.title_ko || '영상')} ${formatPlaybackTime(sv.start || 0)}부터 ↗</a>${sv.note ? ' · ' + escapeHTML(sv.note) : ''}</p>` : '';
-            return `<li class="drill-item${checked ? ' done' : ''}">
+            return `<li class="drill drill-item${checked ? ' done' : ''}">
               <label>
                 <input type="checkbox" data-drill="${escapeHTML(compat.id)}" ${checked ? 'checked' : ''}>
                 <span class="drill-copy">
