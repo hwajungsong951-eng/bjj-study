@@ -144,68 +144,71 @@
         "principle_videos": [
           {
             "id": "principle-2027-02-w1-1",
-            "video_id": "jkEzWq32TTQ",
-            "title": "[고급반수업#77] 황명세 세미나 내용 스매쉬패스 1",
-            "title_ko": "고급반 수업 77 — 황명세 세미나 스매쉬 패스 1",
-            "channel": "김관장박사장",
-            "url": "https://www.youtube.com/watch?v=jkEzWq32TTQ",
-            "start": 0,
-            "is_membership": true,
+            "video_id": "JW27TSyJ290",
+            "title": "Smash Pass — Step by Step | BJJ Fundamentals Course S3E3",
+            "title_ko": "스매쉬 패스 단계별 설명 — 기초 과정",
+            "channel": "Nakama BJJ",
+            "url": "https://www.youtube.com/watch?v=JW27TSyJ290",
+            "start": 22,
             "tags": [
               "가드 패스",
               "헤드쿼터",
               "스매쉬 패스",
               "사이드 컨트롤",
               "Gi·No-Gi"
-            ]
+            ],
+            "shows_ko": "가슴을 상대 무릎 바깥쪽에 붙이고, 무릎을 상대 허벅지 뒤로 밀어 넣으며 체중을 싣는 장면입니다."
           },
           {
             "id": "principle-2027-02-w1-2",
-            "video_id": "4TdiCdHLDHk",
-            "title": "Elbow Smash Pass - The most simple Basic BJJ full guard pass - JiuJitsu Basics for MMA Grappling",
-            "title_ko": "엘보 스매쉬 패스 — 가장 단순한 풀가드 기초 패스",
-            "channel": "Peter Mettler Martial Arts",
-            "url": "https://www.youtube.com/watch?v=4TdiCdHLDHk",
-            "start": 0,
+            "video_id": "Th0aZj_Nheg",
+            "title": "주짓수과외영상,가드패스디테일,스매쉬패스꿀팁",
+            "title_ko": "주짓수 과외 영상 — 가드 패스 디테일과 스매쉬 패스 꿀팁",
+            "channel": "김관장박사장",
+            "url": "https://www.youtube.com/watch?v=Th0aZj_Nheg",
+            "start": 199,
             "tags": [
               "가드 패스",
               "헤드쿼터",
               "스매쉬 패스",
               "사이드 컨트롤",
               "Gi·No-Gi"
-            ]
+            ],
+            "shows_ko": "무릎을 잡은 뒤에는 반드시 골반을 컨트롤해야 하고, 골반을 놓으면 상대가 회복한다고 설명하는 장면입니다."
           },
           {
             "id": "principle-2027-02-w1-3",
-            "video_id": "eFWoTyqClas",
-            "title": "LEARN the SMASH PASS in 2 Minutes!!",
-            "title_ko": "2분 만에 배우는 스매쉬 패스",
-            "channel": "玉木強 / YOSHI JIU-JITSU TECH",
-            "url": "https://www.youtube.com/watch?v=eFWoTyqClas",
-            "start": 0,
+            "video_id": "KK7tfu5AIFA",
+            "title": "Smash Pass",
+            "title_ko": "스매쉬 패스 (라클란 자일스)",
+            "channel": "Absolute MMA St Kilda - Melbourne",
+            "url": "https://www.youtube.com/watch?v=KK7tfu5AIFA",
+            "start": 136,
             "tags": [
               "가드 패스",
               "헤드쿼터",
               "스매쉬 패스",
               "사이드 컨트롤",
               "Gi·No-Gi"
-            ]
+            ],
+            "shows_ko": "상대 두 다리가 모두 내 두 다리 사이에 있어야 하고, 한쪽만 덮으면 상대가 돌아온다고 설명하는 장면입니다."
           },
           {
             "id": "principle-2027-02-w1-4",
-            "video_id": "7jFRu2kqOkU",
-            "title": "Simon Hayes Breaks Down His Famous Smash Pass Vol. 1",
-            "title_ko": "사이먼 헤이스가 풀어 주는 그의 대표 스매쉬 패스 1편",
-            "channel": "Carlson Gracie London",
-            "url": "https://www.youtube.com/watch?v=7jFRu2kqOkU",
-            "start": 0,
+            "video_id": "KK7tfu5AIFA",
+            "title": "Smash Pass",
+            "title_ko": "스매쉬 패스 (라클란 자일스)",
+            "channel": "Absolute MMA St Kilda - Melbourne",
+            "url": "https://www.youtube.com/watch?v=KK7tfu5AIFA",
+            "start": 212,
             "tags": [
               "가드 패스",
               "헤드쿼터",
               "스매쉬 패스",
               "사이드 컨트롤",
               "Gi·No-Gi"
-            ]
+            ],
+            "shows_ko": "다리 뒤로 지나가기 전에 윈드실드 와이퍼로 훅을 막고, 5:46부터 상대 팔꿈치를 몸에 붙여 일어나지 못하게 한 뒤 사이드 컨트롤로 가는 장면입니다."
           }
         ]
       },
@@ -254,7 +257,8 @@
             "url": "https://www.youtube.com/shorts/NSA_k9J4Cug",
             "duration": "0:16",
             "is_membership": false,
-            "cue": "16초 동안 스매쉬 패스로 상대 다리를 접고 지나가는 흐름을 봅니다. 메인 영상처럼 가슴을 다리 쪽에 붙인 채 체중을 싣는지 확인하세요."
+            "cue": "자막을 확보하지 못해 이 쇼츠가 이번 주 내용을 보여 주는지는 아직 확인하지 못했습니다. 제목만 보고 고른 영상이라 검토가 필요합니다. 이번 주 동작은 메인 영상으로 확인하세요.",
+            "transcript_review": true
           }
         ],
         "membership_assignment": {
@@ -708,68 +712,71 @@
         "principle_videos": [
           {
             "id": "principle-2027-02-w2-1",
-            "video_id": "WbYSwcHXETM",
-            "title": "[고급반수업#78] 황명세 세미나 내용 스매쉬패스 2",
-            "title_ko": "황명세 세미나 스매쉬 패스 2 (김관장박사장)",
-            "channel": "김관장박사장",
-            "url": "https://www.youtube.com/watch?v=WbYSwcHXETM",
-            "start": 0,
-            "is_membership": true,
+            "video_id": "d7LX5rb9AuU",
+            "title": "Smash Pass:  2 entries and 2 finishes (Lachlan Giles)",
+            "title_ko": "스매쉬 패스: 두 가지 진입과 두 가지 마무리 (래클런 자일스)",
+            "channel": "Absolute MMA St Kilda - Melbourne",
+            "url": "https://www.youtube.com/watch?v=d7LX5rb9AuU",
+            "start": 43,
             "tags": [
               "크로스 페이스",
               "언더훅",
               "무릎 라인",
               "사이드 압박",
               "베이스"
-            ]
+            ],
+            "shows_ko": "앉은 상대를 머리로 뒤로 기울이면 발이 들리기 시작해 다리를 넘기기 쉬워진다고 설명하는 장면입니다."
           },
           {
             "id": "principle-2027-02-w2-2",
-            "video_id": "Bt1KHeeptq0",
-            "title": "GSP Smash Pass - Coach Zahabi",
-            "title_ko": "조르주 생피에르 스매시 패스 - 코치 자하비 (트라이스타 짐)",
-            "channel": "Tristar Gym",
-            "url": "https://www.youtube.com/watch?v=Bt1KHeeptq0",
-            "start": 0,
+            "video_id": "d7LX5rb9AuU",
+            "title": "Smash Pass:  2 entries and 2 finishes (Lachlan Giles)",
+            "title_ko": "스매쉬 패스: 두 가지 진입과 두 가지 마무리 (래클런 자일스)",
+            "channel": "Absolute MMA St Kilda - Melbourne",
+            "url": "https://www.youtube.com/watch?v=d7LX5rb9AuU",
+            "start": 83,
             "tags": [
               "크로스 페이스",
               "언더훅",
               "무릎 라인",
               "사이드 압박",
               "베이스"
-            ]
+            ],
+            "shows_ko": "가슴을 상대 다리 옆에 붙이고 몸의 체중으로 다리를 접는 장면입니다."
           },
           {
             "id": "principle-2027-02-w2-3",
-            "video_id": "E-CkhS7zd2c",
-            "title": "Headquarters to Smash Pass - Ffion Davies",
-            "title_ko": "헤드쿼터스에서 스매시 패스 - 피온 데이비스 (런던 그래플)",
-            "channel": "London Grapple",
-            "url": "https://www.youtube.com/watch?v=E-CkhS7zd2c",
-            "start": 0,
+            "video_id": "d7LX5rb9AuU",
+            "title": "Smash Pass:  2 entries and 2 finishes (Lachlan Giles)",
+            "title_ko": "스매쉬 패스: 두 가지 진입과 두 가지 마무리 (래클런 자일스)",
+            "channel": "Absolute MMA St Kilda - Melbourne",
+            "url": "https://www.youtube.com/watch?v=d7LX5rb9AuU",
+            "start": 146,
             "tags": [
               "크로스 페이스",
               "언더훅",
               "무릎 라인",
               "사이드 압박",
               "베이스"
-            ]
+            ],
+            "shows_ko": "체중을 엉덩이가 아니라 다리 위에 싣고, 양발로 상대 두 다리를 덮은 뒤 팔꿈치를 잡는 장면입니다."
           },
           {
             "id": "principle-2027-02-w2-4",
-            "video_id": "v5Mp_95K0Sc",
-            "title": "BJJ SMASH PASS - From Headquarters to Super Smash Pass #bjj",
-            "title_ko": "BJJ 스매시 패스: 헤드쿼터스에서 슈퍼 스매시 패스까지 (레인지 브라질리언 주짓수 NYC)",
-            "channel": "Range Brazilian Jiu-Jitsu NYC",
-            "url": "https://www.youtube.com/watch?v=v5Mp_95K0Sc",
-            "start": 0,
+            "video_id": "d7LX5rb9AuU",
+            "title": "Smash Pass:  2 entries and 2 finishes (Lachlan Giles)",
+            "title_ko": "스매쉬 패스: 두 가지 진입과 두 가지 마무리 (래클런 자일스)",
+            "channel": "Absolute MMA St Kilda - Melbourne",
+            "url": "https://www.youtube.com/watch?v=d7LX5rb9AuU",
+            "start": 212,
             "tags": [
               "크로스 페이스",
               "언더훅",
               "무릎 라인",
               "사이드 압박",
               "베이스"
-            ]
+            ],
+            "shows_ko": "바깥 다리를 윈드실드 와이퍼로 넘기는 장면입니다. 5:08부터 넓게 스텝해 무릎으로 아래 다리를 막는 장면이 이어집니다."
           }
         ],
         "common_mistakes": [
@@ -1292,68 +1299,71 @@
         "principle_videos": [
           {
             "id": "principle-2027-02-w3-1",
-            "video_id": "0Guzf5gdcx8",
-            "title": "[기초반수업#242] 스매쉬패스 리커버리할 때 니컷 패스",
-            "title_ko": "기초반 수업 #242 · 스매시 패스 리커버리 때 니컷 패스",
-            "channel": "김관장박사장",
-            "url": "https://www.youtube.com/watch?v=0Guzf5gdcx8",
-            "start": 0,
-            "is_membership": true,
+            "video_id": "kuuHOIXSEw4",
+            "title": "Smash Pass to Mount (Lachlan Giles)",
+            "title_ko": "스매시 패스로 마운트까지 (라클란 길스)",
+            "channel": "Absolute MMA St Kilda - Melbourne",
+            "url": "https://www.youtube.com/watch?v=kuuHOIXSEw4",
+            "start": 76,
             "tags": [
               "니 쉴드",
               "프레임 제거",
               "니 슬라이스 전환",
               "레그 드래그 전환",
               "리커버리 대응"
-            ]
+            ],
+            "shows_ko": "니 쉴드에 바깥 방향으로 압박을 넣고, 등을 살짝 펴며 가슴을 낮춰 상대 다리를 무너뜨리는 장면입니다."
           },
           {
             "id": "principle-2027-02-w3-2",
-            "video_id": "EQgl-QhHKnk",
-            "title": "Passing the Collar Sleeve: The Smash Pass",
-            "title_ko": "칼라 슬리브 가드 통과: 스매시 패스",
-            "channel": "Gordon Dalpra",
-            "url": "https://www.youtube.com/watch?v=EQgl-QhHKnk",
-            "start": 0,
+            "video_id": "kuuHOIXSEw4",
+            "title": "Smash Pass to Mount (Lachlan Giles)",
+            "title_ko": "스매시 패스로 마운트까지 (라클란 길스)",
+            "channel": "Absolute MMA St Kilda - Melbourne",
+            "url": "https://www.youtube.com/watch?v=kuuHOIXSEw4",
+            "start": 117,
             "tags": [
               "니 쉴드",
               "프레임 제거",
               "니 슬라이스 전환",
               "레그 드래그 전환",
               "리커버리 대응"
-            ]
+            ],
+            "shows_ko": "상대가 반응할 때 팔로 다리 아래를 파고들고 몸 전체를 따라 내려가지 않으면 오모플라타 위험이 있다고 설명하는 장면입니다."
           },
           {
             "id": "principle-2027-02-w3-3",
-            "video_id": "_wQk7sX2yWo",
-            "title": "Guard Passing from Headquarters Series - Smash Pass",
-            "title_ko": "헤드쿼터스 가드 패스 시리즈 · 스매시 패스",
-            "channel": "TAPS BJJ",
-            "url": "https://www.youtube.com/watch?v=_wQk7sX2yWo",
-            "start": 0,
+            "video_id": "kuuHOIXSEw4",
+            "title": "Smash Pass to Mount (Lachlan Giles)",
+            "title_ko": "스매시 패스로 마운트까지 (라클란 길스)",
+            "channel": "Absolute MMA St Kilda - Melbourne",
+            "url": "https://www.youtube.com/watch?v=kuuHOIXSEw4",
+            "start": 366,
             "tags": [
               "니 쉴드",
               "프레임 제거",
               "니 슬라이스 전환",
               "레그 드래그 전환",
               "리커버리 대응"
-            ]
+            ],
+            "shows_ko": "다리를 한쪽으로 몰아 겹치는 장면입니다. 6:06부터 상대가 hip escape 할 때 위쪽 다리 뒤를 막아 회복을 막는 장면이 이어집니다."
           },
           {
             "id": "principle-2027-02-w3-4",
-            "video_id": "PDfJ-LZ1RGA",
-            "title": "SMASH PASS! The detail that makes the difference! by Joe Solecki",
-            "title_ko": "스매시 패스: 결정적 차이를 만드는 디테일",
-            "channel": "Joe Solecki",
-            "url": "https://www.youtube.com/watch?v=PDfJ-LZ1RGA",
-            "start": 0,
+            "video_id": "kuuHOIXSEw4",
+            "title": "Smash Pass to Mount (Lachlan Giles)",
+            "title_ko": "스매시 패스로 마운트까지 (라클란 길스)",
+            "channel": "Absolute MMA St Kilda - Melbourne",
+            "url": "https://www.youtube.com/watch?v=kuuHOIXSEw4",
+            "start": 471,
             "tags": [
               "니 쉴드",
               "프레임 제거",
               "니 슬라이스 전환",
               "레그 드래그 전환",
               "리커버리 대응"
-            ]
+            ],
+            "shows_ko": "손을 상대 엉덩이에 두고 컨트롤한 뒤, 7:51부터 머리를 낮추고 당겨 사이드 컨트롤로 고정하는 장면입니다."
           }
         ],
         "common_mistakes": [
@@ -1439,7 +1449,8 @@
             "url": "https://www.youtube.com/shorts/HTGHa8R1vG8",
             "duration": "",
             "is_membership": false,
-            "cue": "쇼츠 제목에 나온 대로 버터플라이 가드를 스매시로 죽이며 반대 방향으로 패스하는 장면을 봅니다."
+            "cue": "자막을 확보하지 못해 이 쇼츠가 이번 주 내용을 보여 주는지는 아직 확인하지 못했습니다. 제목만 보고 고른 영상이라 검토가 필요합니다. 이번 주 동작은 메인 영상으로 확인하세요.",
+            "transcript_review": true
           }
         ],
         "membership_assignment": {
@@ -1581,45 +1592,29 @@
           "id": "yt-2027-02-w3-2",
           "role": "reference",
           "is_primary": false,
-          "reference_note": "만티스 가드 입장에서 스매시 패스를 막는 보충 설명: 무릎을 hip에 밀어 넣고, 전완 압박을 견디며, 상완골 프레임으로 공간을 만듭니다.",
-          "video_id": "wcgiyOd0IKc",
-          "title": "How Mantis Guard Defends the Smash Pass in BJJ",
-          "title_ko": "만티스 가드가 스매시 패스를 방어하는 방법",
-          "channel": "RVV BJJ",
+          "reference_note": "니 쉴드를 상대할 때 다리를 접어 누르고, 가슴을 니 쉴드 아래로 넣어 무릎을 여는 방법을 보여 줍니다(자막 2:04, 4:08).",
+          "video_id": "i_zvYu5w92g",
+          "title": "Pass the Knee Shield with These 3 Strategies",
+          "title_ko": "니 쉴드를 넘는 세 가지 방법",
+          "channel": "Absolute MMA St Kilda - Melbourne",
           "language": "영어",
-          "duration": "4:47",
-          "url": "https://www.youtube.com/watch?v=wcgiyOd0IKc",
+          "duration": "7:31",
+          "url": "https://www.youtube.com/watch?v=i_zvYu5w92g",
           "timestamps": [
             {
               "time": "0:00",
-              "label": "스매시 패스가 만티스 가드를 위협하는 이유"
+              "label": "니 쉴드를 상대하는 세 가지 방법"
             },
             {
-              "time": "0:45",
-              "label": "무릎이 흐르거나 다리가 빠질 위험"
+              "time": "2:04",
+              "label": "구스넥 그립으로 무릎을 잡고 다리를 접어 누르기"
             },
             {
-              "time": "1:30",
-              "label": "무릎을 hip에 밀어 패스 막기"
-            },
-            {
-              "time": "2:15",
-              "label": "전완 압박과 그립 피로 관리"
-            },
-            {
-              "time": "3:10",
-              "label": "목·머리 컨트롤 선택지"
-            },
-            {
-              "time": "3:35",
-              "label": "상완골로 프레임 만들기"
-            },
-            {
-              "time": "4:15",
-              "label": "방향 바꾸고 들어 올려 탈출"
+              "time": "4:08",
+              "label": "가슴을 니 쉴드 아래로 넣어 무릎 열기"
             }
           ],
-          "reason": "상대가 스매시 패스를 할 때 만티스 가드에서 무엇을 막아야 하는지 보충합니다. 내가 스매시 패스를 할 때 상대의 무릎·프레임을 어떻게 무력화할지 역으로 참고합니다.",
+          "reason": "자막에서 다리를 접어 누르기(2:04)와 가슴을 니 쉴드 아래로 넣어 무릎을 여는 장면(4:08)을 확인했습니다. 이번 주 니 쉴드 대응을 위에서 누르는 쪽으로 보충합니다.",
           "tags": [
             "니 쉴드",
             "프레임 제거",
@@ -1671,21 +1666,29 @@
           "id": "yt-2027-02-w3-4",
           "role": "reference",
           "is_primary": false,
-          "reference_note": "칼라 슬리브 가드에서 스매시 패스로 압박당할 때의 하체 연결 회복을 보충 설명: 무릎을 아래로 두고 shrimping, knee shield·butterfly hook 회복, 팔꿈치 끌어당기기를 다룹니다.",
-          "video_id": "su31plcU_bM",
-          "title": "Passing the Collar Sleeve: The Smash Pass",
-          "title_ko": "칼라 슬리브 가드: 스매시 패스",
-          "channel": "oliverccg",
+          "reference_note": "니 쉴드에 압박을 넣어 상대 엉덩이를 눕히고 가슴을 맞대는 장면과, 윈드실드 와이퍼로 상대 무릎이 다시 들어오지 못하게 하는 장면을 보여 줍니다(자막 1:04, 3:28).",
+          "video_id": "97ux-nxiMuE",
+          "title": "Jozef Chen Shut Down the Knee Shield: Pressure Passing to Chest-to-Chest Control (Half Guard BJJ)",
+          "title_ko": "요제프 첸의 니 쉴드 무력화: 압박 패스로 가슴 맞대기까지",
+          "channel": "BJJ focus camps",
           "language": "영어",
-          "duration": "7:10",
-          "url": "https://www.youtube.com/watch?v=su31plcU_bM",
+          "duration": "4:30",
+          "url": "https://www.youtube.com/watch?v=97ux-nxiMuE",
           "timestamps": [
             {
-              "time": "0:00",
-              "label": "대략 영상 시작"
+              "time": "0:01",
+              "label": "니 쉴드에 압박 넣기"
+            },
+            {
+              "time": "1:04",
+              "label": "가슴으로 상대 엉덩이를 눕히고 가슴 맞대기"
+            },
+            {
+              "time": "3:28",
+              "label": "윈드실드 와이퍼로 무릎 재삽입 막기"
             }
           ],
-          "reason": "칼라 슬리브 가드에서 하체 연결을 회복하려는 상대의 움직임을 보충합니다. 상대가 knee shield나 butterfly hook을 다시 넣으려 할 때 참고합니다.",
+          "reason": "자막에서 니 쉴드 압박과 엉덩이 눕히기(1:04), 무릎 재삽입을 막는 윈드실드 와이퍼(3:28)를 확인했습니다.",
           "tags": [
             "니 쉴드",
             "프레임 제거",
@@ -1905,68 +1908,71 @@
         "principle_videos": [
           {
             "id": "principle-2027-02-w4-1",
-            "video_id": "jaIj26CLwzk",
-            "title": "[고급반수업#184] 패스 후 훅 걸렸을 때 제거하는 방법",
-            "title_ko": "고급반 수업 #184 — 패스 후 훅이 걸렸을 때 제거하는 방법",
-            "channel": "김관장박사장",
-            "url": "https://www.youtube.com/watch?v=jaIj26CLwzk",
-            "start": 0,
-            "is_membership": true,
+            "video_id": "d-LxiGpBvfg",
+            "title": "HOW TO SMASH PASS IN NO GI",
+            "title_ko": "노기에서 스매쉬 패스하는 방법 (Legion AJJ)",
+            "channel": "Legion AJJ",
+            "url": "https://www.youtube.com/watch?v=d-LxiGpBvfg",
+            "start": 84,
             "tags": [
               "패스 드릴",
               "스파링 적용",
               "노기 통합",
               "훅 제거",
               "사이드 유지"
-            ]
+            ],
+            "shows_ko": "하프가드 위에서 상대 언더훅을 막고 니어 사이드 언더훅을 높이 넣어 상대를 등에 눕히는 장면입니다."
           },
           {
             "id": "principle-2027-02-w4-2",
-            "video_id": "wZuYiR8SLWI",
-            "title": "The Unstoppable Smash Pass Flattening Shields",
-            "title_ko": "막을 수 없는 스매쉬 패스: 쉴드를 평평하게 펴는 방법",
-            "channel": "oliverccg",
-            "url": "https://www.youtube.com/watch?v=wZuYiR8SLWI",
-            "start": 0,
+            "video_id": "d-LxiGpBvfg",
+            "title": "HOW TO SMASH PASS IN NO GI",
+            "title_ko": "노기에서 스매쉬 패스하는 방법 (Legion AJJ)",
+            "channel": "Legion AJJ",
+            "url": "https://www.youtube.com/watch?v=d-LxiGpBvfg",
+            "start": 171,
             "tags": [
               "패스 드릴",
               "스파링 적용",
               "노기 통합",
               "훅 제거",
               "사이드 유지"
-            ]
+            ],
+            "shows_ko": "팔로 상대 갈비뼈를 조여 숨이 답답하게 만들고, 가슴을 상대 턱 아래에 두는 장면입니다."
           },
           {
             "id": "principle-2027-02-w4-3",
-            "video_id": "ISHxUV8QUHA",
-            "title": "Rafael Lovato Jr  - Side Smash Pass from BJJ Library Seminar",
-            "title_ko": "하파엘 로바토 주니어 — BJJ 라이브러리 세미나 사이드 스매쉬 패스",
-            "channel": "BJJLibrary",
-            "url": "https://www.youtube.com/watch?v=ISHxUV8QUHA",
-            "start": 0,
+            "video_id": "d-LxiGpBvfg",
+            "title": "HOW TO SMASH PASS IN NO GI",
+            "title_ko": "노기에서 스매쉬 패스하는 방법 (Legion AJJ)",
+            "channel": "Legion AJJ",
+            "url": "https://www.youtube.com/watch?v=d-LxiGpBvfg",
+            "start": 578,
             "tags": [
               "패스 드릴",
               "스파링 적용",
               "노기 통합",
               "훅 제거",
               "사이드 유지"
-            ]
+            ],
+            "shows_ko": "상대 허벅지 안쪽을 맞붙여 엉덩이가 움직이지 못하게 막는 장면입니다. 14:13부터 정강이를 상대 무릎에 올리고 언더훅으로 낮게 버티는 장면이 이어집니다."
           },
           {
             "id": "principle-2027-02-w4-4",
-            "video_id": "Vg-SrkZdhGU",
-            "title": "Half guard body lock smash pass",
-            "title_ko": "하프가드 바디락 스매쉬 패스",
-            "channel": "Joshua Hinger",
-            "url": "https://www.youtube.com/watch?v=Vg-SrkZdhGU",
-            "start": 0,
+            "video_id": "d-LxiGpBvfg",
+            "title": "HOW TO SMASH PASS IN NO GI",
+            "title_ko": "노기에서 스매쉬 패스하는 방법 (Legion AJJ)",
+            "channel": "Legion AJJ",
+            "url": "https://www.youtube.com/watch?v=d-LxiGpBvfg",
+            "start": 469,
             "tags": [
               "패스 드릴",
               "스파링 적용",
               "노기 통합",
               "훅 제거",
               "사이드 유지"
-            ]
+            ],
+            "shows_ko": "서두르지 말고 더 나은 핀을 만들어 상대를 붙잡아 두라고 설명하는 장면입니다. 22:33 근처에서 하프가드 스파링 라운드를 안내합니다."
           }
         ],
         "common_mistakes": [
@@ -2047,7 +2053,7 @@
             "url": "https://www.youtube.com/shorts/qxmesBNzPAM",
             "duration": "",
             "is_membership": false,
-            "cue": "쇼츠 '스매쉬 패스 2편'에서 이번 주 스매쉬 패스의 이어지는 장면을 확인하세요."
+            "cue": "헤드쿼터에서 무릎과 발을 옆으로 밀어 상대 두 다리를 모으고, 엉덩이를 무릎 위에 떨어뜨린 뒤 윈드실드 와이퍼로 넘어가 고정하거나 백을 여는 장면입니다(자막 0:21–0:42)."
           }
         ],
         "membership_assignment": {
@@ -2198,21 +2204,29 @@
           "id": "yt-2027-02-w4-2",
           "role": "reference",
           "is_primary": false,
-          "reference_note": "참고 영상만: 같은 방향으로 서서 옆으로 눕고, 상대가 shrimp하면 무릎을 잡아 바닥에 누른 뒤 손 컨트롤을 무릎으로 넘기는 드릴입니다.",
-          "video_id": "heO2K0OMQNk",
-          "title": "Smash Pass drill",
-          "title_ko": "스매쉬 패스 드릴",
-          "channel": "Finger Lakes Martial Arts Center",
+          "reference_note": "하프가드 위에서 언더훅을 유지한 채 사이드 스매시로 넘어가, 머리를 잡고 무릎을 겨드랑이에 넣어 천천히 마무리하는 장면을 보여 줍니다(자막 1:41, 2:43).",
+          "video_id": "IiPrqSHE_Bw",
+          "title": "Underhook Half Guard - Connecting to Side Smash Pass",
+          "title_ko": "언더훅 하프가드에서 사이드 스매시 패스로 연결하기",
+          "channel": "Darragh O Conaill BJJ",
           "language": "영어",
-          "duration": "2:11",
-          "url": "https://www.youtube.com/watch?v=heO2K0OMQNk",
+          "duration": "6:35",
+          "url": "https://www.youtube.com/watch?v=IiPrqSHE_Bw",
           "timestamps": [
             {
-              "time": "0:00",
-              "label": "대략 영상 시작"
+              "time": "0:40",
+              "label": "사이드 스매시 자세"
+            },
+            {
+              "time": "1:41",
+              "label": "언더훅을 높이고 머리 컨트롤하기"
+            },
+            {
+              "time": "2:43",
+              "label": "무릎을 겨드랑이에 넣고 천천히 마무리"
             }
           ],
-          "reason": "스매쉬 패스 드릴의 몸 방향과 손에서 무릎으로 컨트롤을 넘기는 감각을 보충해 줍니다.",
+          "reason": "자막에서 언더훅을 높이고 머리를 잡는 장면(1:41)과 무릎을 겨드랑이에 넣어 천천히 마무리하는 장면(2:43)을 확인했습니다.",
           "tags": [
             "패스 드릴",
             "스파링 적용",
@@ -2225,21 +2239,29 @@
           "id": "yt-2027-02-w4-3",
           "role": "reference",
           "is_primary": false,
-          "reference_note": "참고 영상만: 오픈 가드에서 양손 허벅지와 힙 컨트롤, 무릎 스매시 무빙 드릴을 보충합니다.",
-          "video_id": "ilT5WVZUBq4",
-          "title": "BJJ Guard Pass - Guard Pass movement drill & Smash Pass - for BJJ and MMA",
-          "title_ko": "BJJ 가드 패스 — 가드 패스 무빙 드릴과 스매쉬 패스 (BJJ·MMA용)",
-          "channel": "Vighnesh Nathan | MMA Coach",
+          "reference_note": "크로스페이스와 언더훅을 잡은 뒤 가슴을 앞으로 두고 상대를 누르며, 상대가 무릎을 되찾으려 할 때 무릎으로 엉덩이를 막는 장면을 보여 줍니다(자막 0:40, 3:44).",
+          "video_id": "A__mIUaNZfw",
+          "title": "Jason Rau BJJ Passing Mastery: Crossface + Underhook Control to Smash Half Guard Defenses",
+          "title_ko": "크로스페이스와 언더훅으로 하프가드 방어를 누르는 스매시 패스 (제이슨 라우)",
+          "channel": "BJJ focus camps",
           "language": "영어",
-          "duration": "11:25",
-          "url": "https://www.youtube.com/watch?v=ilT5WVZUBq4",
+          "duration": "4:01",
+          "url": "https://www.youtube.com/watch?v=A__mIUaNZfw",
           "timestamps": [
             {
               "time": "0:00",
-              "label": "대략 영상 시작"
+              "label": "크로스페이스와 언더훅 자세"
+            },
+            {
+              "time": "0:40",
+              "label": "언더훅을 잡고 가슴을 앞으로"
+            },
+            {
+              "time": "3:44",
+              "label": "무릎으로 엉덩이를 막아 회복 차단"
             }
           ],
-          "reason": "가드 패스 움직임 드릴의 좌우 이동과 손 위치를 확인하는 보충 자료입니다.",
+          "reason": "자막에서 언더훅과 가슴 압박(0:40), 회복을 막는 무릎 고정(3:44)을 확인했습니다.",
           "tags": [
             "패스 드릴",
             "스파링 적용",
