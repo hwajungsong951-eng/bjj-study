@@ -17,6 +17,7 @@ import { selectDirectSources, coreEnglishPhrase } from './direct-sources.mjs';
 import { fetchVideoEvidence, isRealShort } from './youtube-evidence.mjs';
 import { requestCurriculum } from './opencode-chat.mjs';
 import { earlierMembershipUses, membershipTitleScore, techniqueTerms } from './membership-history.mjs';
+import { descriptionCoverage } from './content-match.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const HEADERS = {
@@ -1302,6 +1303,29 @@ async function main() {
     console.error('참고 영상 모델 점검 경고: ' + error.message);
   }
 
+  // 제목이 아니라 설명·챕터에 이번 주 부제목 디테일이 있는지로 후보를 점수화합니다. 설명이 없으면 자막 확인 대상으로 표시합니다.
+  const requiredText = [subtopic, coreTopic, koreanTopic].filter(Boolean).join(' ');
+  const scoreCandidate = (video, role) => {
+    const cov = descriptionCoverage(video, requiredText);
+    return {
+      video_id: video.video_id,
+      role,
+      description_score: Number(cov.score.toFixed(2)),
+      has_description: cov.hasDescription,
+      matched: cov.matched,
+      needs_transcript_check: !cov.hasDescription || cov.score < (role === 'main' ? 0.5 : 0.25),
+      note: !cov.hasDescription ? '설명 없음 — 제목만으로 확정하지 말고 자막으로 확인' : (cov.score < 0.25 ? '설명에 이번 주 디테일이 부족함 — 자막으로 확인' : '설명·챕터에서 디테일 확인')
+    };
+  };
+  const contentSelection = [
+    ...weekly.map((video, index) => scoreCandidate(video, index === 0 ? 'main' : 'reference')),
+    ...principle.map((video) => scoreCandidate(video, 'principle')),
+    ...(briefingShorts || []).map((video) => scoreCandidate(video, 'short'))
+  ];
+  for (const row of contentSelection) {
+    if (row.needs_transcript_check) console.error('내용 확인 필요: ' + row.role + ' ' + row.video_id + ' — ' + row.note);
+  }
+
   const input = {
     month_id: monthId,
     week_number: weekNumber,
@@ -1340,6 +1364,7 @@ async function main() {
         tags
       };
     }),
+    content_selection: contentSelection,
     sources: sources.map((source, index) => ({
       id: `src-${monthId}-w${weekNumber}-${index + 1}`,
       source: source.domain === 'reddit.com' ? 'Reddit · r/bjj' : SOURCE_NAMES[source.domain],

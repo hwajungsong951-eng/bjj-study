@@ -2570,3 +2570,14 @@ body.yt-app-mode .play-btn::after { content: " ↗"; }
 @media (max-width: 600px) {
   .selftest-weak { margin-left: 0; width: 100%; }
 }
+
+/* 핵심 원리: 글 속 시간은 메인 영상, 카드 시간은 카드 영상 기준 */
+.principle-main-label { font-size: .82em; font-weight: 700; color: var(--muted); margin-right: 1px; }
+.principle-video-copy .principle-shows {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text);
+  white-space: normal;
+}

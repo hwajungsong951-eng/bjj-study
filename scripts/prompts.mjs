@@ -34,9 +34,17 @@ export const MECHANICS_RULES = `역학 규칙:
 6. 브리핑과 단계는 메인 영상 자막(transcript)에 실제로 나오는 동작·그립·순서만 따릅니다. 참고 영상 자막은 보충 설명에만 쓰고, 메인 영상의 순서를 참고 영상으로 바꾸지 않습니다.
 7. 시간은 자막 줄 앞의 [분:초] 중에서만 고릅니다. 단계 제목과 flow_steps 앞에 그 동작을 설명하기 시작하는 자막 시간을 적습니다. 자막에 없는 시간은 쓰지 않습니다.
 8. 자막이 "(메인 영상 자막 없음...)"이면 시간을 쓰지 말고 "대략"이라고 적습니다.
+10. 영상은 제목이 아니라 자막·설명에 이번 주 디테일(부제목, 그립, 각도, 체중, 상대 반응, 마무리)이 실제로 나올 때만 근거로 씁니다. 초안과 심사는 그 자막에 나온 디테일만 인용합니다. 원리 영상 카드는 그 원리가 자막에 나오는 장면에서 시작하고, 자막이 없는 영상은 제목을 믿지 말고 검토 대상으로 둡니다.
 9. 자막은 영어 자동자막이거나 받아쓰기라서 오타가 있을 수 있습니다. 뜻이 분명한 기술 용어로 읽되, 자막에 없는 동작을 추가하지 않습니다.`;
 
-export const WRITING_RULES = `작성 규칙:
+export const WRITING_RULES = `원리 영상 연결 규칙:
+11. core_principles 4개를 쓴 뒤, 각 원리마다 principle_videos에 video_id, start(초, 정수), shows_ko(그 장면에서 보이는 내용 한 줄)를 씁니다. 순서는 원리 1~4와 같습니다.
+12. video_id는 메인 영상, 참고 영상, 원리 영상 후보의 자막에 있는 ID만 씁니다. start는 그 영상 자막 줄의 [분:초]를 초로 바꾼 값입니다. 자막에 없는 시간은 쓰지 않습니다.
+13. 그 원리가 실제로 설명되는 후보를 고르고, 그 설명이 시작되는 자막 시간을 start로 적습니다. 제목만 보고 고르지 않습니다.
+14. 후보 자막 어디에도 그 원리가 없으면 메인 영상 video_id와, 원리 글에 적힌 메인 영상 시간 또는 메인 자막에서 그 내용이 시작되는 시간을 start로 씁니다.
+15. shows_ko는 고른 영상의 그 자막 구간에 실제로 나오는 내용만 한국어 한 줄로 씁니다.
+
+작성 규칙:
 - 중학생에게 설명하듯 쉽고 정확한 존댓말(~합니다/~하세요)로 씁니다. ~한다/~된다/~해요 말투는 쓰지 않습니다.
 - action_guide.steps는 5~6개입니다. 각 step.text 안에 두 가지를 반드시 넣습니다: "상대가 …하면 → …하세요." 그리고 "흔한 실수: … 고치기: …".
 - mat_briefing.flow_steps는 메인 영상 자막 순서대로 쓰고, 각 항목 앞에 자막 시간(예: 0:56)을 적습니다. 자막이 없으면 챕터 시간을 쓰고, 그것도 없으면 "대략"이라고 적습니다.
@@ -99,7 +107,7 @@ export const OUTPUT_SCHEMA = {
     drills: [{ title: '드릴명 · N분', detail: '시작, 동작, 마무리, 세트, 확인 기준' }],
     sparring_mission: '측정 가능한 목표'
   },
-  principle_videos: [{ principle_index: 1, title_ko: '한국어 제목' }],
+  principle_videos: [{ principle_index: 1, video_id: '후보 자막에 있는 video_id', start: 0, shows_ko: '그 시작 지점에서 이 원리가 어떻게 보이는지 한 줄', title_ko: '한국어 제목' }],
   videos: [{ video_id: '입력과 동일', title_ko: '한국어 제목', reference_note: '참고 영상만: 보충 내용 한 줄', reason: '볼 점 1~2문장', timestamp_labels: [{ time: '입력 챕터 시간', label: '한국어 구간 설명' }] }],
   translated_sources: [{ original_url: '입력과 동일', title_ko: '한국어 제목', original_excerpt: '원문 1~2문장', translation_ko: ['문단 1', '문단 2', '문단 3'], key_comments: [{ label: '라벨', text: '연습 포인트' }] }]
 };
@@ -172,7 +180,7 @@ export function buildJudgeReviseMessages({ monthId, weekNumber, draft, issues, e
     '초안:',
     JSON.stringify(draft),
     '고정 항목: ai_summary.core_principles는 비어 있지 않은 문자열 정확히 4개로 유지하세요. 초안의 ai_summary.principle_videos 4개와 같은 순서로 대응합니다.',
-    '코드가 선택한 영상, 멤버십 영상, 쇼츠는 추가·삭제·교체하거나 순서를 바꾸지 마세요. ai_summary.principle_videos의 video_id와 URL을 그대로 유지하고, 한국어 제목은 title_ko에 쓰세요.',
+    '코드가 선택한 주간 영상, 멤버십 영상, 쇼츠는 추가·삭제·교체하거나 순서를 바꾸지 마세요. 원리 카드는 예외입니다. 코드 검사에 원리 카드 불일치가 있으면, 그 원리의 video_id와 start(초)와 shows_ko를 후보 자막에 맞게 고치세요. 후보는 메인·참고·원리 영상뿐입니다. 어느 후보도 그 원리를 보여 주지 않으면 메인 영상과 그 원리의 시간으로 두세요. 불일치가 없는 원리 카드는 그대로 두세요.',
     '출력 형식: {"errors":["남은 문제"], "week": 초안과 같은 구조의 전체 주차}. 문제가 없으면 week에 초안을 그대로 넣습니다.'
   ].join('\n');
   return [{ role: 'system', content: system }, { role: 'user', content: user }];

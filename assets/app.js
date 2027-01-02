@@ -330,6 +330,20 @@ function bindEvents() {
         return;
       }
     }
+    const principleMainTime = event.target.closest('[data-principle-main-start]');
+    if (principleMainTime) {
+      const seconds = Number(principleMainTime.dataset.principleMainStart || 0);
+      const card = document.querySelector('#guideMainVideo .video-card');
+      if (youtubeAppMode() || !card) {
+        const weeks = state.month?.weeks || [];
+        const main = weekMainVideo(weeks.find((w) => Number(w.week_number) === Number(state.weekNumber)) || weeks[0] || {});
+        if (main?.video_id) openYouTube(main.video_id, seconds);
+      } else {
+        playVideo(card, seconds, { seek: true });
+        card.querySelector('.video-frame')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+      }
+      return;
+    }
     const button = event.target.closest('[data-principle-play]');
     if (button) {
       if (youtubeAppMode()) openYouTube(button.dataset.videoId, Number(button.dataset.start || 0));
@@ -891,6 +905,36 @@ function renderConditioningProgram(week) {
   </section>`;
 }
 
+// 핵심 원리 글 속 시간은 메인 영상 기준입니다. "메인 영상 0:45"처럼 표시하고, 누르면 메인 영상의 그 장면으로 갑니다.
+function principleTextWithMainTimes(value, main) {
+  const text = String(value ?? '');
+  const lines = text.split('\n').filter((line) => line.trim());
+  if (lines.length >= 2) return lessonText(value);
+  const id = String(main?.video_id || '');
+  const re = /(^|[^\d:#])((?:\d{1,2}:)?\d{1,2}:[0-5]\d)(?![\d:])/g;
+  let out = '';
+  let last = 0;
+  let m;
+  while ((m = re.exec(text))) {
+    const prefix = m[1];
+    const stamp = m[2];
+    const seconds = parseTimestamp(stamp);
+    const start = m.index + prefix.length;
+    out += escapeHTML(text.slice(last, start));
+    const before = text.slice(Math.max(0, start - 6), start);
+    const label = /메인 영상\s*$/.test(before) ? '' : '<span class="principle-main-label">메인 영상</span> ';
+    if (!id || id.includes('PLACEHOLDER')) {
+      out += label + escapeHTML(stamp);
+    } else if (main.is_membership || youtubeAppMode()) {
+      out += '<a class="step-ts" href="' + escapeHTML(youtubeWatchURL(id, seconds)) + '" target="_blank" rel="noopener noreferrer" title="' + escapeHTML('메인 영상을 ' + stamp + '부터 열기') + '">' + label + escapeHTML(stamp) + '</a>';
+    } else {
+      out += '<button class="step-ts" type="button" data-principle-main-start="' + seconds + '" title="' + escapeHTML('메인 영상 ' + stamp + '부터 재생') + '">' + label + escapeHTML(stamp) + '</button>';
+    }
+    last = start + stamp.length;
+  }
+  return out + escapeHTML(text.slice(last));
+}
+
 function renderSummary(week) {
   const summary = week.ai_summary || {};
   const program = week.practice_program || { title: '연습 프로그램 준비 중', duration_min: 0, drills: [], sparring_mission: '' };
@@ -904,27 +948,39 @@ function renderSummary(week) {
     : [];
 
   const principleVideos = Array.isArray(summary.principle_videos) ? summary.principle_videos : [];
+  const principleMain = weekMainVideo(week);
+  const principleMainId = String(principleMain?.video_id || '');
   const principles = (summary.core_principles || []).map((item, index) => {
     const video = principleVideos[index];
-    if (!video?.video_id) return `<li><span class="principle-text">${lessonText(item)}</span></li>`;
+    const text = principleTextWithMainTimes(item, principleMain);
+    if (!video?.video_id) return `<li><span class="principle-text">${text}</span></li>`;
 
     const id = String(video.video_id);
     const placeholder = id.includes('PLACEHOLDER');
     const start = Math.max(0, Number(video.start) || 0);
     const title = video.title_ko || video.title || 'YouTube 영상';
     const isMember = Boolean(video.is_membership);
+    const isMain = Boolean(principleMainId) && id === principleMainId;
+    const timeText = formatPlaybackTime(start);
+    const cardLabel = isMember
+      ? `<span class="member-badge">회원 전용</span> 원리 영상 · 이 영상 ${timeText}부터 · YouTube 앱 열기 ↗`
+      : `${isMain ? '원리 장면 · 메인 영상' : '원리 영상 · 이 영상'} ${timeText}부터`;
+    const shows = typeof video.shows_ko === 'string' && video.shows_ko.trim()
+      ? `<span class="principle-shows">${escapeHTML(video.shows_ko.trim())}</span>`
+      : '';
     const thumbnail = placeholder
       ? '<span class="principle-thumb principle-thumb-fallback"><b>ID 미확정</b></span>'
       : `<img class="principle-thumb" src="https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.classList.add('is-broken')">`;
 
     if (isMember && !placeholder) {
       return `<li>
-        <span class="principle-text">${lessonText(item)}
-          <a class="principle-video principle-video-member" href="${escapeHTML(youtubeWatchURL(id, start))}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(title)} 회원 전용 영상 YouTube에서 열기">
+        <span class="principle-text">${text}
+          <a class="principle-video principle-video-member" href="${escapeHTML(youtubeWatchURL(id, start))}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(title)} 회원 전용 영상 YouTube에서 ${timeText}부터 열기">
             ${thumbnail}
             <span class="principle-video-copy">
-              <b><span class="member-badge">회원 전용</span> 원리 영상${start ? ` · ${formatPlaybackTime(start)}` : ''} · YouTube 앱 열기 ↗</b>
+              <b>${cardLabel}</b>
               <small>${escapeHTML(video.channel || '김관장박사장')} · ${escapeHTML(title)}</small>
+              ${shows}
             </span>
             <span class="principle-play is-member" aria-hidden="true">↗</span>
           </a>
@@ -933,16 +989,17 @@ function renderSummary(week) {
     }
 
     return `<li>
-      <span class="principle-text">${lessonText(item)}
-        <button class="principle-video" type="button" data-principle-play data-video-id="${escapeHTML(id)}" data-video-title="${escapeHTML(title)}" data-start="${start}" aria-label="${escapeHTML(title)} 영상 재생">
+      <span class="principle-text">${text}
+        <button class="principle-video" type="button" data-principle-play data-video-id="${escapeHTML(id)}" data-video-title="${escapeHTML(title)}" data-start="${start}" aria-label="${escapeHTML(title)} 영상 ${timeText}부터 재생">
           ${thumbnail}
           <span class="principle-video-copy">
-            <b>원리 영상${start ? ` · ${formatPlaybackTime(start)}` : ''}</b>
+            <b>${cardLabel}</b>
             <small>${escapeHTML(video.channel || 'YouTube')} · ${escapeHTML(title)}</small>
+            ${shows}
           </span>
           <span class="principle-play" aria-hidden="true">▶</span>
         </button>
-        ${placeholder ? '' : `<a class="principle-yt-link" href="${escapeHTML(youtubeWatchURL(id, start))}" target="_blank" rel="noopener noreferrer">YouTube에서 열기 ↗</a>`}
+        ${placeholder ? '' : `<a class="principle-yt-link" href="${escapeHTML(youtubeWatchURL(id, start))}" target="_blank" rel="noopener noreferrer">YouTube에서 ${timeText}부터 열기 ↗</a>`}
       </span>
     </li>`;
   }).join('');

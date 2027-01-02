@@ -11,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { getTranscript, renderTranscript } from './transcripts.mjs';
+import { reviewWeekSelection, alignPrincipleCards } from './content-match.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -59,8 +60,12 @@ function collectSelected(monthId) {
       for (const v of input.videos || []) add(v, n, v.role === 'main' || v.is_primary ? 'main' : 'reference');
       for (const v of input.principle_videos || []) add(v, n, 'principle');
       for (const v of input.briefing_shorts || []) add(v, n, 'short');
-    } else if (week.status === 'published') {
+    }
+    if (week.status === 'published') {
+      if (!weeks.includes(n)) weeks.push(n);
       for (const v of week.videos || []) add(v, n, v.role === 'main' || v.is_primary ? 'main' : 'reference');
+      for (const v of week.ai_summary?.principle_videos || []) add(v, n, 'principle');
+      for (const v of week.mat_briefing?.shorts || []) add(v, n, 'short');
     }
   }
   return { month, weeks, videos: [...videos.values()] };
@@ -103,6 +108,23 @@ async function main() {
   const missing = summary.filter((s) => s.status === 'missing');
   console.error('자막 저장 ' + saved + '개 · 기존 ' + exists + '개 · 실패 ' + missing.length + '개');
   for (const m of missing) console.error('  실패 ' + m.video_id + ' ' + m.title + ' — ' + m.reason);
+  // 자막으로 이번 주 디테일이 실제로 나오는지 확인하고, 공개된 주차의 원리 카드를 자막이 맞는 영상과 시작 시간으로 맞춥니다.
+  const monthNow = readJSON(monthPath);
+  const contentReview = [];
+  for (const week of monthNow.weeks || []) {
+    if (week.status !== 'published' && !(week.ai_summary?.core_principles)) continue;
+    const required = [week.subtopic, monthNow.name_en, monthNow.name_ko, ...(monthNow.key_concepts || [])].filter(Boolean).join(' ');
+    const selection = reviewWeekSelection(week, ROOT, required);
+    const principles = week.ai_summary?.core_principles ? alignPrincipleCards(structuredClone(week), ROOT) : [];
+    contentReview.push({ week: week.week_number, selection, principles });
+    for (const row of selection) if (row.status !== 'covers-most' && row.status !== 'covers-detail') console.error('내용 검토: ' + week.week_number + '주차 ' + row.role + ' ' + row.video_id + ' ' + row.status);
+  }
+  if (contentReview.length) {
+    const reviewDir = path.join(ROOT, 'data', 'inputs', args.month);
+    fs.mkdirSync(reviewDir, { recursive: true });
+    fs.writeFileSync(path.join(reviewDir, 'content-review.json'), JSON.stringify({ month: args.month, weeks: contentReview }, null, 2) + '\n');
+  }
+
   fs.writeFileSync(path.join(ROOT, 'data', 'inputs', args.month, 'transcripts-status.json'), JSON.stringify({
     month: args.month,
     fetched_at: new Date().toISOString(),

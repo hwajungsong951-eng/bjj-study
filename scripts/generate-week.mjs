@@ -19,6 +19,7 @@ import { requestCurriculum } from './opencode-chat.mjs';
 import { readLearningChannels, learningPromptContext, learningPromptRules } from './learning-channels.mjs';
 import { fetchVideoEvidence, isRealShort } from './youtube-evidence.mjs';
 import { collectWeekTranscripts, collectWeekTranscriptsPreferCommitted } from './transcripts.mjs';
+import { reviewWeekSelection, validatePrincipleCards, principleIssueLines, fallbackPrincipleCardsToMain } from './content-match.mjs';
 import { earlierMembershipUses } from './membership-history.mjs';
 import { stageForWeek, buildDraftMessages, buildJudgeReviseMessages, goldExample } from './prompts.mjs';
 
@@ -495,24 +496,31 @@ function mergeWeek(result, input, monthId, weekNumber) {
     };
   });
 
-  const aiPrinciples = Array.isArray(result.principle_videos) ? result.principle_videos : [];
+  const aiPrinciples = Array.isArray(result.principle_videos) ? result.principle_videos : (Array.isArray(result.ai_summary?.principle_videos) ? result.ai_summary.principle_videos : []);
   const corePrinciples = strings(summary.core_principles);
+  const principlePool = [...(input.videos || []), ...(input.principle_videos || [])].filter((video) => video?.video_id);
   const principleVideos = (input.principle_videos || []).map((video, index) => {
     const generated = aiPrinciples.find((item) => Number(item?.principle_index) === index + 1) || aiPrinciples[index] || {};
+    const chosenId = typeof generated.video_id === 'string' ? generated.video_id.trim() : '';
+    const chosen = chosenId && principlePool.find((item) => item.video_id === chosenId);
+    const sourceVideo = chosen || video;
     const generatedStart = Number(generated.start);
     const start = Number.isFinite(generatedStart) && generatedStart >= 0
       ? Math.floor(generatedStart)
-      : (Number(video.start) || 0);
+      : (Number(sourceVideo.start) || 0);
+    const shows = typeof generated.shows_ko === 'string' ? generated.shows_ko.trim() : '';
     return {
       id: video.id || `principle-${monthId}-w${weekNumber}-${index + 1}`,
-      video_id: video.video_id,
-      title: video.title || video.title_ko,
+      video_id: sourceVideo.video_id,
+      title: sourceVideo.title || sourceVideo.title_ko,
       title_ko: typeof generated.title_ko === 'string' && generated.title_ko.trim()
         ? generated.title_ko.trim()
-        : (video.title_ko || video.title),
-      channel: video.channel,
-      url: video.url,
+        : (sourceVideo.title_ko || sourceVideo.title),
+      channel: sourceVideo.channel,
+      url: sourceVideo.url || ('https://www.youtube.com/watch?v=' + sourceVideo.video_id),
       start,
+      ...(shows ? { shows_ko: shows } : {}),
+      ...(sourceVideo.is_membership ? { is_membership: true } : {}),
       ...(video.is_membership ? { is_membership: true } : {}),
       tags: strings(generated.tags).length
         ? strings(generated.tags)
@@ -614,11 +622,24 @@ function mergeRevision(source, draft, input, monthId, weekNumber) {
       || (isObject(list[index]) && !list[index].video_id && list[index].principle_index == null ? list[index] : null);
   };
 
+  const revisionPool = [...(input.videos || []), ...(input.principle_videos || []), ...(original.principle_videos || [])].filter((video) => video?.video_id);
   const videos = original.principle_videos.map((video, index) => {
     const kept = structuredClone(video);
     if (validCore) {
-      const generated = findGenerated(nested, video, index) || findGenerated(top, video, index);
+      const byIndex = (list) => list.find((item) => isObject(item) && Number(item.principle_index) === index + 1) || (isObject(list[index]) ? list[index] : null);
+      const generated = byIndex(nested) || byIndex(top) || findGenerated(nested, video, index) || findGenerated(top, video, index);
       if (generated) {
+        const chosenId = typeof generated.video_id === 'string' ? generated.video_id.trim() : '';
+        const chosen = chosenId && revisionPool.find((item) => item.video_id === chosenId);
+        if (chosen && chosen.video_id !== kept.video_id) {
+          kept.video_id = chosen.video_id;
+          kept.title = chosen.title || chosen.title_ko || kept.title;
+          kept.title_ko = chosen.title_ko || chosen.title || kept.title_ko;
+          kept.channel = chosen.channel || kept.channel;
+          kept.url = chosen.url || ('https://www.youtube.com/watch?v=' + chosen.video_id);
+          if (chosen.is_membership) kept.is_membership = true; else delete kept.is_membership;
+        }
+        if (typeof generated.shows_ko === 'string' && generated.shows_ko.trim()) kept.shows_ko = generated.shows_ko.trim();
         if (typeof generated.title_ko === 'string' && generated.title_ko.trim()) kept.title_ko = generated.title_ko.trim();
         const start = generated.start;
         if (((typeof start === 'number') || (typeof start === 'string' && start.trim()))
@@ -1307,6 +1328,11 @@ async function main() {
     transcript_method: transcripts.main?.available ? transcripts.main.method : (mainEvidence.transcript ? 'watch-page-captions' : 'none'),
     caption_warning: (transcripts.main?.available || mainEvidence.transcript) ? undefined : '이 주차는 메인 영상 자막 없이 작성됩니다. 최종 검토에서 자막을 따로 확인해야 합니다.',
     reference_transcripts: (transcripts.references || []).map((t) => ({ video_id: t.video_id, available: t.available, method: t.method, transcript: t.available ? t.transcript : '(자막 없음)' })),
+    principle_transcripts: (input.principle_videos || []).map((v) => {
+      const file = resolve(ROOT, 'data', 'transcripts', String(v.video_id || '') + '.txt');
+      const text = v.video_id && existsSync(file) ? readFileSync(file, 'utf8') : '';
+      return { video_id: v.video_id, available: Boolean(text), transcript: text ? text.slice(0, 3500) : '(자막 없음 — 제목만으로 내용을 판단하지 마세요.)' };
+    }),
     membership_transcript: transcripts.membership ? { video_id: transcripts.membership.video_id, available: transcripts.membership.available, method: transcripts.membership.method, transcript: transcripts.membership.available ? transcripts.membership.transcript : '(' + (transcripts.membership.note || '자막 없음') + ')' } : null
   };
   const draftInput = {
@@ -1359,8 +1385,12 @@ async function main() {
     w = assignMembership(w, chosenMembership);
     return w;
   };
+  const allowedPrincipleIds = new Set([...(input.videos || []), ...(input.principle_videos || [])].map((v) => v?.video_id).filter(Boolean));
   const check = (w) => {
     const issues = mechanicalIssues(w, input);
+    const principleResults = validatePrincipleCards(w, ROOT, { radius: 20, allowedIds: allowedPrincipleIds });
+    issues.push(...principleIssueLines(principleResults));
+    w.__principleResults = principleResults;
     return issues;
   };
 
@@ -1391,12 +1421,27 @@ async function main() {
     console.error(weekNumber + '주차 코드 검사 통과 → 심사·수정 생략');
   }
   if (issues.length) console.error(weekNumber + '주차 남은 문제(최종 수정 단계에서 확인): ' + issues.join(' | '));
+  // 초안·수정이 고른 원리 카드를 자막 창으로 검사합니다. 수정 뒤에도 실패하면 메인 영상의 원리 시간으로 돌리고 검토 표시를 남깁니다.
+  let principleResults = validatePrincipleCards(week, ROOT, { radius: 20, allowedIds: allowedPrincipleIds });
+  const principleFallback = principleResults.some((row) => !row.ok)
+    ? fallbackPrincipleCardsToMain(week, ROOT, principleResults, input)
+    : [];
+  if (principleFallback.length) {
+    principleResults = validatePrincipleCards(week, ROOT, { radius: 20, allowedIds: allowedPrincipleIds });
+    console.error(weekNumber + '주차 원리 카드 메인 영상 대체: ' + JSON.stringify(principleFallback));
+  }
+  delete week.__principleResults;
+  const selectionNotes = reviewWeekSelection(week, ROOT, [week.subtopic, input.subtopic].filter(Boolean).join(' '));
+
   week.caption_review = {
     main_captions: !captionStatus.main_missing || Boolean(mainEvidence.transcript),
     main_method: evidence.transcript_method,
     references: captionStatus.references,
     membership: captionStatus.membership,
-    note: (!captionStatus.main_missing || mainEvidence.transcript) ? '메인 영상 자막을 초안에 사용했습니다.' : '메인 영상 자막 없음 — 최종 검토에서 자막·장면을 직접 확인하세요.'
+    note: (!captionStatus.main_missing || mainEvidence.transcript) ? '메인 영상 자막을 초안에 사용했습니다.' : '메인 영상 자막 없음 — 최종 검토에서 자막·장면을 직접 확인하세요.',
+    principle_validation: principleResults,
+    principle_fallback: principleFallback,
+    content_selection: selectionNotes
   };
   if (!week.caption_review.main_captions) console.error('::warning::' + weekNumber + '주차 초안은 메인 영상 자막 없이 작성되었습니다.');
   console.error(weekNumber + '주차 모델 호출: 초안 ' + calls.draft + '회 · 심사·수정 ' + calls.judge_revise + '회');
